@@ -32,6 +32,8 @@ Failure spends the turn. Capture the king to win; check is ignored.
 Capture results briefly flash green/red on the target and odds panel, with the
 actual roll and success threshold; they remain available in the move record.
 Castling, en passant, and promotion follow the provisional spec.
+Pieces use local flat SVG artwork so their shapes and colors do not depend on
+platform fonts or emoji rendering.
 
 The experiment bench offers a standard opening, three contested positions, or a
 custom FEN. Expand it below the board to adjust settings; the core desktop UI

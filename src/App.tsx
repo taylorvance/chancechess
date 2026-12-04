@@ -21,29 +21,14 @@ import type {
   Contributor,
   Move,
   Odds,
-  Piece,
   TurnResult,
 } from './game/engine';
 import { SCENARIOS } from './game/scenarios';
 import { createSession, parseSession, replay } from './game/session';
 import type { Session } from './game/session';
 import { loadSavedPlay, Opponent, playStorage } from './game/persistence';
+import { PieceGlyph } from './PieceGlyph';
 
-const GLYPHS: Record<Kind, string> = {
-  pawn: '♟',
-  knight: '♞',
-  bishop: '♝',
-  rook: '♜',
-  queen: '♛',
-  king: '♚',
-};
-function PieceGlyph({ piece }: { piece: Piece }) {
-  return (
-    <span aria-hidden="true" className={`piece ${piece.color}`}>
-      {GLYPHS[piece.kind]}
-    </span>
-  );
-}
 function ContributorList({
   title,
   pieces,
@@ -359,7 +344,7 @@ export default function App() {
       <header className="site-header">
         <a className="wordmark" href="./">
           <span className="logo-mark" aria-hidden="true">
-            ♞
+            <PieceGlyph piece={{ kind: Kind.Knight, color: Color.Black }} />
           </span>{' '}
           vibe chess<span className="prototype">FIRST DRAFT</span>
         </a>

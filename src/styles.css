@@ -291,24 +291,27 @@ h1 {
   z-index: 2;
 }
 .piece {
-  font-family: 'Arial Unicode MS', 'Segoe UI Symbol', 'DejaVu Sans', serif;
+  display: block;
+  width: 1em;
+  height: 1em;
+  flex-shrink: 0;
   font-size: clamp(28px, 5.2vw, 56px);
   line-height: 1;
   position: relative;
   z-index: 1;
   user-select: none;
   transition: transform 0.12s;
-  font-variant-emoji: text;
 }
 .piece.white {
   color: #fffced;
-  -webkit-text-stroke: 1px #394a36;
-  filter: drop-shadow(0 2px 1px #1b321638);
+  --piece-outline: #394a36;
 }
 .piece.black {
   color: #263b2d;
-  -webkit-text-stroke: 0.7px #17271c;
-  filter: drop-shadow(0 2px 1px #1b321625);
+  --piece-outline: #17271c;
+}
+.logo-mark .piece {
+  font-size: 34px;
 }
 .square:hover .piece {
   transform: translateY(-1px);
