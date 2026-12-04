@@ -293,9 +293,6 @@ export function captureOdds(
   const target = captureSquare(position, move);
   const capturer = position.board[move.from];
   if (target === null || !capturer) return null;
-  const strength = (piece: Piece) =>
-    (piece.kind === Kind.King ? config.kingValue : VALUES[piece.kind]) **
-    config.alpha;
   const attacking = new Set([
     ...contributors(position, target, capturer.color),
     move.from,
@@ -306,7 +303,7 @@ export function captureOdds(
     strength:
       config.model === Model.All ||
       (config.model === Model.Capturer && square === move.from)
-        ? strength(position.board[square]!)
+        ? pieceStrength(position.board[square]!, config)
         : 1,
   }));
   const defenders = contributors(
@@ -317,7 +314,9 @@ export function captureOdds(
     square,
     piece: position.board[square]!,
     strength:
-      config.model === Model.All ? strength(position.board[square]!) : 1,
+      config.model === Model.All
+        ? pieceStrength(position.board[square]!, config)
+        : 1,
   }));
   const attack = attackers.reduce((n, p) => n + p.strength, 0);
   const defense = defenders.reduce((n, p) => n + p.strength, 0);
@@ -331,6 +330,12 @@ export function captureOdds(
       (config.attackMultiplier * attack) /
       (config.attackMultiplier * attack + defense),
   };
+}
+export function pieceStrength(piece: Piece, config: Config): number {
+  return (
+    (piece.kind === Kind.King ? config.kingValue : VALUES[piece.kind]) **
+    config.alpha
+  );
 }
 export function legalMoves(position: Position, from?: number): Move[] {
   if (position.winner) return [];

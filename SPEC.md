@@ -25,6 +25,8 @@ better odds at the cost of exposing it to retaliation.
   attacker on its square; failure spends the turn with both pieces unchanged.
 - Show odds and contributing pieces before commitment. Pieces influence squares
   even when moving would expose their king.
+- Selecting either side's pieces shows current enemy capturers and their individual
+  odds, plus defenders; this is a position inspection, not a forecast after moving.
 - Clicking a capture destination commits the attempt without a confirmation
   prompt. Show odds on available targets and contributor previews on hover/focus.
 - Keep promotion with piece choice. Castling requires an unmoved king/rook and
@@ -62,6 +64,8 @@ Neither the strength mapping nor final curve is settled.
 - Is attacking with a valuable piece worth the better odds and retaliation risk?
 - Can defended formations be profitably dismantled through maneuvering?
 - Do failures create tension or tedious retries? Do players understand the odds?
+- Does zero self-defense make valuable pieces feel too fragile? Target-strength
+  self-defense is an open experiment to consider; the baseline still excludes it.
 
 Tune probabilities if worthwhile attacks fail too often. Reconsider support or
 capture rules if attacks are rarely worthwhile at all; curve tuning cannot fix

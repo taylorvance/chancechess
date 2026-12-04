@@ -1,0 +1,71 @@
+import {
+  captureOdds,
+  captureSquare,
+  contributors,
+  legalMoves,
+  Model,
+  opposite,
+  pieceStrength,
+} from './engine';
+import type { Color, Config, Contributor, Piece, Position } from './engine';
+
+export interface CaptureThreat extends Contributor {
+  probability: number;
+  destination: number;
+}
+export interface PieceExposure {
+  square: number;
+  piece: Piece;
+  enemy: Color;
+  attackers: CaptureThreat[];
+  defenders: Contributor[];
+  highestChance: number | null;
+}
+// Inspect current geometry with the opponent to move; never advance the game or RNG.
+export function pieceExposure(
+  position: Position,
+  square: number,
+  config: Config,
+): PieceExposure | null {
+  const piece = position.board[square];
+  if (!piece) return null;
+  const enemy = opposite(piece.color);
+  const enemyPosition: Position =
+    position.turn === enemy
+      ? position
+      : { ...position, turn: enemy, enPassant: null };
+  const attackers: CaptureThreat[] = [];
+  const seen = new Set<number>();
+  for (const move of legalMoves(enemyPosition)) {
+    if (captureSquare(enemyPosition, move) !== square || seen.has(move.from))
+      continue;
+    seen.add(move.from); // Promotion choices have identical pre-move capture odds.
+    const odds = captureOdds(enemyPosition, move, config)!;
+    attackers.push({
+      ...odds.attackers.find((p) => p.square === move.from)!,
+      probability: odds.probability,
+      destination: move.to,
+    });
+  }
+  attackers.sort(
+    (a, b) => b.probability - a.probability || a.square - b.square,
+  );
+  const defenders = contributors(position, square, piece.color).map(
+    (square) => ({
+      square,
+      piece: position.board[square]!,
+      strength:
+        config.model === Model.All
+          ? pieceStrength(position.board[square]!, config)
+          : 1,
+    }),
+  );
+  return {
+    square,
+    piece,
+    enemy,
+    attackers,
+    defenders,
+    highestChance: attackers[0]?.probability ?? null,
+  };
+}

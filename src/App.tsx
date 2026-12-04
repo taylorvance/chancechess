@@ -28,6 +28,8 @@ import { createSession, parseSession, replay } from './game/session';
 import type { Session } from './game/session';
 import { loadSavedPlay, Opponent, playStorage } from './game/persistence';
 import { PieceGlyph } from './PieceGlyph';
+import { pieceExposure } from './game/analysis';
+import type { PieceExposure } from './game/analysis';
 
 function ContributorList({
   title,
@@ -57,6 +59,57 @@ function ContributorList({
           <span className="muted">None</span>
         )}
       </div>
+    </div>
+  );
+}
+function ExposureSummary({
+  summary,
+  model,
+}: {
+  summary: PieceExposure;
+  model: Model;
+}) {
+  return (
+    <div className="exposure-summary">
+      <p className="muted small">
+        {MODEL_LABELS[model]}. Current position, assuming {summary.enemy} moves.
+        No lookahead.
+      </p>
+      {summary.highestChance === null ? (
+        <p className="no-threats">No enemy capture available.</p>
+      ) : (
+        <div className="exposure-score">
+          <strong>{Math.round(summary.highestChance * 100)}%</strong>
+          <span>highest capture chance</span>
+        </div>
+      )}
+      <p className="eyebrow">ENEMY CAPTURERS · RED</p>
+      {summary.attackers.length ? (
+        <ul className="threat-list">
+          {summary.attackers.map((attacker) => (
+            <li key={attacker.square}>
+              <PieceGlyph piece={attacker.piece} />
+              <span>
+                {attacker.piece.kind} · {squareName(attacker.square)}
+                {attacker.destination !== summary.square && (
+                  <small>
+                    {' '}
+                    via {squareName(attacker.destination)} (en passant)
+                  </small>
+                )}
+              </span>
+              <strong>{Math.round(attacker.probability * 100)}%</strong>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="muted small">None</p>
+      )}
+      <ContributorList title="DEFENDERS · GREEN" pieces={summary.defenders} />
+      <p className="muted small">
+        The target adds no self-defense. These odds apply before any pieces
+        move.
+      </p>
     </div>
   );
 }
@@ -112,9 +165,20 @@ export default function App() {
     [session, cursor],
   );
   const reviewing = cursor < session.moves.length;
+  const canMove =
+    !position.winner &&
+    !reviewing &&
+    !(opponent === Opponent.Bot && position.turn === Color.Black);
   const moves = useMemo(
-    () => (selected === null ? [] : legalMoves(position, selected)),
-    [position, selected],
+    () => (selected === null || !canMove ? [] : legalMoves(position, selected)),
+    [position, selected, canMove],
+  );
+  const exposure = useMemo(
+    () =>
+      selected === null
+        ? null
+        : pieceExposure(position, selected, session.config),
+    [position, selected, session.config],
   );
   const allMoves = useMemo(() => legalMoves(position), [position]);
   const inspectedMove =
@@ -129,6 +193,7 @@ export default function App() {
     : (feedback?.odds ?? null);
   const outcome = !inspectedMove ? feedback?.result : null;
   const displayedMove = inspectedMove ?? outcome?.move;
+  const shownExposure = !preview && !pending ? exposure : null;
   const botTurn =
     opponent === Opponent.Bot &&
     position.turn === Color.Black &&
@@ -216,7 +281,6 @@ export default function App() {
   }, [botTurn, allMoves.length, position, session, cursor]);
 
   function selectSquare(square: number) {
-    if (position.winner || botTurn || reviewing) return;
     setFeedback(null);
     const candidates = moves.filter((move) => move.to === square);
     if (candidates.length) {
@@ -228,11 +292,7 @@ export default function App() {
       return;
     }
     setPending(null);
-    setSelected(
-      position.board[square]?.color === position.turn && square !== selected
-        ? square
-        : null,
-    );
+    setSelected(position.board[square] && square !== selected ? square : null);
   }
   function start() {
     try {
@@ -417,7 +477,11 @@ export default function App() {
                     : null;
                   const supporting =
                     !outcome &&
-                    preview?.attackers.some((p) => p.square === square);
+                    (preview
+                      ? preview.attackers.some((p) => p.square === square)
+                      : shownExposure?.defenders.some(
+                          (p) => p.square === square,
+                        ));
                   const defending =
                     !outcome &&
                     preview?.defenders.some((p) => p.square === square);
@@ -448,6 +512,11 @@ export default function App() {
                           : '',
                         supporting ? 'supporting' : '',
                         defending ? 'defending' : '',
+                        shownExposure?.attackers.some(
+                          (p) => p.square === square,
+                        )
+                          ? 'threatening'
+                          : '',
                         feedback?.result.move.to === square
                           ? feedback.result.success
                             ? 'capture-success'
@@ -607,7 +676,9 @@ export default function App() {
                     ? 'CAPTURE RESULT'
                     : preview
                       ? 'CAPTURE PREVIEW'
-                      : 'YOUR NEXT MOVE'}
+                      : shownExposure
+                        ? 'PIECE EXPOSURE'
+                        : 'YOUR NEXT MOVE'}
               </p>
               <h2>
                 {displayedMove && (preview || pending)
@@ -615,7 +686,7 @@ export default function App() {
                   : position.winner
                     ? 'King captured.'
                     : selected !== null
-                      ? `${position.board[selected]!.kind} on ${squareName(selected)}`
+                      ? `${position.board[selected]!.color} ${position.board[selected]!.kind} on ${squareName(selected)}`
                       : 'Find your advantage.'}
               </h2>
               {preview ? (
@@ -661,6 +732,11 @@ export default function App() {
                       : 'On a miss, your turn ends. Pieces stay put.'}
                   </p>
                 </>
+              ) : shownExposure ? (
+                <ExposureSummary
+                  summary={shownExposure}
+                  model={session.config.model}
+                />
               ) : (
                 <p className="muted">
                   {pending?.promotion
@@ -706,7 +782,7 @@ export default function App() {
                   </button>
                 </div>
               )}
-              {!pending && !preview && (
+              {!pending && !preview && !shownExposure && (
                 <div className="model-note">
                   <span className="small-label">CURRENT EXPERIMENT</span>
                   <strong>{MODEL_LABELS[session.config.model]}</strong>

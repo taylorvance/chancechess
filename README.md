@@ -28,6 +28,12 @@ browser afterward; screenshots and an exported record go to the OS temp folder.
 
 Select a piece, then click a destination to move or attempt a capture immediately.
 Odds appear on capture targets; hover or focus one to inspect its contributors.
+Select either side's pieces to inspect current exposure: enemy capturers with
+individual capture odds, the highest chance, and friendly defenders. Red markers
+show threats; green markers show defenders. This assumes the opponent moves in
+the current position, with no lookahead; it does not predict danger after moving.
+Selecting an enemy piece is inspection only unless it is an available capture
+destination for your already-selected piece.
 Failure spends the turn. Capture the king to win; check is ignored.
 Capture results briefly flash green/red on the target and odds panel, with the
 actual roll and success threshold; they remain available in the move record.

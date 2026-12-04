@@ -90,6 +90,26 @@ try {
     .selectOption('capturer');
   await page.getByRole('button', { name: 'Start new game' }).click();
   await page
+    .getByRole('button', { name: 'd5 black rook', exact: true })
+    .click();
+  assert.match(
+    await page.locator('.decision-panel').innerText(),
+    /black rook on d5/,
+  );
+  assert.match(await page.locator('.exposure-score').innerText(), /71%/);
+  assert.equal(await page.locator('.threat-list li').count(), 3);
+  assert.match(
+    await page.locator('.threat-list li').first().innerText(),
+    /queen · b3.*71%/s,
+  );
+  assert.equal(await page.locator('.square.threatening').count(), 3);
+  assert.equal(await page.locator('.square.supporting').count(), 2);
+  assert.equal(await page.locator('.move-log li').count(), 0);
+  await page.screenshot({
+    path: join(tmpdir(), 'vibe-chess-exposure.png'),
+    fullPage: true,
+  });
+  await page
     .getByRole('button', { name: 'b3 white queen', exact: true })
     .click();
   await page
@@ -215,6 +235,12 @@ try {
   await page.waitForFunction(
     () => document.querySelector('.replay-bar>span')?.textContent === '0 / 1',
   );
+  await page
+    .getByRole('button', { name: 'b3 white queen', exact: true })
+    .click();
+  await page.locator('.exposure-summary').waitFor();
+  assert.equal(await page.locator('.odds-tag').count(), 0);
+  assert.equal(await page.locator('.move-dot').count(), 0);
   await page.getByRole('button', { name: 'Next turn', exact: true }).click();
   assert.equal(await page.locator('.move-log li').count(), 1);
   await page
@@ -305,6 +331,10 @@ try {
   await page.getByLabel('Show influence').check();
   assert.equal(await page.locator('.influence-count').count(), 64);
   await page.setViewportSize({ width: 390, height: 844 });
+  await page
+    .getByRole('button', { name: 'e4 white pawn', exact: true })
+    .click();
+  await page.locator('.exposure-summary').waitFor();
   await page.screenshot({
     path: join(tmpdir(), 'vibe-chess-mobile.png'),
     fullPage: true,

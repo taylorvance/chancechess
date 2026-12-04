@@ -285,6 +285,66 @@ h1 {
 .square.defending:after {
   background: #b57436;
 }
+.square.threatening:after {
+  content: '';
+  position: absolute;
+  top: 8%;
+  right: 8%;
+  width: 7px;
+  height: 7px;
+  background: #b24737;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px #e9ebda;
+}
+.exposure-score {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 12px 0 22px;
+}
+.exposure-score strong {
+  color: #a34838;
+  font:
+    650 36px/1 'Manrope',
+    sans-serif;
+  letter-spacing: -1px;
+}
+.exposure-score > span {
+  color: var(--muted);
+  font-size: 12px;
+  max-width: 100px;
+}
+.no-threats {
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 20px;
+}
+.threat-list {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 20px;
+}
+.threat-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 0;
+  font-size: 12px;
+}
+.threat-list li .piece {
+  font-size: 24px;
+}
+.threat-list li > span {
+  flex: 1;
+}
+.threat-list li strong {
+  color: #a34838;
+}
+.threat-list small {
+  display: block;
+  font-size: 10px;
+  color: var(--muted);
+}
 .square:focus-visible {
   outline: 3px solid #213d2d;
   outline-offset: -3px;
