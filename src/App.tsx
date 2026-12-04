@@ -106,9 +106,17 @@ function ExposureSummary({
         <p className="muted small">None</p>
       )}
       <ContributorList title="DEFENDERS · GREEN" pieces={summary.defenders} />
+      {summary.selfDefense && (
+        <ContributorList
+          title="TARGET SELF-DEFENSE"
+          pieces={[summary.selfDefense]}
+        />
+      )}
       <p className="muted small">
-        The target adds no self-defense. These odds apply before any pieces
-        move.
+        {summary.selfDefense
+          ? 'The target adds its compressed strength to defense.'
+          : 'The target adds no self-defense.'}{' '}
+        These odds apply before any pieces move.
       </p>
     </div>
   );
@@ -160,6 +168,13 @@ export default function App() {
   );
   const inputRef = useRef<HTMLInputElement>(null);
   const squaresRef = useRef<(HTMLButtonElement | null)[]>([]);
+  const promotionPickerRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (pending?.promotion)
+      promotionPickerRef.current
+        ?.querySelector('button')
+        ?.focus({ preventScroll: true });
+  }, [pending]);
   const { position, results } = useMemo(
     () => replay(session, cursor),
     [session, cursor],
@@ -221,6 +236,14 @@ export default function App() {
     setAnnouncement(
       `${result.color} ${result.piece}: ${moveLabel(result)}${result.roll === null ? '' : `; roll ${(result.roll * 100).toFixed(1)} out of 100`}.`,
     );
+  }
+  function cancelPromotion() {
+    const from = pending?.from;
+    setPending(null);
+    if (from !== undefined)
+      requestAnimationFrame(() =>
+        squaresRef.current[from]?.focus({ preventScroll: true }),
+      );
   }
   useEffect(() => {
     playStorage.writeJson(
@@ -300,8 +323,13 @@ export default function App() {
         scenario === 'custom'
           ? customFen
           : SCENARIOS.find((s) => s.id === scenario)!.fen;
-      const next = createSession(fen, seed || 'vibe-1', config);
+      const next = createSession(fen, seed || 'vibe-1', {
+        ...config,
+        selfDefense: config.selfDefense ?? true,
+        xraySupport: config.xraySupport ?? true,
+      });
       setSession(next);
+      setConfig(next.config);
       setFeedback(null);
       setCursor(0);
       setSelected(null);
@@ -338,12 +366,20 @@ export default function App() {
       const trimmed = text.trim();
       const isFen = allowFen && !trimmed.startsWith('{');
       const next = isFen
-        ? createSession(trimmed, seed || 'vibe-1', config)
+        ? createSession(trimmed, seed || 'vibe-1', {
+            ...config,
+            selfDefense: config.selfDefense ?? true,
+            xraySupport: config.xraySupport ?? true,
+          })
         : parseSession(trimmed);
       setSession(next);
       seek(0);
       setOpponent(Opponent.Local);
-      setConfig(next.config);
+      setConfig({
+        ...next.config,
+        selfDefense: next.config.selfDefense ?? false,
+        xraySupport: next.config.xraySupport ?? false,
+      });
       setSeed(next.seed);
       setCustomFen(next.initialFen);
       setScenario('custom');
@@ -406,48 +442,13 @@ export default function App() {
           <span className="logo-mark" aria-hidden="true">
             <PieceGlyph piece={{ kind: Kind.Knight, color: Color.Black }} />
           </span>{' '}
-          vibe chess<span className="prototype">FIRST DRAFT</span>
+          vibe chess
         </a>
-        <span className="header-note">A game of influence.</span>
+        <button className="primary-button new-game-button" onClick={start}>
+          New game
+        </button>
       </header>
       <main>
-        <div className="intro">
-          <div>
-            <p className="eyebrow">CHESS, WITH A LITTLE UNCERTAINTY</p>
-            <h1>Make your own odds.</h1>
-            <p>Build support. Take a chance. Capture the king.</p>
-          </div>
-          <details className="rules">
-            <summary>
-              How to play <span aria-hidden="true">↗</span>
-            </summary>
-            <div className="rules-content">
-              <p>
-                Move as in chess, without check restrictions. Even kings may
-                enter danger. Capture the opposing king to win.
-              </p>
-              <p>
-                Click a piece, then a destination to move or attempt a capture.
-                Odds appear on capture targets; hover or focus one to inspect
-                its contributors. A miss spends your turn; both pieces stay put.
-              </p>
-              <p>
-                Attackers add influence; defenders reduce your chance. The
-                target never defends itself. Friendly blockers stop sliding
-                influence. Kings have no special immunity.
-              </p>
-              <p>
-                Castling may cross attacked squares. En passant uses influence
-                at the captured pawn’s square. Choose promotion before
-                confirming.
-              </p>
-              <p>
-                Draw rules are still open. Undo and replay are available for
-                experiments.
-              </p>
-            </div>
-          </details>
-        </div>
         <div className="play-layout">
           <section className="board-section" aria-label="Game board">
             <div className="board-heading">
@@ -458,14 +459,50 @@ export default function App() {
                   <span className="turn-number">TURN {cursor + 1}</span>
                 )}
               </div>
-              <button
-                className="icon-button"
-                onClick={() => setFlipped(!flipped)}
-                title="Flip board"
-                aria-label="Flip board"
-              >
-                ⇅
-              </button>
+              <div className="board-heading-actions">
+                {' '}
+                <details className="rules">
+                  <summary>
+                    How to play <span aria-hidden="true">↗</span>
+                  </summary>
+                  <div className="rules-content">
+                    <p>
+                      Move as in chess, without check restrictions. Even kings
+                      may enter danger. Capture the opposing king to win.
+                    </p>
+                    <p>
+                      Click a piece, then a destination to move or attempt a
+                      capture. Odds appear on capture targets; hover or focus
+                      one to inspect its contributors. A miss spends your turn;
+                      both pieces stay put.
+                    </p>
+                    <p>
+                      Attackers add influence; defenders reduce your chance. The
+                      self-defense trial lets the target add its own strength.
+                      With x-ray support on, friendly pieces pass sliding
+                      influence through; enemies block it. Movement stays
+                      blocked. Kings have no special immunity.
+                    </p>
+                    <p>
+                      Castling may cross attacked squares. En passant uses
+                      influence at the captured pawn’s square. Choose a
+                      promotion piece in the popup on the board.
+                    </p>
+                    <p>
+                      Draw rules are still open. Undo and replay are available
+                      for experiments.
+                    </p>
+                  </div>
+                </details>{' '}
+                <button
+                  className="icon-button"
+                  onClick={() => setFlipped(!flipped)}
+                  title="Flip board"
+                  aria-label="Flip board"
+                >
+                  ⇅
+                </button>
+              </div>
             </div>
             <div className="board-frame">
               <div className="board" aria-label="Chess board">
@@ -486,10 +523,20 @@ export default function App() {
                     !outcome &&
                     preview?.defenders.some((p) => p.square === square);
                   const whiteInfluence = showInfluence
-                    ? contributors(position, square, Color.White).length
+                    ? contributors(
+                        position,
+                        square,
+                        Color.White,
+                        session.config.xraySupport,
+                      ).length
                     : 0;
                   const blackInfluence = showInfluence
-                    ? contributors(position, square, Color.Black).length
+                    ? contributors(
+                        position,
+                        square,
+                        Color.Black,
+                        session.config.xraySupport,
+                      ).length
                     : 0;
                   const label = `${squareName(square)}${piece ? ` ${piece.color} ${piece.kind}` : ' empty'}${destination ? (odds ? `, capture ${Math.round(odds.probability * 100)} percent` : ', available move') : ''}`;
                   return (
@@ -598,6 +645,84 @@ export default function App() {
                   );
                 })}
               </div>
+              {pending?.promotion && (
+                <div className="promotion-overlay">
+                  <button
+                    className="promotion-scrim"
+                    aria-label="Dismiss promotion"
+                    tabIndex={-1}
+                    onClick={cancelPromotion}
+                  />
+                  <div
+                    ref={promotionPickerRef}
+                    role="dialog"
+                    aria-label="Choose promotion"
+                    className={`promotion-picker${(flipped ? rank(pending.to) === 0 : rank(pending.to) === 7) ? '' : ' from-bottom'}`}
+                    style={{
+                      left: `${(flipped ? 7 - file(pending.to) : file(pending.to)) * 12.5}%`,
+                      ...((
+                        flipped
+                          ? rank(pending.to) === 0
+                          : rank(pending.to) === 7
+                      )
+                        ? { top: 0 }
+                        : { bottom: 0 }),
+                    }}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Escape') {
+                        event.preventDefault();
+                        cancelPromotion();
+                      }
+                      if (event.key === 'Tab') {
+                        const buttons = [
+                          ...event.currentTarget.querySelectorAll('button'),
+                        ];
+                        const index = buttons.indexOf(
+                          document.activeElement as HTMLButtonElement,
+                        );
+                        const next =
+                          (index + (event.shiftKey ? -1 : 1) + buttons.length) %
+                          buttons.length;
+                        event.preventDefault();
+                        buttons[next]?.focus({ preventScroll: true });
+                      }
+                    }}
+                  >
+                    {PROMOTIONS.map((kind) => (
+                      <button
+                        key={kind}
+                        className="promotion-choice"
+                        aria-label={`Promote to ${kind}`}
+                        title={`Promote to ${kind}`}
+                        onClick={() => {
+                          const move = { ...pending, promotion: kind };
+                          setPromotion(kind);
+                          commit(move);
+                          requestAnimationFrame(() =>
+                            squaresRef.current[move.to]?.focus({
+                              preventScroll: true,
+                            }),
+                          );
+                        }}
+                      >
+                        <PieceGlyph
+                          piece={{
+                            kind,
+                            color: position.board[pending.from]!.color,
+                          }}
+                        />
+                      </button>
+                    ))}
+                    <button
+                      className="promotion-cancel"
+                      aria-label="Cancel promotion"
+                      onClick={cancelPromotion}
+                    >
+                      ×
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
             <div className="board-toolbar">
               <label className="check-label">
@@ -687,7 +812,7 @@ export default function App() {
                     ? 'King captured.'
                     : selected !== null
                       ? `${position.board[selected]!.color} ${position.board[selected]!.kind} on ${squareName(selected)}`
-                      : 'Find your advantage.'}
+                      : 'Select a piece.'}
               </h2>
               {preview ? (
                 <>
@@ -723,6 +848,12 @@ export default function App() {
                     title="DEFENDERS · AMBER"
                     pieces={preview.defenders}
                   />
+                  {preview.selfDefense && (
+                    <ContributorList
+                      title="TARGET SELF-DEFENSE"
+                      pieces={[preview.selfDefense]}
+                    />
+                  )}
                   <p className="muted small">
                     {preview.target !== displayedMove!.to
                       ? `En passant: influence counted at ${squareName(preview.target)}. `
@@ -740,47 +871,11 @@ export default function App() {
               ) : (
                 <p className="muted">
                   {pending?.promotion
-                    ? 'Choose the piece your pawn will become.'
+                    ? 'Choose a promotion piece on the board.'
                     : selected !== null
                       ? 'Choose a marked square. Capture odds appear on each target.'
                       : 'Select one of your pieces to explore its moves and capture odds.'}
                 </p>
-              )}
-              {pending?.promotion && (
-                <label className="promotion-label">
-                  Promote to
-                  <select
-                    aria-label="Promote to"
-                    value={promotion}
-                    onChange={(e) => {
-                      const kind = e.target.value as Kind;
-                      setPromotion(kind);
-                      setPending({ ...pending, promotion: kind });
-                    }}
-                  >
-                    {PROMOTIONS.map((kind) => (
-                      <option key={kind} value={kind}>
-                        {kind}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              )}
-              {pending && (
-                <div className="decision-actions">
-                  <button
-                    className="primary-button"
-                    onClick={() => commit(pending)}
-                  >
-                    Promote pawn <span aria-hidden="true">↗</span>
-                  </button>
-                  <button
-                    className="text-button"
-                    onClick={() => setPending(null)}
-                  >
-                    Cancel
-                  </button>
-                </div>
               )}
               {!pending && !preview && !shownExposure && (
                 <div className="model-note">
@@ -790,6 +885,10 @@ export default function App() {
                     α {session.config.alpha} · attack ×
                     {session.config.attackMultiplier} · king value{' '}
                     {session.config.kingValue}
+                    {' · '}self-defense{' '}
+                    {session.config.selfDefense ? 'on' : 'off'}
+                    {' · '}x-ray support{' '}
+                    {session.config.xraySupport ? 'on' : 'off'}
                   </span>
                 </div>
               )}
@@ -821,9 +920,7 @@ export default function App() {
                     .reverse()}
                 </ol>
               ) : (
-                <p className="muted small empty-log">
-                  Every chance starts somewhere.
-                </p>
+                <p className="muted small empty-log">No moves yet.</p>
               )}
             </section>
             <div className="record-actions">
@@ -862,22 +959,45 @@ export default function App() {
         </div>
         <details className="lab-panel">
           <summary>
-            <strong>Experiment bench</strong>
+            <strong>Experiment settings</strong>
             <span>
               Position, probabilities &amp; players{' '}
               <span aria-hidden="true">+</span>
             </span>
           </summary>
           <div className="lab-content">
-            <div className="lab-intro">
-              <p className="eyebrow">THE EXPERIMENT BENCH</p>
-              <h2>Change the conditions.</h2>
-              <p className="muted small">
-                Position and probability settings apply to a new game. These are
-                provisional rules, made to be tested.
-              </p>
-            </div>
+            <p className="settings-note muted small">
+              Settings apply when you start a new game.
+            </p>{' '}
             <div className="lab-settings">
+              <label className="self-defense-option">
+                <span>Self-defense trial</span>
+                <span className="check-label">
+                  <input
+                    aria-label="Target self-defense"
+                    type="checkbox"
+                    checked={config.selfDefense ?? true}
+                    onChange={(e) =>
+                      setConfig({ ...config, selfDefense: e.target.checked })
+                    }
+                  />{' '}
+                  Target adds its strength
+                </span>
+              </label>
+              <label className="self-defense-option">
+                <span>Influence</span>
+                <span className="check-label">
+                  <input
+                    aria-label="X-ray support"
+                    type="checkbox"
+                    checked={config.xraySupport ?? true}
+                    onChange={(e) =>
+                      setConfig({ ...config, xraySupport: e.target.checked })
+                    }
+                  />{' '}
+                  Support through friendly pieces
+                </span>
+              </label>
               <label>
                 Starting position
                 <select
@@ -978,9 +1098,7 @@ export default function App() {
                   </option>
                 </select>
               </label>
-              <button className="primary-button start-button" onClick={start}>
-                Start new game <span aria-hidden="true">↗</span>
-              </button>
+
               {scenario === 'custom' && (
                 <label className="fen-field">
                   Starting FEN
@@ -1000,7 +1118,8 @@ export default function App() {
               <span>
                 Equal: every contribution is 1. Capturer: only the moving piece
                 is weighted. All: every contributor is weighted by value
-                <sup>α</sup>.
+                <sup>α</sup>. With self-defense on, the target adds value
+                <sup>α</sup> in every model.
               </span>
               <button
                 className="text-button"
@@ -1076,10 +1195,6 @@ export default function App() {
         </div>
       </dialog>
       <footer>
-        <span>
-          Vibe Chess <span className="footer-dot">·</span> An open experiment,
-          not settled chess.
-        </span>
         <BrandBadge unstyled className="brand-badge" label="tv programs" />
       </footer>
     </div>

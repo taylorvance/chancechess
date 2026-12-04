@@ -54,8 +54,15 @@ try {
   page.on('pageerror', (error) => errors.push(error.message));
   const url = `http://127.0.0.1:${server.address().port}${base}`;
   await page.goto(url);
-  await page.getByRole('heading', { name: 'Make your own odds.' }).waitFor();
+  await page.getByRole('link', { name: 'vibe chess', exact: true }).waitFor();
   assert.equal(await page.locator('.square').count(), 64);
+  assert.equal(
+    await page
+      .getByRole('button', { name: 'New game', exact: true })
+      .isVisible(),
+    true,
+  );
+  assert.equal(await page.locator('h1, .prototype, .header-note').count(), 0);
   for (const viewport of [
     { width: 1366, height: 768 },
     { width: 1280, height: 720 },
@@ -82,13 +89,25 @@ try {
   await page.getByRole('button', { name: '↶ Undo', exact: true }).click();
   assert.match(await page.locator('.turn-status').innerText(), /White to move/);
   await page.locator('.lab-panel > summary').click();
+  assert.equal(
+    await page
+      .getByRole('checkbox', { name: 'Target self-defense', exact: true })
+      .isChecked(),
+    true,
+  );
+  await page
+    .getByRole('checkbox', { name: 'Target self-defense', exact: true })
+    .uncheck();
+  await page
+    .getByRole('checkbox', { name: 'X-ray support', exact: true })
+    .uncheck();
   await page
     .getByLabel('Starting position', { exact: true })
     .selectOption('commitment');
   await page
     .getByLabel('Strength model', { exact: true })
     .selectOption('capturer');
-  await page.getByRole('button', { name: 'Start new game' }).click();
+  await page.getByRole('button', { name: 'New game' }).click();
   await page
     .getByRole('button', { name: 'd5 black rook', exact: true })
     .click();
@@ -166,7 +185,7 @@ try {
   await page.getByLabel('Show influence').check();
   await page.getByRole('button', { name: 'Flip board', exact: true }).click();
   await page.reload();
-  await page.getByRole('heading', { name: 'Make your own odds.' }).waitFor();
+  await page.getByRole('link', { name: 'vibe chess', exact: true }).waitFor();
   assert.equal(await page.locator('.move-log li').count(), 1);
   assert.match(await page.locator('.turn-status').innerText(), /Black to move/);
   assert.equal(await page.getByLabel('Show influence').isChecked(), true);
@@ -201,7 +220,7 @@ try {
   await dialog.waitFor({ state: 'hidden' });
   assert.equal(await page.locator('.replay-bar>span').innerText(), '0 / 1');
   await page.reload();
-  await page.getByRole('heading', { name: 'Make your own odds.' }).waitFor();
+  await page.getByRole('link', { name: 'vibe chess', exact: true }).waitFor();
   assert.equal(await page.locator('.replay-bar>span').innerText(), '0 / 1');
   await page.locator('.lab-panel > summary').click();
   // Plain HTTP and denied clipboard permissions expose selectable text instead.
@@ -268,7 +287,7 @@ try {
   await page
     .getByLabel('Starting FEN', { exact: true })
     .fill('7k/8/8/8/3q4/8/8/K2R4 w - - 0 1');
-  await page.getByRole('button', { name: 'Start new game' }).click();
+  await page.getByRole('button', { name: 'New game' }).click();
   await page
     .getByRole('button', { name: 'd1 white rook', exact: true })
     .click();
@@ -301,23 +320,155 @@ try {
   await page
     .getByLabel('Starting FEN', { exact: true })
     .fill('7k/P7/8/8/8/8/8/K7 w - - 0 1');
-  await page.getByRole('button', { name: 'Start new game' }).click();
+  await page.getByRole('button', { name: 'New game' }).click();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole('button', { name: 'Flip board', exact: true }).click();
+  await page.locator('.board-frame').scrollIntoViewIfNeeded();
   await page
     .getByRole('button', { name: 'a7 white pawn', exact: true })
     .click();
   await page
     .getByRole('button', { name: 'a8 empty, available move', exact: true })
     .click();
-  await page.getByLabel('Promote to', { exact: true }).selectOption('knight');
-  await page.getByRole('button', { name: 'Promote pawn', exact: true }).click();
+  const promotionPopup = page.getByRole('dialog', {
+    name: 'Choose promotion',
+    exact: true,
+  });
+  await promotionPopup.waitFor({ state: 'visible' });
+  assert.equal(await promotionPopup.locator('.promotion-choice').count(), 4);
+  const boardBox = await page.locator('.board-frame').boundingBox();
+  const popupBox = await promotionPopup.boundingBox();
+  assert.ok(
+    popupBox.x >= boardBox.x &&
+      popupBox.x + popupBox.width <= boardBox.x + boardBox.width,
+  );
+  assert.ok(
+    popupBox.y >= boardBox.y &&
+      popupBox.y + popupBox.height <= boardBox.y + boardBox.height,
+  );
+  assert.ok(popupBox.y >= 0 && popupBox.y + popupBox.height <= 844);
+  assert.equal(await page.locator('.move-log li').count(), 0);
+  await page.screenshot({
+    path: join(tmpdir(), 'vibe-chess-promotion-mobile.png'),
+    fullPage: true,
+  });
+  await page.keyboard.press('Escape');
+  await promotionPopup.waitFor({ state: 'hidden' });
+  assert.equal(await page.locator('.move-log li').count(), 0);
+  await page
+    .getByRole('button', { name: 'a8 empty, available move', exact: true })
+    .click();
+  await page.getByRole('button', { name: 'Flip board', exact: true }).click();
+  const flippedPopupBox = await promotionPopup.boundingBox();
+  assert.ok(
+    flippedPopupBox.y >= boardBox.y &&
+      flippedPopupBox.y + flippedPopupBox.height <=
+        boardBox.y + boardBox.height,
+  );
+  await promotionPopup
+    .getByRole('button', { name: 'Cancel promotion', exact: true })
+    .click();
+  assert.equal(await page.locator('.move-log li').count(), 0);
+  await page
+    .getByRole('button', { name: 'a8 empty, available move', exact: true })
+    .click();
+  await promotionPopup
+    .getByRole('button', { name: 'Promote to knight', exact: true })
+    .click();
   await page
     .getByRole('button', { name: 'a8 white knight', exact: true })
     .waitFor();
+  assert.equal(await page.locator('.move-log li').count(), 1);
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page
+    .getByRole('checkbox', { name: 'Target self-defense', exact: true })
+    .check();
+  assert.match(
+    await page.locator('.model-note').innerText(),
+    /self-defense off/,
+  );
+  await page
+    .getByLabel('Starting FEN', { exact: true })
+    .fill('7k/8/8/2p5/3Q4/8/8/K7 w - - 0 1');
+  await page.getByRole('button', { name: 'New game' }).click();
+  await page
+    .getByRole('button', { name: 'd4 white queen', exact: true })
+    .click();
+  assert.match(await page.locator('.exposure-score').innerText(), /25%/);
+  await page.getByText('TARGET SELF-DEFENSE', { exact: true }).waitFor();
+  await page
+    .getByRole('button', {
+      name: 'c5 black pawn, capture 75 percent',
+      exact: true,
+    })
+    .hover();
+  assert.match(await page.locator('.probability').innerText(), /75/);
+  await page.screenshot({
+    path: join(tmpdir(), 'vibe-chess-self-defense.png'),
+    fullPage: true,
+  });
+  await page
+    .getByRole('button', {
+      name: 'c5 black pawn, capture 75 percent',
+      exact: true,
+    })
+    .click();
+  assert.match(await page.locator('.move-log').innerText(), /75%/);
+  await page.reload();
+  await page.getByRole('link', { name: 'vibe chess', exact: true }).waitFor();
+  assert.equal(await page.locator('.move-log li').count(), 1);
+  assert.match(
+    await page.locator('.model-note').innerText(),
+    /self-defense on/,
+  );
+  await page.locator('.lab-panel > summary').click();
+  assert.equal(
+    await page
+      .getByRole('checkbox', { name: 'Target self-defense', exact: true })
+      .isChecked(),
+    true,
+  );
+  await page
+    .getByRole('checkbox', { name: 'Target self-defense', exact: true })
+    .uncheck();
+  await page
+    .getByLabel('Starting position', { exact: true })
+    .selectOption('custom');
+  await page
+    .getByRole('checkbox', { name: 'X-ray support', exact: true })
+    .check();
+  await page
+    .getByLabel('Starting FEN', { exact: true })
+    .fill('3r3k/8/8/8/3R4/2P5/1Q6/B6K b - - 0 1');
+  await page.getByRole('button', { name: 'New game', exact: true }).click();
+  await page
+    .getByRole('button', { name: 'd4 white rook', exact: true })
+    .click();
+  assert.match(await page.locator('.exposure-score').innerText(), /43%/);
+  assert.equal(await page.locator('.square.supporting').count(), 3);
+  assert.equal(await page.locator('.move-log li').count(), 0);
+  await page
+    .getByRole('button', { name: 'd8 black rook', exact: true })
+    .click();
+  await page
+    .getByRole('button', {
+      name: 'd4 white rook, capture 43 percent',
+      exact: true,
+    })
+    .hover();
+  assert.match(await page.locator('.formula').innerText(), /D 3.00/);
+  await page.screenshot({
+    path: join(tmpdir(), 'vibe-chess-xray.png'),
+    fullPage: true,
+  });
+  await page
+    .getByRole('checkbox', { name: 'X-ray support', exact: true })
+    .uncheck();
   await page
     .getByLabel('Starting position', { exact: true })
     .selectOption('opening');
   await page.getByLabel('Players', { exact: true }).selectOption('bot');
-  await page.getByRole('button', { name: 'Start new game' }).click();
+  await page.getByRole('button', { name: 'New game' }).click();
   await page
     .getByRole('button', { name: 'e2 white pawn', exact: true })
     .click();

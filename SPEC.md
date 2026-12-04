@@ -12,11 +12,13 @@ better odds at the cost of exposing it to retaliation.
 
 - Grid and alternating turns; capture the king to win. No mandatory check
   response: kings may enter danger or stand adjacent.
-- Influence follows standard chess attack patterns: pawns diagonally, knights
-  jumping, sliding pieces stopping at the first occupied square. Friendly
-  pieces on that square are defended. No splash initially.
-- Attackers combine to increase capture odds; defenders reduce them. The target
-  contributes no self-defense. Strength does not inherently provide armor.
+- Influence follows chess piece patterns: pawns diagonally and knights jumping.
+  Sliding influence passes through friendly pieces and stops at the first enemy;
+  movement still stops at blockers. Every contribution must follow that piece's
+  own pattern; standing on a ray alone does not add strength. Friendly pieces on
+  a reached square are defended. No splash initially.
+- Attackers combine to increase capture odds; defenders reduce them. The original
+  no-self-defense baseline remains available alongside a target-strength trial.
 
 ## Starting Rules (Provisional)
 
@@ -29,8 +31,11 @@ better odds at the cost of exposing it to retaliation.
   odds, plus defenders; this is a position inspection, not a forecast after moving.
 - Clicking a capture destination commits the attempt without a confirmation
   prompt. Show odds on available targets and contributor previews on hover/focus.
-- Keep promotion with piece choice. Castling requires an unmoved king/rook and
+- Keep promotion with piece choice in an on-board popup; choosing a piece commits
+  the move, while cancellation spends no turn. Castling requires an unmoved king/rook and
   a clear path; attacked squares do not prohibit it.
+- Keep New game in the main controls. The playable view has no hero, promotional
+  taglines, or draft badge; settings remain in a collapsed section.
 - En passant uses odds at the captured pawn's square, counting the capturing
   pawn as an attacker plus normal influence from other pieces. Success removes
   the target and moves the attacker diagonally; failure spends the turn and
@@ -38,6 +43,11 @@ better odds at the cost of exposing it to retaliation.
   calculate support and defense at d5, not d6.
 - Draw handling remains open: repetition and a no-progress limit need to account
   for failed captures and distinguish identical boards with different move rights.
+  Candidate to evaluate, not implemented: threefold repetition for positions
+  reached by actual moves, excluding failed-capture turns from the count; compare
+  sixfold if threefold cuts meaningful play short. Include side to move, castling,
+  and en passant rights in position identity; keep simulation budget cutoffs
+  distinct from adjudicated game draws.
 
 ## Probability Experiments
 
@@ -57,15 +67,34 @@ Compare on identical positions:
   provide stronger support and defense.
 
 An independent attack multiplier gives **P = kA / (kA + D)**; start with k = 1.
-Neither the strength mapping nor final curve is settled.
+The three strength models are an ongoing comparison, not a new decision awaiting
+the user. Neither the strength mapping nor final curve is settled.
+
+**Self-defense trial:** optionally add the target's `value^α` to D, separately from
+friendly defenders. This target contribution uses compressed strength in all three
+models, including equal attack/support strength; king strength uses its configured
+provisional value. At α = ½ and k = 1, a lone pawn has 25% against an unsupported
+queen; in capturer-strength mode, that queen has 75% against the pawn.
+
+New browser games enable self-defense and friendly x-ray support; settings can
+turn either off. Existing games retain their recorded settings, with missing
+`selfDefense` and `xraySupport` flags meaning off. The harness retains the original
+baseline defaults and opts in with `--self-defense` and `--xray-support`, preserving
+all three model comparisons. This extends version 1 records without changing old
+replays.
+
+With x-ray support, doubled rooks both contribute along a file, although only the
+unblocked rook can make the capture. A bishop/queen battery retains both defenders
+when a friendly pawn interposes; that pawn adds strength if its own diagonal
+attack also reaches the target. Enemy blockers still stop the ray.
 
 ## Playtest Questions
 
 - Is attacking with a valuable piece worth the better odds and retaliation risk?
 - Can defended formations be profitably dismantled through maneuvering?
 - Do failures create tension or tedious retries? Do players understand the odds?
-- Does zero self-defense make valuable pieces feel too fragile? Target-strength
-  self-defense is an open experiment to consider; the baseline still excludes it.
+- Does target self-defense let valuable pieces take useful risks without making
+  defended formations too hard to dismantle? Compare the active trial with baseline.
 
 Tune probabilities if worthwhile attacks fail too often. Reconsider support or
 capture rules if attacks are rarely worthwhile at all; curve tuning cannot fix

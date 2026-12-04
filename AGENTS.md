@@ -19,3 +19,12 @@ resolve differently. Never infer final balance from the simple heuristic bot.
 
 Run `npm run verify` for lint, tests, and build; `npm run smoke` checks production
 browser behavior and subpath hosting. Use Devhost for persistent preview servers.
+
+Put answers to questions asked during implementation in the final response; do
+not rely on progress updates. Keep the playable UI functional: no unrequested
+hero, taglines, or promotional labels; keep New game visible and promotion on-board.
+
+The three strength models are an ongoing experiment, not a fresh question awaiting
+the user. See SPEC.md for active rule trials, unresolved draw handling, and deferred
+PGN/Lichess work. Missing selfDefense/xraySupport flags in old records mean false;
+never retroactively apply new trial defaults to recorded games.

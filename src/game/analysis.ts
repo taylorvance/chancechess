@@ -6,6 +6,7 @@ import {
   Model,
   opposite,
   pieceStrength,
+  selfDefenseContribution,
 } from './engine';
 import type { Color, Config, Contributor, Piece, Position } from './engine';
 
@@ -19,6 +20,7 @@ export interface PieceExposure {
   enemy: Color;
   attackers: CaptureThreat[];
   defenders: Contributor[];
+  selfDefense: Contributor | null;
   highestChance: number | null;
 }
 // Inspect current geometry with the opponent to move; never advance the game or RNG.
@@ -50,22 +52,26 @@ export function pieceExposure(
   attackers.sort(
     (a, b) => b.probability - a.probability || a.square - b.square,
   );
-  const defenders = contributors(position, square, piece.color).map(
-    (square) => ({
-      square,
-      piece: position.board[square]!,
-      strength:
-        config.model === Model.All
-          ? pieceStrength(position.board[square]!, config)
-          : 1,
-    }),
-  );
+  const defenders = contributors(
+    position,
+    square,
+    piece.color,
+    config.xraySupport,
+  ).map((square) => ({
+    square,
+    piece: position.board[square]!,
+    strength:
+      config.model === Model.All
+        ? pieceStrength(position.board[square]!, config)
+        : 1,
+  }));
   return {
     square,
     piece,
     enemy,
     attackers,
     defenders,
+    selfDefense: selfDefenseContribution(position, square, config),
     highestChance: attackers[0]?.probability ?? null,
   };
 }

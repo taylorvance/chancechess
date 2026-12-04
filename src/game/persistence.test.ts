@@ -21,6 +21,21 @@ function memoryStorage() {
   });
 }
 describe('saved play', () => {
+  it('opts new games into self-defense without changing a saved legacy game', () => {
+    const storage = memoryStorage();
+    expect(loadSavedPlay(storage).session.config.selfDefense).toBe(true);
+    const saved = loadSavedPlay(storage);
+    delete saved.session.config.selfDefense;
+    delete saved.preferences.config.selfDefense;
+    delete saved.session.config.xraySupport;
+    delete saved.preferences.config.xraySupport;
+    storage.writeJson(saved, 'play');
+    const restored = loadSavedPlay(storage);
+    expect(restored.session.config.selfDefense).toBeUndefined();
+    expect(restored.preferences.config.selfDefense).toBe(true);
+    expect(restored.session.config.xraySupport).toBeUndefined();
+    expect(restored.preferences.config.xraySupport).toBe(true);
+  });
   it('restores failed captures, exact random state, replay position, and preferences', () => {
     const storage = memoryStorage();
     const saved = loadSavedPlay(storage);

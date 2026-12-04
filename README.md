@@ -38,14 +38,24 @@ Failure spends the turn. Capture the king to win; check is ignored.
 Capture results briefly flash green/red on the target and odds panel, with the
 actual roll and success threshold; they remain available in the move record.
 Castling, en passant, and promotion follow the provisional spec.
+Promotion choices appear on the board at the destination; choose a piece to
+complete the move or cancel without spending a turn. No sidebar scrolling needed.
 Pieces use local flat SVG artwork so their shapes and colors do not depend on
 platform fonts or emoji rendering.
 
-The experiment bench offers a standard opening, three contested positions, or a
-custom FEN. Expand it below the board to adjust settings; the core desktop UI
+Experiment settings offers a standard opening, three contested positions, or a
+custom FEN. Expand it below the board; New game stays in the main header. The core desktop UI
 sizes to the viewport. Start a new game to apply the starting position, seed, or probability
 settings. Player mode takes effect immediately. Equal strength is the initial
 baseline; weighted models use α = 0.5, k = 1, and king base value = 1 by default.
+New browser games enable the self-defense trial: the target adds `value^α` to D
+in every model, separately from external defenders. A lone pawn then has 25%
+against an unsupported queen at α = ½. Toggle Target self-defense in the bench
+and start a new game to compare; existing games keep their original rules.
+New browser games also enable friendly x-ray support. Sliding influence passes
+through friends, so doubled rooks support down a file; enemies still block it.
+Movement never passes through blockers. Every contribution follows the piece's
+own attack pattern. Settings can restore the old first-blocker baseline.
 The influence overlay shows **counts** for white/black, while capture previews show
 the configured weighted contributors. En passant previews use the captured
 pawn's square. Arrow keys navigate board squares; Escape clears selection.
@@ -76,13 +86,18 @@ its version, initial FEN, seed, probability configuration, and legal moves.
 ```sh
 npm run experiment -- --games 20 --max-plies 120 --seed baseline
 npm run experiment -- --scenario commitment --games 50 --json
+npm run experiment -- --seed baseline --self-defense
+npm run experiment -- --seed baseline --self-defense --xray-support
 npm run experiment -- --games 1 --record /tmp/vibe-record.json
 npm run experiment -- --replay /tmp/vibe-record.json
 ```
 
 All three models run on each selected scenario with shared seed labels. Flags
 `--alpha`, `--multiplier`, and `--king-value` vary the curve. `--record` saves the
-first simulated game for browser import; `--replay` also accepts browser exports.
+first simulated game for browser import. `--self-defense` adds target strength;
+`--xray-support` passes sliding influence through friends. Omit both for the
+original baseline. `--replay` also accepts browser exports. Older version 1
+records without these flags reproduce their original rules and rolls.
 `--help` lists options. JSON reports include wins, unresolved games, capture
 attempts, failures, casualties, material removed, and mean game length.
 
@@ -91,6 +106,7 @@ Its choices diverge between models; shared seeds do not imply matched move
 histories. Capped and immobile games are **unresolved**, not adjudicated draws.
 Use curated positions and replay to investigate trades; self-play win rates alone
 cannot establish balance or fun. Repetition/no-progress rules remain undecided.
+The three probability models remain under trial; no final model has been selected.
 
 ## GitHub Pages
 

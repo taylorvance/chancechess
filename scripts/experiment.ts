@@ -23,6 +23,8 @@ const { values: args } = parseArgs({
     alpha: { type: 'string', default: '0.5' },
     multiplier: { type: 'string', default: '1' },
     'king-value': { type: 'string', default: '1' },
+    'self-defense': { type: 'boolean', default: false },
+    'xray-support': { type: 'boolean', default: false },
     json: { type: 'boolean' },
     replay: { type: 'string' },
     record: { type: 'string' },
@@ -31,7 +33,7 @@ const { values: args } = parseArgs({
 });
 if (args.help) {
   console.log(
-    'Vibe Chess experiment harness\n\nCompare all three models with the same starting positions and seed labels.\n\nnpm run experiment -- [--games 20] [--max-plies 120] [--seed experiment-1]\n  [--scenario all|opening|commitment|formation|exchange]\n  [--alpha 0.5] [--multiplier 1] [--king-value 1] [--json]\n  [--record /tmp/vibe-record.json]   Save the first run for browser replay\n  [--replay /tmp/vibe-record.json]   Inspect a browser or harness record\n\nSimple heuristic self-play; capped/immobile runs are unresolved, not draws.',
+    'Vibe Chess experiment harness\n\nCompare all three models with the same starting positions and seed labels.\n\nnpm run experiment -- [--games 20] [--max-plies 120] [--seed experiment-1]\n  [--scenario all|opening|commitment|formation|exchange]\n  [--alpha 0.5] [--multiplier 1] [--king-value 1] [--self-defense] [--xray-support] [--json]\n  [--record /tmp/vibe-record.json]   Save the first run for browser replay\n  [--replay /tmp/vibe-record.json]   Inspect a browser or harness record\n\nSimple heuristic self-play; capped/immobile runs are unresolved, not draws.',
   );
 } else if (args.replay) {
   const session = parseSession(readFileSync(args.replay, 'utf8'));
@@ -63,6 +65,8 @@ if (args.help) {
         alpha: Number(args.alpha),
         attackMultiplier: Number(args.multiplier),
         kingValue: Number(args['king-value']),
+        selfDefense: args['self-defense'],
+        xraySupport: args['xray-support'],
       };
       let whiteWins = 0,
         blackWins = 0,
@@ -104,6 +108,8 @@ if (args.help) {
         scenario: scenario.id,
         model,
         games,
+        selfDefense: config.selfDefense,
+        xraySupport: config.xraySupport,
         whiteWins,
         blackWins,
         unresolved: games - whiteWins - blackWins,
@@ -122,6 +128,8 @@ if (args.help) {
     alpha: Number(args.alpha),
     attackMultiplier: Number(args.multiplier),
     kingValue: Number(args['king-value']),
+    selfDefense: args['self-defense'],
+    xraySupport: args['xray-support'],
     policy: 'heuristic-v1',
     note: 'Unresolved includes capped and immobile runs. Model-specific choices diverge; seed labels are shared, not matched move histories. Material uses ordinary values (king = 1).',
     rows,

@@ -25,12 +25,17 @@ export interface Config {
   alpha: number;
   attackMultiplier: number;
   kingValue: number;
+  // Missing in older v1 records means the original no-self-defense rules.
+  selfDefense?: boolean;
+  xraySupport?: boolean;
 }
 export const DEFAULT_CONFIG: Config = {
   model: Model.Equal,
   alpha: 0.5,
   attackMultiplier: 1,
   kingValue: 1,
+  selfDefense: false,
+  xraySupport: false,
 };
 export const VALUES: Record<Kind, number> = {
   pawn: 1,
@@ -69,6 +74,7 @@ export interface Odds {
   defense: number;
   attackers: Contributor[];
   defenders: Contributor[];
+  selfDefense: Contributor | null;
   target: number;
 }
 export interface TurnResult {
@@ -158,7 +164,11 @@ export function validateConfig(config: Config): void {
     config.attackMultiplier > 10 ||
     !Number.isFinite(config.kingValue) ||
     config.kingValue <= 0 ||
-    config.kingValue > 100
+    config.kingValue > 100 ||
+    (config.selfDefense !== undefined &&
+      typeof config.selfDefense !== 'boolean') ||
+    (config.xraySupport !== undefined &&
+      typeof config.xraySupport !== 'boolean')
   ) {
     throw new Error(
       'Invalid probability settings. α: 0–2; attack multiplier: >0–10; king value: >0–100.',
@@ -226,6 +236,13 @@ export function fromFen(fen: string, seed = 'vibe-1'): Position {
 }
 // Attack patterns deliberately ignore check and pins. Friendly blockers are defended.
 export function attacks(position: Position, from: number): number[] {
+  return patternSquares(position, from, false);
+}
+function patternSquares(
+  position: Position,
+  from: number,
+  xraySupport: boolean,
+): number[] {
   const piece = position.board[from];
   if (!piece) return [];
   const x = file(from),
@@ -259,7 +276,8 @@ export function attacks(position: Position, from: number): number[] {
     for (let i = 1; inside(x + dx * i, y + dy * i); i++) {
       const square = (y + dy * i) * 8 + x + dx * i;
       result.push(square);
-      if (position.board[square]) break;
+      const blocker = position.board[square];
+      if (blocker && (!xraySupport || blocker.color !== piece.color)) break;
     }
   }
   return result;
@@ -268,9 +286,11 @@ export function contributors(
   position: Position,
   target: number,
   color: Color,
+  xraySupport = false,
 ): number[] {
   return position.board.flatMap((p, square) =>
-    p?.color === color && attacks(position, square).includes(target)
+    p?.color === color &&
+    patternSquares(position, square, xraySupport).includes(target)
       ? [square]
       : [],
   );
@@ -294,7 +314,7 @@ export function captureOdds(
   const capturer = position.board[move.from];
   if (target === null || !capturer) return null;
   const attacking = new Set([
-    ...contributors(position, target, capturer.color),
+    ...contributors(position, target, capturer.color, config.xraySupport),
     move.from,
   ]);
   const attackers = [...attacking].map((square) => ({
@@ -310,6 +330,7 @@ export function captureOdds(
     position,
     target,
     opposite(capturer.color),
+    config.xraySupport,
   ).map((square) => ({
     square,
     piece: position.board[square]!,
@@ -319,11 +340,15 @@ export function captureOdds(
         : 1,
   }));
   const attack = attackers.reduce((n, p) => n + p.strength, 0);
-  const defense = defenders.reduce((n, p) => n + p.strength, 0);
+  const selfDefense = selfDefenseContribution(position, target, config);
+  const defense =
+    defenders.reduce((n, p) => n + p.strength, 0) +
+    (selfDefense?.strength ?? 0);
   return {
     target,
     attackers,
     defenders,
+    selfDefense,
     attack,
     defense,
     probability:
@@ -336,6 +361,16 @@ export function pieceStrength(piece: Piece, config: Config): number {
     (piece.kind === Kind.King ? config.kingValue : VALUES[piece.kind]) **
     config.alpha
   );
+}
+export function selfDefenseContribution(
+  position: Position,
+  square: number,
+  config: Config,
+): Contributor | null {
+  const piece = position.board[square];
+  return config.selfDefense && piece
+    ? { square, piece, strength: pieceStrength(piece, config) }
+    : null;
 }
 export function legalMoves(position: Position, from?: number): Move[] {
   if (position.winner) return [];

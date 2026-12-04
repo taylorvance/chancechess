@@ -31,7 +31,11 @@ export interface SavedPlay {
 }
 export const playStorage = createProjectStorage('vibe-chess', { version: 1 });
 const defaults = (): SavedPlay => ({
-  session: createSession(START_FEN, 'vibe-1'),
+  session: createSession(START_FEN, 'vibe-1', {
+    ...DEFAULT_CONFIG,
+    selfDefense: true,
+    xraySupport: true,
+  }),
   cursor: 0,
   preferences: {
     promotion: Kind.Queen,
@@ -40,7 +44,7 @@ const defaults = (): SavedPlay => ({
     showInfluence: false,
     scenario: 'opening',
     seed: 'vibe-1',
-    config: { ...DEFAULT_CONFIG },
+    config: { ...DEFAULT_CONFIG, selfDefense: true, xraySupport: true },
     customFen: '',
   },
 });
@@ -70,7 +74,12 @@ export function loadSavedPlay(
       if (typeof p.customFen === 'string') preferences.customFen = p.customFen;
       try {
         validateConfig(p.config);
-        preferences.config = { ...p.config };
+        // Opt new games into the trial; preserve old sessions' original rules.
+        preferences.config = {
+          ...p.config,
+          selfDefense: p.config.selfDefense ?? true,
+          xraySupport: p.config.xraySupport ?? true,
+        };
       } catch {
         /* Keep valid defaults for corrupt preferences. */
       }
