@@ -1135,3 +1135,148 @@ footer {
 footer {
   justify-content: flex-end;
 }
+
+.math-workbench,
+.playtest-question {
+  min-width: 0;
+  border-top: 1px solid var(--line);
+  padding-top: 18px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.math-workbench h2 {
+  font-size: 19px;
+  margin: 0 0 10px;
+}
+.math-workbench h3,
+.math-curve figcaption {
+  font-size: 13px;
+  font-weight: 650;
+}
+.math-stages {
+  padding-left: 22px;
+}
+.math-stages li + li {
+  margin-top: 10px;
+}
+.math-presets,
+.curve-legend {
+  display: flex;
+  gap: 10px 18px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.math-presets .text-button {
+  font-size: 12px;
+}
+.math-columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+}
+.math-curve {
+  margin: 0;
+  min-width: 0;
+}
+.math-curve svg {
+  width: 100%;
+  display: block;
+}
+.math-curve svg text {
+  font: 11px sans-serif;
+  fill: #5d6a55;
+}
+.curve-legend {
+  font-size: 11px;
+}
+.math-table-wrap {
+  overflow-x: auto;
+}
+.math-workbench table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 12px;
+  text-align: left;
+}
+.math-workbench td,
+.math-workbench th {
+  border-bottom: 1px solid var(--line);
+  padding: 7px;
+}
+.math-workbench tbody th {
+  font-weight: 500;
+}
+.math-workbench tr[aria-current] {
+  background: #e8eddf;
+}
+.math-capture-label {
+  display: grid;
+  gap: 7px;
+  max-width: 360px;
+  margin-bottom: 14px;
+}
+.worked-formula {
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 600px) {
+  .math-columns {
+    grid-template-columns: 1fr;
+  }
+}
+
+.board {
+  position: relative;
+}
+.attack-source > .piece {
+  opacity: 0;
+}
+.attacking-piece {
+  position: absolute;
+  width: 12.5%;
+  height: 12.5%;
+  z-index: 6;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  filter: drop-shadow(0 4px 3px #18251f60);
+}
+.attacking-piece > svg {
+  width: 85%;
+  height: 85%;
+}
+.attack-lands {
+  animation: attack-lands 480ms ease-in-out both;
+}
+.attack-recoils {
+  animation: attack-recoils 480ms ease-in-out both;
+}
+@keyframes attack-lands {
+  0%,
+  20% {
+    transform: translate(0, 0) scale(1);
+  }
+  65% {
+    transform: translate(var(--attack-x), var(--attack-y)) scale(1.13);
+  }
+  100% {
+    transform: translate(var(--attack-x), var(--attack-y)) scale(1);
+  }
+}
+@keyframes attack-recoils {
+  0%,
+  20% {
+    transform: translate(0, 0) scale(1);
+  }
+  60% {
+    transform: translate(var(--attack-x), var(--attack-y)) scale(1.08);
+  }
+  100% {
+    transform: translate(0, 0) scale(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .attacking-piece {
+    animation: none;
+  }
+}

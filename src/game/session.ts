@@ -42,7 +42,7 @@ export function parseSession(text: string): Session {
     data.moves.length > 10000
   )
     throw new Error(
-      'Expected a version 1 Vibe Chess record (at most 10,000 turns).',
+      'Expected a version 1 Chance Chess record (at most 10,000 turns).',
     );
   const session = createSession(data.initialFen, data.seed, data.config);
   for (const move of data.moves) {

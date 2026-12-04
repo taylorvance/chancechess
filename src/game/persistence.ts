@@ -29,6 +29,7 @@ export interface SavedPlay {
   cursor: number;
   preferences: Preferences;
 }
+// Keep the original namespace so the Chance Chess rename preserves browser saves.
 export const playStorage = createProjectStorage('vibe-chess', { version: 1 });
 const defaults = (): SavedPlay => ({
   session: createSession(START_FEN, 'vibe-1', {

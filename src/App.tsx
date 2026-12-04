@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { BrandBadge, writeClipboardText } from '@taylorvance/tv-shared-web';
 import { chooseMove } from './game/bot';
@@ -27,6 +28,7 @@ import { SCENARIOS } from './game/scenarios';
 import { createSession, parseSession, replay } from './game/session';
 import type { Session } from './game/session';
 import { loadSavedPlay, Opponent, playStorage } from './game/persistence';
+import { MathWorkbench } from './MathWorkbench';
 import { PieceGlyph } from './PieceGlyph';
 import { pieceExposure } from './game/analysis';
 import type { PieceExposure } from './game/analysis';
@@ -127,7 +129,7 @@ function download(session: Session) {
   );
   const link = document.createElement('a');
   link.href = url;
-  link.download = 'vibe-chess-record.json';
+  link.download = 'chance-chess-record.json';
   link.click();
   URL.revokeObjectURL(url);
 }
@@ -142,6 +144,17 @@ export default function App() {
     result: TurnResult;
     odds: Odds;
   } | null>(null);
+  const [attackState, setAttack] = useState<{
+    base: Session;
+    cursor: number;
+    next: Session;
+    result: TurnResult;
+    odds: Odds;
+  } | null>(null);
+  const attack =
+    attackState?.base === session && attackState.cursor === cursor
+      ? attackState
+      : null;
   const [promotion, setPromotion] = useState<Kind>(
     restoredPlay.preferences.promotion,
   );
@@ -182,6 +195,7 @@ export default function App() {
   const reviewing = cursor < session.moves.length;
   const canMove =
     !position.winner &&
+    !attack &&
     !reviewing &&
     !(opponent === Opponent.Bot && position.turn === Color.Black);
   const moves = useMemo(
@@ -203,11 +217,13 @@ export default function App() {
         move.to === inspectedSquare &&
         (!move.promotion || move.promotion === promotion),
     );
-  const preview = inspectedMove
-    ? captureOdds(position, inspectedMove, session.config)
-    : (feedback?.odds ?? null);
+  const preview = attack
+    ? attack.odds
+    : inspectedMove
+      ? captureOdds(position, inspectedMove, session.config)
+      : (feedback?.odds ?? null);
   const outcome = !inspectedMove ? feedback?.result : null;
-  const displayedMove = inspectedMove ?? outcome?.move;
+  const displayedMove = attack?.result.move ?? inspectedMove ?? outcome?.move;
   const shownExposure = !preview && !pending ? exposure : null;
   const botTurn =
     opponent === Opponent.Bot &&
@@ -228,7 +244,15 @@ export default function App() {
     };
     const result = replay(next).results.at(-1)!;
     const odds = captureOdds(position, move, session.config);
-    setFeedback(odds ? { result, odds } : null);
+    if (odds) {
+      setFeedback(null);
+      setAttack({ base: session, cursor, next, result, odds });
+      setSelected(null);
+      setPending(null);
+      setAnnouncement('Capture attempt…');
+      return;
+    }
+    setFeedback(null);
     setSession(next);
     setCursor(next.moves.length);
     setSelected(null);
@@ -237,6 +261,22 @@ export default function App() {
       `${result.color} ${result.piece}: ${moveLabel(result)}${result.roll === null ? '' : `; roll ${(result.roll * 100).toFixed(1)} out of 100`}.`,
     );
   }
+  useEffect(() => {
+    if (!attack) return;
+    const timer = window.setTimeout(
+      () => {
+        setSession(attack.next);
+        setCursor(attack.next.moves.length);
+        setFeedback({ result: attack.result, odds: attack.odds });
+        setAttack(null);
+        setAnnouncement(
+          `${attack.result.color} ${attack.result.piece}: ${moveLabel(attack.result)}.`,
+        );
+      },
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 480,
+    );
+    return () => window.clearTimeout(timer);
+  }, [attack, session, cursor]);
   function cancelPromotion() {
     const from = pending?.from;
     setPending(null);
@@ -281,7 +321,7 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, [feedback]);
   useEffect(() => {
-    if (!botTurn || allMoves.length === 0) return;
+    if (!botTurn || attack || allMoves.length === 0) return;
     const timer = window.setTimeout(() => {
       const choice = chooseMove(
         position,
@@ -292,7 +332,13 @@ export default function App() {
         const next = { ...session, moves: [...session.moves, choice.move] };
         const result = replay(next).results.at(-1)!;
         const odds = captureOdds(position, choice.move, session.config);
-        if (odds) setFeedback({ result, odds });
+        if (odds) {
+          setFeedback(null);
+          setAttack({ base: session, cursor, next, result, odds });
+          setSelected(null);
+          setPending(null);
+          return;
+        }
         setSession(next);
         setCursor(next.moves.length);
         setSelected(null);
@@ -301,9 +347,10 @@ export default function App() {
       }
     }, 500);
     return () => window.clearTimeout(timer);
-  }, [botTurn, allMoves.length, position, session, cursor]);
+  }, [botTurn, allMoves.length, position, session, cursor, attack]);
 
   function selectSquare(square: number) {
+    if (attack) return;
     setFeedback(null);
     const candidates = moves.filter((move) => move.to === square);
     if (candidates.length) {
@@ -318,6 +365,7 @@ export default function App() {
     setSelected(position.board[square] && square !== selected ? square : null);
   }
   function start() {
+    setAttack(null);
     try {
       const fen =
         scenario === 'custom'
@@ -341,6 +389,7 @@ export default function App() {
     }
   }
   function seek(value: number) {
+    setAttack(null);
     setFeedback(null);
     setCursor(value);
     setSelected(null);
@@ -442,7 +491,7 @@ export default function App() {
           <span className="logo-mark" aria-hidden="true">
             <PieceGlyph piece={{ kind: Kind.Knight, color: Color.Black }} />
           </span>{' '}
-          vibe chess
+          chance chess
         </a>
         <button className="primary-button new-game-button" onClick={start}>
           New game
@@ -547,6 +596,9 @@ export default function App() {
                       }}
                       className={[
                         'square',
+                        attack?.result.move.from === square
+                          ? 'attack-source'
+                          : '',
                         (file(square) + rank(square)) % 2 === 0
                           ? 'dark-square'
                           : 'light-square',
@@ -644,6 +696,34 @@ export default function App() {
                     </button>
                   );
                 })}
+                {attack &&
+                  (() => {
+                    const from = orderedSquares.indexOf(
+                      attack.result.move.from,
+                    );
+                    const to = orderedSquares.indexOf(attack.result.move.to);
+                    return (
+                      <span
+                        aria-hidden="true"
+                        className={`attacking-piece ${attack.result.success ? 'attack-lands' : 'attack-recoils'}`}
+                        style={
+                          {
+                            left: `${(from % 8) * 12.5}%`,
+                            top: `${Math.floor(from / 8) * 12.5}%`,
+                            '--attack-x': `${((to % 8) - (from % 8)) * 100}%`,
+                            '--attack-y': `${(Math.floor(to / 8) - Math.floor(from / 8)) * 100}%`,
+                          } as CSSProperties
+                        }
+                      >
+                        <PieceGlyph
+                          piece={{
+                            color: attack.result.color,
+                            kind: attack.result.piece,
+                          }}
+                        />
+                      </span>
+                    );
+                  })()}
               </div>
               {pending?.promotion && (
                 <div className="promotion-overlay">
@@ -1114,6 +1194,25 @@ export default function App() {
                   'Standard FEN notation; check restrictions are ignored.'}
               </p>
             </div>
+            <div className="playtest-question">
+              <strong>
+                {SCENARIOS.find((s) => s.id === scenario)?.question ??
+                  'What trade are you testing?'}
+              </strong>
+              <p>
+                {SCENARIOS.find((s) => s.id === scenario)?.watch ??
+                  'Use the same position and seed when comparing settings.'}
+              </p>
+              <p className="muted small">
+                This prompt describes the selected starting position. The
+                workbench below inspects the current board.
+              </p>
+            </div>
+            <MathWorkbench
+              position={position}
+              config={config}
+              onConfig={setConfig}
+            />
             <div className="lab-footnote">
               <span>
                 Equal: every contribution is 1. Capturer: only the moving piece
@@ -1124,7 +1223,11 @@ export default function App() {
               <button
                 className="text-button"
                 disabled={
-                  !!position.winner || reviewing || botTurn || !allMoves.length
+                  !!position.winner ||
+                  reviewing ||
+                  botTurn ||
+                  !!attack ||
+                  !allMoves.length
                 }
                 onClick={botStep}
               >
@@ -1155,7 +1258,7 @@ export default function App() {
           </button>
         </div>
         <p className="muted small">
-          Paste or type a Vibe Chess JSON record or a starting FEN. To copy
+          Paste or type a Chance Chess JSON record or a starting FEN. To copy
           manually, select the text. Records include the starting position,
           seed, settings, and moves.
         </p>

@@ -351,10 +351,15 @@ export function captureOdds(
     selfDefense,
     attack,
     defense,
-    probability:
-      (config.attackMultiplier * attack) /
-      (config.attackMultiplier * attack + defense),
+    probability: captureProbability(attack, defense, config.attackMultiplier),
   };
+}
+export function captureProbability(
+  attack: number,
+  defense: number,
+  multiplier: number,
+): number {
+  return (multiplier * attack) / (multiplier * attack + defense);
 }
 export function pieceStrength(piece: Piece, config: Config): number {
   return (

@@ -54,7 +54,7 @@ try {
   page.on('pageerror', (error) => errors.push(error.message));
   const url = `http://127.0.0.1:${server.address().port}${base}`;
   await page.goto(url);
-  await page.getByRole('link', { name: 'vibe chess', exact: true }).waitFor();
+  await page.getByRole('link', { name: 'chance chess', exact: true }).waitFor();
   assert.equal(await page.locator('.square').count(), 64);
   assert.equal(
     await page
@@ -76,7 +76,7 @@ try {
   }
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.screenshot({
-    path: join(tmpdir(), 'vibe-chess-desktop.png'),
+    path: join(tmpdir(), 'chance-chess-desktop.png'),
     fullPage: true,
   });
   await page
@@ -125,7 +125,7 @@ try {
   assert.equal(await page.locator('.square.supporting').count(), 2);
   assert.equal(await page.locator('.move-log li').count(), 0);
   await page.screenshot({
-    path: join(tmpdir(), 'vibe-chess-exposure.png'),
+    path: join(tmpdir(), 'chance-chess-exposure.png'),
     fullPage: true,
   });
   await page
@@ -142,15 +142,34 @@ try {
   assert.equal(await page.locator('.square.supporting').count(), 3);
   assert.equal(await page.locator('.square.defending').count(), 2);
   await page.screenshot({
-    path: join(tmpdir(), 'vibe-chess-capture.png'),
+    path: join(tmpdir(), 'chance-chess-capture.png'),
     fullPage: true,
   });
   await page
-    .getByRole('button', {
-      name: 'd5 black rook, capture 71 percent',
-      exact: true,
-    })
-    .click();
+    .getByLabel('Workbench capture', { exact: true })
+    .selectOption({ label: 'queen b3 → d5' });
+  const comparison = page.getByRole('table', {
+    name: 'Capture model comparison',
+  });
+  assert.match(await comparison.innerText(), /71.4%/);
+  assert.equal(await comparison.locator('tbody tr').count(), 3);
+  await page
+    .locator('.math-workbench')
+    .screenshot({ path: join(tmpdir(), 'chance-chess-workbench.png') });
+  await Promise.all([
+    page.waitForFunction(
+      () =>
+        document.querySelector('.attacking-piece') &&
+        document.querySelectorAll('.move-log li').length === 0,
+    ),
+    page
+      .getByRole('button', {
+        name: 'd5 black rook, capture 71 percent',
+        exact: true,
+      })
+      .click(),
+  ]);
+  await page.locator('.attacking-piece').waitFor({ state: 'hidden' });
   assert.equal(await page.locator('.move-log li').count(), 1);
   assert.equal(
     await page.getByRole('button', { name: 'Attempt capture' }).count(),
@@ -169,7 +188,7 @@ try {
     'Miss',
   );
   await page.screenshot({
-    path: join(tmpdir(), 'vibe-chess-missed.png'),
+    path: join(tmpdir(), 'chance-chess-missed.png'),
     fullPage: true,
   });
   await page.locator('.capture-failure').waitFor({ state: 'hidden' });
@@ -181,11 +200,11 @@ try {
   const record = JSON.parse(exported);
   assert.equal(record.moves.length, 1);
   assert.equal(record.config.model, 'capturer');
-  await writeFile(join(tmpdir(), 'vibe-chess-browser-record.json'), exported);
+  await writeFile(join(tmpdir(), 'chance-chess-browser-record.json'), exported);
   await page.getByLabel('Show influence').check();
   await page.getByRole('button', { name: 'Flip board', exact: true }).click();
   await page.reload();
-  await page.getByRole('link', { name: 'vibe chess', exact: true }).waitFor();
+  await page.getByRole('link', { name: 'chance chess', exact: true }).waitFor();
   assert.equal(await page.locator('.move-log li').count(), 1);
   assert.match(await page.locator('.turn-status').innerText(), /Black to move/);
   assert.equal(await page.getByLabel('Show influence').isChecked(), true);
@@ -220,7 +239,7 @@ try {
   await dialog.waitFor({ state: 'hidden' });
   assert.equal(await page.locator('.replay-bar>span').innerText(), '0 / 1');
   await page.reload();
-  await page.getByRole('link', { name: 'vibe chess', exact: true }).waitFor();
+  await page.getByRole('link', { name: 'chance chess', exact: true }).waitFor();
   assert.equal(await page.locator('.replay-bar>span').innerText(), '0 / 1');
   await page.locator('.lab-panel > summary').click();
   // Plain HTTP and denied clipboard permissions expose selectable text instead.
@@ -269,6 +288,7 @@ try {
     .getByRole('button', { name: 'Continue from here', exact: true })
     .click();
   await page.getByRole('button', { name: 'Let bot play this turn' }).click();
+  await page.locator('.move-log li').first().waitFor();
   assert.equal(await page.locator('.move-log li').count(), 1);
   await page
     .getByLabel('Starting position', { exact: true })
@@ -305,6 +325,7 @@ try {
       exact: true,
     })
     .click();
+  await page.locator('.attacking-piece').waitFor({ state: 'hidden' });
   assert.match(
     await page.locator('.probability.outcome-success').innerText(),
     /Captured/,
@@ -314,7 +335,7 @@ try {
     '✓',
   );
   await page.screenshot({
-    path: join(tmpdir(), 'vibe-chess-captured.png'),
+    path: join(tmpdir(), 'chance-chess-captured.png'),
     fullPage: true,
   });
   await page
@@ -349,7 +370,7 @@ try {
   assert.ok(popupBox.y >= 0 && popupBox.y + popupBox.height <= 844);
   assert.equal(await page.locator('.move-log li').count(), 0);
   await page.screenshot({
-    path: join(tmpdir(), 'vibe-chess-promotion-mobile.png'),
+    path: join(tmpdir(), 'chance-chess-promotion-mobile.png'),
     fullPage: true,
   });
   await page.keyboard.press('Escape');
@@ -404,7 +425,7 @@ try {
     .hover();
   assert.match(await page.locator('.probability').innerText(), /75/);
   await page.screenshot({
-    path: join(tmpdir(), 'vibe-chess-self-defense.png'),
+    path: join(tmpdir(), 'chance-chess-self-defense.png'),
     fullPage: true,
   });
   await page
@@ -413,9 +434,10 @@ try {
       exact: true,
     })
     .click();
+  await page.locator('.attacking-piece').waitFor({ state: 'hidden' });
   assert.match(await page.locator('.move-log').innerText(), /75%/);
   await page.reload();
-  await page.getByRole('link', { name: 'vibe chess', exact: true }).waitFor();
+  await page.getByRole('link', { name: 'chance chess', exact: true }).waitFor();
   assert.equal(await page.locator('.move-log li').count(), 1);
   assert.match(
     await page.locator('.model-note').innerText(),
@@ -458,9 +480,23 @@ try {
     .hover();
   assert.match(await page.locator('.formula').innerText(), /D 3.00/);
   await page.screenshot({
-    path: join(tmpdir(), 'vibe-chess-xray.png'),
+    path: join(tmpdir(), 'chance-chess-xray.png'),
     fullPage: true,
   });
+  // Reset during anticipation must cancel the queued move and its timer.
+  await Promise.all([
+    page.locator('.attacking-piece').waitFor(),
+    page
+      .getByRole('button', {
+        name: 'd4 white rook, capture 43 percent',
+        exact: true,
+      })
+      .click(),
+  ]);
+  await page.getByRole('button', { name: 'New game', exact: true }).click();
+  await page.locator('.attacking-piece').waitFor({ state: 'hidden' });
+  await page.waitForTimeout(600);
+  assert.equal(await page.locator('.move-log li').count(), 0);
   await page
     .getByRole('checkbox', { name: 'X-ray support', exact: true })
     .uncheck();
@@ -487,7 +523,7 @@ try {
     .click();
   await page.locator('.exposure-summary').waitFor();
   await page.screenshot({
-    path: join(tmpdir(), 'vibe-chess-mobile.png'),
+    path: join(tmpdir(), 'chance-chess-mobile.png'),
     fullPage: true,
   });
   assert.equal(
@@ -503,7 +539,7 @@ try {
   console.log(
     'Browser smoke passed: subpath assets, moves, undo, capture previews, export/import, replay, promotion, bot, influence, mobile overflow.',
   );
-  console.log(`Screenshots and browser record: ${tmpdir()}/vibe-chess-*`);
+  console.log(`Screenshots and browser record: ${tmpdir()}/chance-chess-*`);
 } finally {
   await browser?.close();
   await new Promise((resolve) => server.close(resolve));

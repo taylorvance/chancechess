@@ -1,6 +1,8 @@
-# Vibe Chess
+# Chance Chess
 
-Working title: the current grid/turn-based design has diverged from the original “Vibe Chess” vision of gridless, real-time play with fuzzy influence. Revisit the name once the intended feel is clearer. "Chance Chess" or "Chanss" are alternatives.
+Working name: Chance Chess, formerly Vibe Chess. The current grid/turn-based
+experiment remains distinct from the original gridless, real-time vision with
+fuzzy influence; that direction remains deferred rather than ruled out.
 
 ## Snapshot
 
@@ -41,13 +43,19 @@ better odds at the cost of exposing it to retaliation.
   the target and moves the attacker diagonally; failure spends the turn and
   expires the opportunity. Example: e5 takes d5 en passant by landing on d6;
   calculate support and defense at d5, not d6.
+- Captures use a brief piece attack animation: land on success, recoil on failure,
+  then show the outcome. Reduced-motion preferences skip it; it changes no odds or
+  replay outcomes.
 - Draw handling remains open: repetition and a no-progress limit need to account
   for failed captures and distinguish identical boards with different move rights.
   Candidate to evaluate, not implemented: threefold repetition for positions
   reached by actual moves, excluding failed-capture turns from the count; compare
   sixfold if threefold cuts meaningful play short. Include side to move, castling,
   and en passant rights in position identity; keep simulation budget cutoffs
-  distinct from adjudicated game draws.
+  distinct from adjudicated game draws. Another candidate is to require a different
+  move after repeated failed captures instead of ending the game; the threshold,
+  scope of the restriction, reset condition, and behavior when no alternative exists
+  remain unresolved. No retry restriction is implemented.
 
 ## Probability Experiments
 
@@ -88,11 +96,26 @@ unblocked rook can make the capture. A bishop/queen battery retains both defende
 when a friendly pawn interposes; that pawn adds strength if its own diagonal
 attack also reaches the target. Enemy blockers still stop the ray.
 
+## Math Workbench and Authored Playtests
+
+Experiment settings includes a live workbench for pending configuration against
+captures on the current board. Show influence membership, role-dependent strengths,
+and P = kA / (kA + D) separately; compare all three models without moving pieces
+or consuming randomness. Piece weight tables, α/k presets, ratio curves, and named
+contributions make the existing knobs inspectable; settings affect play only after
+starting a new game. Alternative curves remain discussion candidates, not rules.
+
+Browser and harness share five focused positions with questions, observation
+prompts, and legal capture probes: commitment, formation, exchange/retries, lone
+pawn versus queen, and defense through a friendly pawn. Harness `--inspect`
+compares these probes without bot policy; self-play remains separate. Observe
+retaliation and quiet alternatives before drawing conclusions from capture odds.
+
 ## Playtest Questions
 
 - Is attacking with a valuable piece worth the better odds and retaliation risk?
 - Can defended formations be profitably dismantled through maneuvering?
-- Do failures create tension or tedious retries? Do players understand the odds?
+- Do failures create tension or tedious, stale retries? Do players understand the odds?
 - Does target self-defense let valuable pieces take useful risks without making
   defended formations too hard to dismantle? Compare the active trial with baseline.
 

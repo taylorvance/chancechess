@@ -5,10 +5,14 @@ import {
   applyMove,
   Color,
   DEFAULT_CONFIG,
+  fromFen,
+  squareName,
   Model,
   seedNumber,
   VALUES,
+  validateConfig,
 } from '../src/game/engine';
+import { compareCapture, captureExplanation } from '../src/game/workbench';
 import { SCENARIOS } from '../src/game/scenarios';
 import { createSession, parseSession, replay } from '../src/game/session';
 import type { Config } from '../src/game/engine';
@@ -25,6 +29,7 @@ const { values: args } = parseArgs({
     'king-value': { type: 'string', default: '1' },
     'self-defense': { type: 'boolean', default: false },
     'xray-support': { type: 'boolean', default: false },
+    inspect: { type: 'boolean' },
     json: { type: 'boolean' },
     replay: { type: 'string' },
     record: { type: 'string' },
@@ -33,7 +38,7 @@ const { values: args } = parseArgs({
 });
 if (args.help) {
   console.log(
-    'Vibe Chess experiment harness\n\nCompare all three models with the same starting positions and seed labels.\n\nnpm run experiment -- [--games 20] [--max-plies 120] [--seed experiment-1]\n  [--scenario all|opening|commitment|formation|exchange]\n  [--alpha 0.5] [--multiplier 1] [--king-value 1] [--self-defense] [--xray-support] [--json]\n  [--record /tmp/vibe-record.json]   Save the first run for browser replay\n  [--replay /tmp/vibe-record.json]   Inspect a browser or harness record\n\nSimple heuristic self-play; capped/immobile runs are unresolved, not draws.',
+    'Chance Chess experiment harness\n\nCompare all three models with the same starting positions and seed labels.\n\nnpm run experiment -- [--games 20] [--max-plies 120] [--seed experiment-1]\n  [--scenario all|opening|commitment|formation|exchange|self-defense|battery]\n  [--alpha 0.5] [--multiplier 1] [--king-value 1] [--self-defense] [--xray-support] [--json]\n  [--inspect]                       Compare authored captures without bot play\n  [--record /tmp/chance-record.json]   Save the first run for browser replay\n  [--replay /tmp/chance-record.json]   Inspect a browser or harness record\n\nSimple heuristic self-play; capped/immobile runs are unresolved, not draws.',
   );
 } else if (args.replay) {
   const session = parseSession(readFileSync(args.replay, 'utf8'));
@@ -68,6 +73,27 @@ if (args.help) {
         selfDefense: args['self-defense'],
         xraySupport: args['xray-support'],
       };
+      validateConfig(config);
+      if (args.inspect) {
+        const position = fromFen(scenario.fen);
+        for (const move of scenario.probes) {
+          const row = compareCapture(position, move, config).find(
+            (row) => row.model === model,
+          )!;
+          rows.push({
+            scenario: scenario.id,
+            model,
+            capture: `${squareName(move.from)}–${squareName(move.to)}`,
+            attack: row.odds.attack,
+            defense: row.odds.defense,
+            probability: row.odds.probability,
+            explanation: captureExplanation(position, move, config),
+            question: scenario.question,
+            watch: scenario.watch,
+          });
+        }
+        continue;
+      }
       let whiteWins = 0,
         blackWins = 0,
         attempts = 0,
@@ -120,6 +146,8 @@ if (args.help) {
         meanMaterialRemoved: +(materialRemoved / games).toFixed(2),
       });
     }
+  if (args.inspect && args.record)
+    throw new Error('--inspect does not play games; omit --record.');
   if (args.record && first)
     writeFileSync(args.record, JSON.stringify(first, null, 2) + '\n');
   const report = {
@@ -130,15 +158,29 @@ if (args.help) {
     kingValue: Number(args['king-value']),
     selfDefense: args['self-defense'],
     xraySupport: args['xray-support'],
-    policy: 'heuristic-v1',
-    note: 'Unresolved includes capped and immobile runs. Model-specific choices diverge; seed labels are shared, not matched move histories. Material uses ordinary values (king = 1).',
+    policy: args.inspect ? 'authored-captures' : 'heuristic-v1',
+    note: args.inspect
+      ? 'Identical authored positions and captures across all models; no RNG or bot moves. Odds alone do not establish trade quality or balance.'
+      : 'Unresolved includes capped and immobile runs. Model-specific choices diverge; seed labels are shared, not matched move histories. Material uses ordinary values (king = 1).',
     rows,
   };
   if (args.json) console.log(JSON.stringify(report, null, 2));
   else {
     console.log(
-      `Heuristic self-play · seed ${args.seed} · cap ${maxPlies} plies\n${report.note}`,
+      `${args.inspect ? 'Authored capture inspection' : 'Heuristic self-play'} · seed ${args.seed} · cap ${maxPlies} plies\n${report.note}`,
     );
-    console.table(rows);
+    if (args.inspect) {
+      for (const scenario of scenarios) {
+        console.log(
+          `\n${scenario.name}: ${scenario.question}\n${scenario.watch}`,
+        );
+        const probes = rows.filter((row) => row.scenario === scenario.id);
+        if (!probes.length)
+          console.log('No authored capture at this starting position.');
+        for (const row of probes)
+          if ('explanation' in row)
+            console.log(`${row.model}: ${row.explanation}`);
+      }
+    } else console.table(rows);
   }
 }
