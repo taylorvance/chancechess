@@ -17,7 +17,14 @@ import {
   seedNumber,
   squareName,
 } from './game/engine';
-import type { Config, Contributor, Move, Piece } from './game/engine';
+import type {
+  Config,
+  Contributor,
+  Move,
+  Odds,
+  Piece,
+  TurnResult,
+} from './game/engine';
 import { SCENARIOS } from './game/scenarios';
 import { createSession, parseSession, replay } from './game/session';
 import type { Session } from './game/session';
@@ -87,6 +94,11 @@ export default function App() {
   const [cursor, setCursor] = useState(0);
   const [selected, setSelected] = useState<number | null>(null);
   const [pending, setPending] = useState<Move | null>(null);
+  const [inspectedSquare, setInspectedSquare] = useState<number | null>(null);
+  const [feedback, setFeedback] = useState<{
+    result: TurnResult;
+    odds: Odds;
+  } | null>(null);
   const [promotion, setPromotion] = useState<Kind>(Kind.Queen);
   const [opponent, setOpponent] = useState<Opponent>(Opponent.Local);
   const [flipped, setFlipped] = useState(false);
@@ -111,9 +123,18 @@ export default function App() {
     [position, selected],
   );
   const allMoves = useMemo(() => legalMoves(position), [position]);
-  const preview = pending
-    ? captureOdds(position, pending, session.config)
-    : null;
+  const inspectedMove =
+    pending ??
+    moves.find(
+      (move) =>
+        move.to === inspectedSquare &&
+        (!move.promotion || move.promotion === promotion),
+    );
+  const preview = inspectedMove
+    ? captureOdds(position, inspectedMove, session.config)
+    : (feedback?.odds ?? null);
+  const outcome = !inspectedMove ? feedback?.result : null;
+  const displayedMove = inspectedMove ?? outcome?.move;
   const botTurn =
     opponent === Opponent.Bot &&
     position.turn === Color.Black &&
@@ -132,6 +153,8 @@ export default function App() {
       moves: [...session.moves.slice(0, cursor), move],
     };
     const result = replay(next).results.at(-1)!;
+    const odds = captureOdds(position, move, session.config);
+    setFeedback(odds ? { result, odds } : null);
     setSession(next);
     setCursor(next.moves.length);
     setSelected(null);
@@ -140,6 +163,11 @@ export default function App() {
       `${result.color} ${result.piece}: ${moveLabel(result)}${result.roll === null ? '' : `; roll ${(result.roll * 100).toFixed(1)} out of 100`}.`,
     );
   }
+  useEffect(() => {
+    if (!feedback) return;
+    const timer = window.setTimeout(() => setFeedback(null), 2400);
+    return () => window.clearTimeout(timer);
+  }, [feedback]);
   useEffect(() => {
     if (!botTurn || allMoves.length === 0) return;
     const timer = window.setTimeout(() => {
@@ -151,6 +179,8 @@ export default function App() {
       if (choice.move) {
         const next = { ...session, moves: [...session.moves, choice.move] };
         const result = replay(next).results.at(-1)!;
+        const odds = captureOdds(position, choice.move, session.config);
+        if (odds) setFeedback({ result, odds });
         setSession(next);
         setCursor(next.moves.length);
         setSelected(null);
@@ -163,13 +193,13 @@ export default function App() {
 
   function selectSquare(square: number) {
     if (position.winner || botTurn || reviewing) return;
+    setFeedback(null);
     const candidates = moves.filter((move) => move.to === square);
     if (candidates.length) {
       const move =
         candidates.find((move) => move.promotion === promotion) ??
         candidates[0];
-      if (captureOdds(position, move, session.config) || move.promotion)
-        setPending(move);
+      if (move.promotion) setPending(move);
       else commit(move);
       return;
     }
@@ -188,6 +218,7 @@ export default function App() {
           : SCENARIOS.find((s) => s.id === scenario)!.fen;
       const next = createSession(fen, seed || 'vibe-1', config);
       setSession(next);
+      setFeedback(null);
       setCursor(0);
       setSelected(null);
       setPending(null);
@@ -198,6 +229,7 @@ export default function App() {
     }
   }
   function seek(value: number) {
+    setFeedback(null);
     setCursor(value);
     setSelected(null);
     setPending(null);
@@ -277,9 +309,9 @@ export default function App() {
                 enter danger. Capture the opposing king to win.
               </p>
               <p>
-                Click a piece, then a destination. Captures ask for confirmation
-                after showing the odds. A miss spends your turn; both pieces
-                stay put.
+                Click a piece, then a destination to move or attempt a capture.
+                Odds appear on capture targets; hover or focus one to inspect
+                its contributors. A miss spends your turn; both pieces stay put.
               </p>
               <p>
                 Attackers add influence; defenders reduce your chance. The
@@ -325,12 +357,12 @@ export default function App() {
                   const odds = destination
                     ? captureOdds(position, destination, session.config)
                     : null;
-                  const supporting = preview?.attackers.some(
-                    (p) => p.square === square,
-                  );
-                  const defending = preview?.defenders.some(
-                    (p) => p.square === square,
-                  );
+                  const supporting =
+                    !outcome &&
+                    preview?.attackers.some((p) => p.square === square);
+                  const defending =
+                    !outcome &&
+                    preview?.defenders.some((p) => p.square === square);
                   const whiteInfluence = showInfluence
                     ? contributors(position, square, Color.White).length
                     : 0;
@@ -350,18 +382,29 @@ export default function App() {
                           ? 'dark-square'
                           : 'light-square',
                         selected === square ? 'selected' : '',
-                        pending?.to === square ? 'pending' : '',
+                        preview && inspectedMove?.to === square
+                          ? 'pending'
+                          : '',
                         last && [last.move.from, last.move.to].includes(square)
                           ? 'last-move'
                           : '',
                         supporting ? 'supporting' : '',
                         defending ? 'defending' : '',
+                        feedback?.result.move.to === square
+                          ? feedback.result.success
+                            ? 'capture-success'
+                            : 'capture-failure'
+                          : '',
                       ]
                         .filter(Boolean)
                         .join(' ')}
                       aria-label={label}
                       aria-pressed={selected === square}
                       onClick={() => selectSquare(square)}
+                      onPointerEnter={() => setInspectedSquare(square)}
+                      onPointerLeave={() => setInspectedSquare(null)}
+                      onFocus={() => setInspectedSquare(square)}
+                      onBlur={() => setInspectedSquare(null)}
                       onKeyDown={(event) => {
                         const offsets: Record<string, number> = {
                           ArrowLeft: -1,
@@ -398,6 +441,15 @@ export default function App() {
                         </span>
                       )}
                       {piece && <PieceGlyph piece={piece} />}
+                      {feedback?.result.move.to === square && (
+                        <span
+                          key={cursor}
+                          className="capture-badge"
+                          aria-hidden="true"
+                        >
+                          {feedback.result.success ? '✓' : 'Miss'}
+                        </span>
+                      )}
                       {destination &&
                         (odds ? (
                           <span className="odds-tag">
@@ -491,11 +543,17 @@ export default function App() {
           <aside className="side-panel">
             <section className="decision-panel">
               <p className="eyebrow">
-                {pending ? 'BEFORE YOU COMMIT' : 'YOUR NEXT MOVE'}
+                {pending
+                  ? 'CHOOSE PROMOTION'
+                  : outcome
+                    ? 'CAPTURE RESULT'
+                    : preview
+                      ? 'CAPTURE PREVIEW'
+                      : 'YOUR NEXT MOVE'}
               </p>
               <h2>
-                {pending
-                  ? `${squareName(pending.from)} ${preview ? '×' : '→'} ${squareName(pending.to)}`
+                {displayedMove && (preview || pending)
+                  ? `${squareName(displayedMove.from)} ${preview ? '×' : '→'} ${squareName(displayedMove.to)}`
                   : position.winner
                     ? 'King captured.'
                     : selected !== null
@@ -504,12 +562,21 @@ export default function App() {
               </h2>
               {preview ? (
                 <>
-                  <div className="probability">
+                  <div
+                    className={`probability${outcome ? (outcome.success ? ' outcome-success' : ' outcome-failure') : ''}`}
+                  >
                     <strong>
                       {Math.round(preview.probability * 100)}
                       <span>%</span>
                     </strong>
-                    <span>chance to capture</span>
+                    <span>
+                      {outcome && (
+                        <b className="outcome-label">
+                          {outcome.success ? 'Captured' : 'Missed'}
+                        </b>
+                      )}
+                      chance to capture
+                    </span>
                   </div>
                   <div className="probability-track">
                     <div style={{ width: `${preview.probability * 100}%` }} />
@@ -528,10 +595,12 @@ export default function App() {
                     pieces={preview.defenders}
                   />
                   <p className="muted small">
-                    {preview.target !== pending!.to
+                    {preview.target !== displayedMove!.to
                       ? `En passant: influence counted at ${squareName(preview.target)}. `
                       : ''}
-                    On a miss, your turn ends. Pieces stay put.
+                    {outcome
+                      ? `Rolled ${(outcome.roll! * 100).toFixed(2)} / 100; needed less than ${(outcome.probability * 100).toFixed(2)}.${outcome.success ? '' : ' Turn spent; pieces stay put.'}`
+                      : 'On a miss, your turn ends. Pieces stay put.'}
                   </p>
                 </>
               ) : (
@@ -569,8 +638,7 @@ export default function App() {
                     className="primary-button"
                     onClick={() => commit(pending)}
                   >
-                    {preview ? 'Attempt capture' : 'Promote pawn'}{' '}
-                    <span aria-hidden="true">↗</span>
+                    Promote pawn <span aria-hidden="true">↗</span>
                   </button>
                   <button
                     className="text-button"
@@ -580,7 +648,7 @@ export default function App() {
                   </button>
                 </div>
               )}
-              {!pending && (
+              {!pending && !preview && (
                 <div className="model-note">
                   <span className="small-label">CURRENT EXPERIMENT</span>
                   <strong>{MODEL_LABELS[session.config.model]}</strong>

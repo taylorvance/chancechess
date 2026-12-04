@@ -97,7 +97,7 @@ try {
       name: 'd5 black rook, capture 71 percent',
       exact: true,
     })
-    .click();
+    .hover();
   assert.match(await page.locator('.probability').innerText(), /71/);
   assert.match(await page.locator('.formula').innerText(), /A 5.00 · D 2.00/);
   assert.equal(await page.locator('.square.supporting').count(), 3);
@@ -106,8 +106,34 @@ try {
     path: join(tmpdir(), 'vibe-chess-capture.png'),
     fullPage: true,
   });
-  await page.getByRole('button', { name: 'Attempt capture' }).click();
+  await page
+    .getByRole('button', {
+      name: 'd5 black rook, capture 71 percent',
+      exact: true,
+    })
+    .click();
   assert.equal(await page.locator('.move-log li').count(), 1);
+  assert.equal(
+    await page.getByRole('button', { name: 'Attempt capture' }).count(),
+    0,
+  );
+  assert.match(
+    await page.locator('.probability.outcome-failure').innerText(),
+    /Missed/,
+  );
+  assert.match(
+    await page.locator('.decision-panel').innerText(),
+    /Rolled 90.80 \/ 100; needed less than 71.43/,
+  );
+  assert.equal(
+    await page.locator('.capture-failure .capture-badge').innerText(),
+    'Miss',
+  );
+  await page.screenshot({
+    path: join(tmpdir(), 'vibe-chess-missed.png'),
+    fullPage: true,
+  });
+  await page.locator('.capture-failure').waitFor({ state: 'hidden' });
   const [download] = await Promise.all([
     page.waitForEvent('download'),
     page.getByRole('button', { name: '↓ Export record', exact: true }).click(),
@@ -141,6 +167,39 @@ try {
   await page
     .getByLabel('Starting position', { exact: true })
     .selectOption('custom');
+  await page
+    .getByLabel('Starting FEN', { exact: true })
+    .fill('7k/8/8/8/3q4/8/8/K2R4 w - - 0 1');
+  await page.getByRole('button', { name: 'Start new game' }).click();
+  await page
+    .getByRole('button', { name: 'd1 white rook', exact: true })
+    .click();
+  await page
+    .getByRole('button', {
+      name: 'd4 black queen, capture 100 percent',
+      exact: true,
+    })
+    .focus();
+  assert.match(await page.locator('.probability').innerText(), /100/);
+  assert.equal(await page.locator('.move-log li').count(), 0);
+  await page
+    .getByRole('button', {
+      name: 'd4 black queen, capture 100 percent',
+      exact: true,
+    })
+    .click();
+  assert.match(
+    await page.locator('.probability.outcome-success').innerText(),
+    /Captured/,
+  );
+  assert.equal(
+    await page.locator('.capture-success .capture-badge').innerText(),
+    '✓',
+  );
+  await page.screenshot({
+    path: join(tmpdir(), 'vibe-chess-captured.png'),
+    fullPage: true,
+  });
   await page
     .getByLabel('Starting FEN', { exact: true })
     .fill('7k/P7/8/8/8/8/8/K7 w - - 0 1');

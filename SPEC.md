@@ -25,6 +25,8 @@ better odds at the cost of exposing it to retaliation.
   attacker on its square; failure spends the turn with both pieces unchanged.
 - Show odds and contributing pieces before commitment. Pieces influence squares
   even when moving would expose their king.
+- Clicking a capture destination commits the attempt without a confirmation
+  prompt. Show odds on available targets and contributor previews on hover/focus.
 - Keep promotion with piece choice. Castling requires an unmoved king/rook and
   a clear path; attacked squares do not prohibit it.
 - En passant uses odds at the captured pawn's square, counting the capturing

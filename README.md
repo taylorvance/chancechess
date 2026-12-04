@@ -26,8 +26,11 @@ browser afterward; screenshots and an exported record go to the OS temp folder.
 
 ## Play and inspect
 
-Select a piece, then a destination. Confirm captures after inspecting odds and
-contributors. Failure spends the turn. Capture the king to win; check is ignored.
+Select a piece, then click a destination to move or attempt a capture immediately.
+Odds appear on capture targets; hover or focus one to inspect its contributors.
+Failure spends the turn. Capture the king to win; check is ignored.
+Capture results briefly flash green/red on the target and odds panel, with the
+actual roll and success threshold; they remain available in the move record.
 Castling, en passant, and promotion follow the provisional spec.
 
 The experiment bench offers a standard opening, three contested positions, or a
