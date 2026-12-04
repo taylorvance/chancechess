@@ -1,6 +1,6 @@
 # Vibe Chess
 
-Working title: the current grid/turn-based design has diverged from the original “Vibe Chess” vision of gridless, real-time play with fuzzy influence. Revisit the name once the intended feel is clearer. "Chance Chess" is an alternative.
+Working title: the current grid/turn-based design has diverged from the original “Vibe Chess” vision of gridless, real-time play with fuzzy influence. Revisit the name once the intended feel is clearer. "Chance Chess" or "Chanss" are alternatives.
 
 ## Snapshot
 

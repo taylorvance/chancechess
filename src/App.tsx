@@ -647,153 +647,165 @@ export default function App() {
             </div>
           </aside>
         </div>
-        <section className="lab-panel">
-          <div className="lab-intro">
-            <p className="eyebrow">THE EXPERIMENT BENCH</p>
-            <h2>Change the conditions.</h2>
-            <p className="muted small">
-              Position and probability settings apply to a new game. These are
-              provisional rules, made to be tested.
-            </p>
-          </div>
-          <div className="lab-settings">
-            <label>
-              Starting position
-              <select
-                aria-label="Starting position"
-                value={scenario}
-                onChange={(e) => setScenario(e.target.value)}
-              >
-                {SCENARIOS.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name}
-                  </option>
-                ))}
-                <option value="custom">Custom FEN</option>
-              </select>
-            </label>
-            <label>
-              Strength model
-              <select
-                aria-label="Strength model"
-                value={config.model}
-                onChange={(e) =>
-                  setConfig({ ...config, model: e.target.value as Model })
-                }
-              >
-                {Object.values(Model).map((model) => (
-                  <option key={model} value={model}>
-                    {MODEL_LABELS[model]}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Strength exponent α
-              <input
-                type="number"
-                min="0"
-                max="2"
-                step="0.1"
-                value={config.alpha}
-                onChange={(e) =>
-                  setConfig({ ...config, alpha: Number(e.target.value) })
-                }
-              />
-            </label>
-            <label>
-              Attack multiplier k
-              <input
-                type="number"
-                min="0.1"
-                max="10"
-                step="0.1"
-                value={config.attackMultiplier}
-                onChange={(e) =>
-                  setConfig({
-                    ...config,
-                    attackMultiplier: Number(e.target.value),
-                  })
-                }
-              />
-            </label>
-            <label>
-              King base value
-              <input
-                type="number"
-                min="0.1"
-                max="100"
-                step="0.5"
-                value={config.kingValue}
-                onChange={(e) =>
-                  setConfig({ ...config, kingValue: Number(e.target.value) })
-                }
-              />
-            </label>
-            <label>
-              Random seed
-              <input
-                value={seed}
-                onChange={(e) => setSeed(e.target.value)}
-                maxLength={120}
-              />
-            </label>
-            <label>
-              Players
-              <select
-                aria-label="Players"
-                value={opponent}
-                onChange={(e) => {
-                  setOpponent(e.target.value as Opponent);
-                  setPending(null);
-                  setSelected(null);
-                }}
-              >
-                <option value={Opponent.Local}>
-                  Two players · same device
-                </option>
-                <option value={Opponent.Bot}>You (white) vs simple bot</option>
-              </select>
-            </label>
-            <button className="primary-button start-button" onClick={start}>
-              Start new game <span aria-hidden="true">↗</span>
-            </button>
-            {scenario === 'custom' && (
-              <label className="fen-field">
-                Starting FEN
+        <details className="lab-panel">
+          <summary>
+            <strong>Experiment bench</strong>
+            <span>
+              Position, probabilities &amp; players{' '}
+              <span aria-hidden="true">+</span>
+            </span>
+          </summary>
+          <div className="lab-content">
+            <div className="lab-intro">
+              <p className="eyebrow">THE EXPERIMENT BENCH</p>
+              <h2>Change the conditions.</h2>
+              <p className="muted small">
+                Position and probability settings apply to a new game. These are
+                provisional rules, made to be tested.
+              </p>
+            </div>
+            <div className="lab-settings">
+              <label>
+                Starting position
+                <select
+                  aria-label="Starting position"
+                  value={scenario}
+                  onChange={(e) => setScenario(e.target.value)}
+                >
+                  {SCENARIOS.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name}
+                    </option>
+                  ))}
+                  <option value="custom">Custom FEN</option>
+                </select>
+              </label>
+              <label>
+                Strength model
+                <select
+                  aria-label="Strength model"
+                  value={config.model}
+                  onChange={(e) =>
+                    setConfig({ ...config, model: e.target.value as Model })
+                  }
+                >
+                  {Object.values(Model).map((model) => (
+                    <option key={model} value={model}>
+                      {MODEL_LABELS[model]}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Strength exponent α
                 <input
-                  value={customFen}
-                  onChange={(e) => setCustomFen(e.target.value)}
-                  placeholder="Board, turn, castling rights, en passant…"
+                  type="number"
+                  min="0"
+                  max="2"
+                  step="0.1"
+                  value={config.alpha}
+                  onChange={(e) =>
+                    setConfig({ ...config, alpha: Number(e.target.value) })
+                  }
                 />
               </label>
-            )}
-            <p className="scenario-description">
-              {SCENARIOS.find((s) => s.id === scenario)?.description ??
-                'Standard FEN notation; check restrictions are ignored.'}
-            </p>
+              <label>
+                Attack multiplier k
+                <input
+                  type="number"
+                  min="0.1"
+                  max="10"
+                  step="0.1"
+                  value={config.attackMultiplier}
+                  onChange={(e) =>
+                    setConfig({
+                      ...config,
+                      attackMultiplier: Number(e.target.value),
+                    })
+                  }
+                />
+              </label>
+              <label>
+                King base value
+                <input
+                  type="number"
+                  min="0.1"
+                  max="100"
+                  step="0.5"
+                  value={config.kingValue}
+                  onChange={(e) =>
+                    setConfig({ ...config, kingValue: Number(e.target.value) })
+                  }
+                />
+              </label>
+              <label>
+                Random seed
+                <input
+                  value={seed}
+                  onChange={(e) => setSeed(e.target.value)}
+                  maxLength={120}
+                />
+              </label>
+              <label>
+                Players
+                <select
+                  aria-label="Players"
+                  value={opponent}
+                  onChange={(e) => {
+                    setOpponent(e.target.value as Opponent);
+                    setPending(null);
+                    setSelected(null);
+                  }}
+                >
+                  <option value={Opponent.Local}>
+                    Two players · same device
+                  </option>
+                  <option value={Opponent.Bot}>
+                    You (white) vs simple bot
+                  </option>
+                </select>
+              </label>
+              <button className="primary-button start-button" onClick={start}>
+                Start new game <span aria-hidden="true">↗</span>
+              </button>
+              {scenario === 'custom' && (
+                <label className="fen-field">
+                  Starting FEN
+                  <input
+                    value={customFen}
+                    onChange={(e) => setCustomFen(e.target.value)}
+                    placeholder="Board, turn, castling rights, en passant…"
+                  />
+                </label>
+              )}
+              <p className="scenario-description">
+                {SCENARIOS.find((s) => s.id === scenario)?.description ??
+                  'Standard FEN notation; check restrictions are ignored.'}
+              </p>
+            </div>
+            <div className="lab-footnote">
+              <span>
+                Equal: every contribution is 1. Capturer: only the moving piece
+                is weighted. All: every contributor is weighted by value
+                <sup>α</sup>.
+              </span>
+              <button
+                className="text-button"
+                disabled={
+                  !!position.winner || reviewing || botTurn || !allMoves.length
+                }
+                onClick={botStep}
+              >
+                Let bot play this turn →
+              </button>
+            </div>
           </div>
-          <div className="lab-footnote">
-            <span>
-              Equal: every contribution is 1. Capturer: only the moving piece is
-              weighted. All: every contributor is weighted by value<sup>α</sup>.
-            </span>
-            <button
-              className="text-button"
-              disabled={
-                !!position.winner || reviewing || botTurn || !allMoves.length
-              }
-              onClick={botStep}
-            >
-              Let bot play this turn →
-            </button>
-          </div>
-          {error && (
-            <p className="error" role="alert">
-              {error}
-            </p>
-          )}
-        </section>
+        </details>
+        {error && (
+          <p className="error" role="alert">
+            {error}
+          </p>
+        )}
       </main>
       <footer>
         <span>

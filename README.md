@@ -31,7 +31,8 @@ contributors. Failure spends the turn. Capture the king to win; check is ignored
 Castling, en passant, and promotion follow the provisional spec.
 
 The experiment bench offers a standard opening, three contested positions, or a
-custom FEN. Start a new game to apply the starting position, seed, or probability
+custom FEN. Expand it below the board to adjust settings; the core desktop UI
+sizes to the viewport. Start a new game to apply the starting position, seed, or probability
 settings. Player mode takes effect immediately. Equal strength is the initial
 baseline; weighted models use α = 0.5, k = 1, and king base value = 1 by default.
 The influence overlay shows **counts** for white/black, while capture previews show

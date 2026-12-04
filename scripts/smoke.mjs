@@ -47,7 +47,7 @@ let browser;
 try {
   browser = await chromium.launch({ headless: true });
   const page = await browser.newPage({
-    viewport: { width: 1440, height: 1100 },
+    viewport: { width: 1366, height: 768 },
   });
   const errors = [];
   page.setDefaultTimeout(10000);
@@ -56,6 +56,18 @@ try {
   await page.goto(url);
   await page.getByRole('heading', { name: 'Make your own odds.' }).waitFor();
   assert.equal(await page.locator('.square').count(), 64);
+  for (const viewport of [
+    { width: 1366, height: 768 },
+    { width: 1280, height: 720 },
+  ]) {
+    await page.setViewportSize(viewport);
+    const core = await page.locator('.replay-bar').boundingBox();
+    assert.ok(
+      core.y + core.height <= viewport.height,
+      `Core controls fit ${viewport.width}×${viewport.height}`,
+    );
+  }
+  await page.setViewportSize({ width: 1366, height: 768 });
   await page.screenshot({
     path: join(tmpdir(), 'vibe-chess-desktop.png'),
     fullPage: true,
@@ -69,6 +81,7 @@ try {
   assert.match(await page.locator('.turn-status').innerText(), /Black to move/);
   await page.getByRole('button', { name: '↶ Undo', exact: true }).click();
   assert.match(await page.locator('.turn-status').innerText(), /White to move/);
+  await page.locator('.lab-panel > summary').click();
   await page
     .getByLabel('Starting position', { exact: true })
     .selectOption('commitment');

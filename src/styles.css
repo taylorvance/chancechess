@@ -232,6 +232,7 @@ h1 {
   box-shadow: 0 6px 22px #293b2110;
 }
 .board {
+  container-type: inline-size;
   display: grid;
   grid-template-columns: repeat(8, 1fr);
   aspect-ratio: 1;
@@ -634,12 +635,38 @@ h1 {
   font-size: 10px;
 }
 .lab-panel {
-  margin-top: 38px;
+  margin-top: 20px;
   border-top: 1px solid var(--line);
-  padding: 30px 0 22px;
+  padding: 16px 0;
+}
+.lab-panel > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  cursor: pointer;
+  list-style: none;
+  font-size: 12px;
+}
+.lab-panel > summary::-webkit-details-marker {
+  display: none;
+}
+.lab-panel > summary > span {
+  color: var(--muted);
+  font-size: 11px;
+}
+.lab-panel > summary > span > span {
+  display: inline-block;
+  margin-left: 12px;
+}
+.lab-panel[open] > summary > span > span {
+  transform: rotate(45deg);
+}
+.lab-content {
   display: grid;
   grid-template-columns: 230px 1fr;
   gap: 20px 35px;
+  padding-top: 24px;
 }
 .lab-intro h2 {
   font-size: 23px;
@@ -650,7 +677,7 @@ h1 {
 }
 .lab-settings {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 17px 14px;
 }
 .lab-settings label {
@@ -746,18 +773,79 @@ footer {
     font-size: 58px;
   }
 }
-@media (max-width: 1000px) {
+@media (min-width: 721px) {
   .app-shell {
-    padding: 0 28px;
+    --board-size: min(600px, max(280px, calc(100svh - 320px)));
+    max-width: 1100px;
+    padding-inline: 32px;
+  }
+  .site-header,
+  .intro,
+  .lab-panel,
+  footer {
+    max-width: calc(var(--board-size) + 332px);
+    margin-inline: auto;
+  }
+  .site-header {
+    height: 60px;
+  }
+  .intro {
+    padding-block: 16px;
+  }
+  .intro .eyebrow {
+    display: none;
+  }
+  .intro h1 {
+    font-size: 28px;
+    line-height: 1.2;
+    letter-spacing: -1px;
+    margin-bottom: 4px;
+  }
+  .intro p:last-child {
+    font-size: 12px;
+    line-height: 1.5;
   }
   .play-layout {
-    grid-template-columns: minmax(0, 1fr) 280px;
-    gap: 24px;
+    grid-template-columns: minmax(0, var(--board-size)) 300px;
+    justify-content: center;
+    gap: 32px;
+  }
+  .board-heading {
+    margin-bottom: 10px;
+  }
+  .board-toolbar {
+    margin-top: 10px;
+  }
+  .status-message {
+    min-height: 38px;
+    margin-top: 8px;
+    padding-top: 8px;
+    line-height: 1.4;
+  }
+  .side-panel {
+    padding-top: 40px;
+    max-height: calc(100svh - 160px);
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+  .board .piece {
+    font-size: clamp(24px, 9cqw, 56px);
   }
   .decision-panel {
     padding: 20px;
   }
-  .lab-panel {
+  footer {
+    padding-block: 14px;
+  }
+}
+@media (max-width: 1000px) {
+  .app-shell {
+    padding: 0 28px;
+  }
+  .decision-panel {
+    padding: 20px;
+  }
+  .lab-content {
     grid-template-columns: 190px 1fr;
     gap: 20px;
   }
@@ -869,10 +957,8 @@ footer {
     margin-top: 12px;
     min-height: 47px;
   }
-  .lab-panel {
+  .lab-content {
     grid-template-columns: 1fr;
-    margin-top: 28px;
-    padding-top: 24px;
     gap: 17px;
   }
   .lab-intro h2 {
