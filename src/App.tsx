@@ -1,11 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { BrandBadge } from '@taylorvance/tv-shared-web';
+import { BrandBadge, writeClipboardText } from '@taylorvance/tv-shared-web';
 import { chooseMove } from './game/bot';
 import {
   captureOdds,
   Color,
   contributors,
-  DEFAULT_CONFIG,
   file,
   Kind,
   legalMoves,
@@ -28,6 +27,7 @@ import type {
 import { SCENARIOS } from './game/scenarios';
 import { createSession, parseSession, replay } from './game/session';
 import type { Session } from './game/session';
+import { loadSavedPlay, Opponent, playStorage } from './game/persistence';
 
 const GLYPHS: Record<Kind, string> = {
   pawn: '♟',
@@ -37,8 +37,6 @@ const GLYPHS: Record<Kind, string> = {
   queen: '♛',
   king: '♚',
 };
-const Opponent = { Local: 'local', Bot: 'bot' } as const;
-type Opponent = (typeof Opponent)[keyof typeof Opponent];
 function PieceGlyph({ piece }: { piece: Piece }) {
   return (
     <span aria-hidden="true" className={`piece ${piece.color}`}>
@@ -88,10 +86,9 @@ function download(session: Session) {
   URL.revokeObjectURL(url);
 }
 export default function App() {
-  const [session, setSession] = useState(() =>
-    createSession(SCENARIOS[0].fen, 'vibe-1'),
-  );
-  const [cursor, setCursor] = useState(0);
+  const [restoredPlay] = useState(loadSavedPlay);
+  const [session, setSession] = useState(restoredPlay.session);
+  const [cursor, setCursor] = useState(restoredPlay.cursor);
   const [selected, setSelected] = useState<number | null>(null);
   const [pending, setPending] = useState<Move | null>(null);
   const [inspectedSquare, setInspectedSquare] = useState<number | null>(null);
@@ -99,15 +96,27 @@ export default function App() {
     result: TurnResult;
     odds: Odds;
   } | null>(null);
-  const [promotion, setPromotion] = useState<Kind>(Kind.Queen);
-  const [opponent, setOpponent] = useState<Opponent>(Opponent.Local);
-  const [flipped, setFlipped] = useState(false);
-  const [showInfluence, setShowInfluence] = useState(false);
-  const [scenario, setScenario] = useState<string>('opening');
-  const [seed, setSeed] = useState('vibe-1');
-  const [config, setConfig] = useState<Config>({ ...DEFAULT_CONFIG });
-  const [customFen, setCustomFen] = useState('');
+  const [promotion, setPromotion] = useState<Kind>(
+    restoredPlay.preferences.promotion,
+  );
+  const [opponent, setOpponent] = useState<Opponent>(
+    restoredPlay.preferences.opponent,
+  );
+  const [flipped, setFlipped] = useState(restoredPlay.preferences.flipped);
+  const [showInfluence, setShowInfluence] = useState(
+    restoredPlay.preferences.showInfluence,
+  );
+  const [scenario, setScenario] = useState(restoredPlay.preferences.scenario);
+  const [seed, setSeed] = useState(restoredPlay.preferences.seed);
+  const [config, setConfig] = useState<Config>(restoredPlay.preferences.config);
+  const [customFen, setCustomFen] = useState(
+    restoredPlay.preferences.customFen,
+  );
   const [error, setError] = useState('');
+  const [recordText, setRecordText] = useState('');
+  const [recordError, setRecordError] = useState('');
+  const recordDialogRef = useRef<HTMLDialogElement>(null);
+  const recordTextRef = useRef<HTMLTextAreaElement>(null);
   const [announcement, setAnnouncement] = useState(
     'Select a piece to see its moves.',
   );
@@ -163,6 +172,36 @@ export default function App() {
       `${result.color} ${result.piece}: ${moveLabel(result)}${result.roll === null ? '' : `; roll ${(result.roll * 100).toFixed(1)} out of 100`}.`,
     );
   }
+  useEffect(() => {
+    playStorage.writeJson(
+      {
+        session,
+        cursor,
+        preferences: {
+          promotion,
+          opponent,
+          flipped,
+          showInfluence,
+          scenario,
+          seed,
+          config,
+          customFen,
+        },
+      },
+      'play',
+    );
+  }, [
+    session,
+    cursor,
+    promotion,
+    opponent,
+    flipped,
+    showInfluence,
+    scenario,
+    seed,
+    config,
+    customFen,
+  ]);
   useEffect(() => {
     if (!feedback) return;
     const timer = window.setTimeout(() => setFeedback(null), 2400);
@@ -247,12 +286,15 @@ export default function App() {
     seek(next.moves.length);
     setAnnouncement('Move undone; random state restored.');
   }
-  async function importRecord(file?: File) {
-    if (!file) return;
+  function loadRecord(text: string, allowFen = false): boolean {
     try {
-      if (file.size > 2_000_000)
+      if (text.length > 2_000_000)
         throw new Error('Record must be smaller than 2 MB.');
-      const next = parseSession(await file.text());
+      const trimmed = text.trim();
+      const isFen = allowFen && !trimmed.startsWith('{');
+      const next = isFen
+        ? createSession(trimmed, seed || 'vibe-1', config)
+        : parseSession(trimmed);
       setSession(next);
       seek(0);
       setOpponent(Opponent.Local);
@@ -261,12 +303,43 @@ export default function App() {
       setCustomFen(next.initialFen);
       setScenario('custom');
       setError('');
+      setRecordError('');
       setAnnouncement(
-        'Record loaded. Use the replay controls to step through it.',
+        isFen
+          ? 'Starting position loaded.'
+          : 'Record loaded. Use the replay controls to step through it.',
       );
+      return true;
+    } catch (e) {
+      const message = e instanceof Error ? e.message : 'Could not read record.';
+      setError(message);
+      setRecordError(message);
+      return false;
+    }
+  }
+  async function importRecord(file?: File) {
+    if (!file) return;
+    try {
+      if (file.size > 2_000_000)
+        throw new Error('Record must be smaller than 2 MB.');
+      loadRecord(await file.text());
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not read record.');
     }
+  }
+  function openRecordText(text = '', select = false) {
+    setRecordText(text);
+    setRecordError('');
+    recordDialogRef.current?.showModal();
+    requestAnimationFrame(() => {
+      recordTextRef.current?.focus();
+      if (select) recordTextRef.current?.select();
+    });
+  }
+  async function copyRecord() {
+    const text = JSON.stringify(session, null, 2);
+    if (await writeClipboardText(text)) setAnnouncement('Game record copied.');
+    else openRecordText(text, true);
   }
   function botStep() {
     const choice = chooseMove(
@@ -693,6 +766,17 @@ export default function App() {
               )}
             </section>
             <div className="record-actions">
+              <button
+                className="text-button"
+                onClick={() => {
+                  void copyRecord();
+                }}
+              >
+                Copy record
+              </button>
+              <button className="text-button" onClick={() => openRecordText()}>
+                Paste / type record
+              </button>
               <button className="text-button" onClick={() => download(session)}>
                 ↓ Export record
               </button>
@@ -875,6 +959,61 @@ export default function App() {
           </p>
         )}
       </main>
+      <dialog
+        ref={recordDialogRef}
+        className="record-dialog"
+        aria-labelledby="record-dialog-title"
+      >
+        <div className="section-heading">
+          <h2 id="record-dialog-title">Game record</h2>
+          <button
+            className="text-button"
+            aria-label="Close game record"
+            onClick={() => recordDialogRef.current?.close()}
+          >
+            Close ×
+          </button>
+        </div>
+        <p className="muted small">
+          Paste or type a Vibe Chess JSON record or a starting FEN. To copy
+          manually, select the text. Records include the starting position,
+          seed, settings, and moves.
+        </p>
+        <label htmlFor="record-text" className="eyebrow">
+          GAME RECORD (JSON) OR STARTING FEN
+        </label>
+        <textarea
+          ref={recordTextRef}
+          id="record-text"
+          spellCheck={false}
+          value={recordText}
+          onChange={(e) => setRecordText(e.target.value)}
+          placeholder="Paste a game record or starting FEN here…"
+        />
+        {recordError && (
+          <p className="error" role="alert">
+            {recordError}
+          </p>
+        )}
+        <div className="decision-actions">
+          <button
+            className="primary-button"
+            disabled={!recordText.trim()}
+            onClick={() => {
+              if (loadRecord(recordText, true))
+                recordDialogRef.current?.close();
+            }}
+          >
+            Load record
+          </button>
+          <button
+            className="text-button"
+            onClick={() => recordTextRef.current?.select()}
+          >
+            Select all
+          </button>
+        </div>
+      </dialog>
       <footer>
         <span>
           Vibe Chess <span className="footer-dot">·</span> An open experiment,

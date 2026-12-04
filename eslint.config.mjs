@@ -4,6 +4,12 @@ export default [
   ...defineReactAppConfig(),
   {
     files: ['scripts/smoke.mjs'],
-    languageOptions: { globals: { document: 'readonly', window: 'readonly' } },
+    languageOptions: {
+      globals: {
+        document: 'readonly',
+        window: 'readonly',
+        navigator: 'readonly',
+      },
+    },
   },
 ];

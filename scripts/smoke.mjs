@@ -143,6 +143,67 @@ try {
   assert.equal(record.moves.length, 1);
   assert.equal(record.config.model, 'capturer');
   await writeFile(join(tmpdir(), 'vibe-chess-browser-record.json'), exported);
+  await page.getByLabel('Show influence').check();
+  await page.getByRole('button', { name: 'Flip board', exact: true }).click();
+  await page.reload();
+  await page.getByRole('heading', { name: 'Make your own odds.' }).waitFor();
+  assert.equal(await page.locator('.move-log li').count(), 1);
+  assert.match(await page.locator('.turn-status').innerText(), /Black to move/);
+  assert.equal(await page.getByLabel('Show influence').isChecked(), true);
+  assert.match(
+    await page.locator('.square').first().getAttribute('aria-label'),
+    /^h1/,
+  );
+  assert.equal(await page.locator('.capture-badge').count(), 0);
+  await page.locator('.lab-panel > summary').click();
+  assert.equal(
+    await page.getByLabel('Strength model', { exact: true }).inputValue(),
+    'capturer',
+  );
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.getByRole('button', { name: 'Copy record', exact: true }).click();
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  assert.deepEqual(JSON.parse(copied), record);
+  await page
+    .getByRole('button', { name: 'Paste / type record', exact: true })
+    .click();
+  const dialog = page.getByRole('dialog', { name: 'Game record', exact: true });
+  await dialog.getByRole('textbox').fill('invalid text');
+  await dialog
+    .getByRole('button', { name: 'Load record', exact: true })
+    .click();
+  await dialog.getByRole('alert').waitFor();
+  assert.equal(await page.locator('.move-log li').count(), 1);
+  await dialog.getByRole('textbox').fill(copied);
+  await dialog
+    .getByRole('button', { name: 'Load record', exact: true })
+    .click();
+  await dialog.waitFor({ state: 'hidden' });
+  assert.equal(await page.locator('.replay-bar>span').innerText(), '0 / 1');
+  await page.reload();
+  await page.getByRole('heading', { name: 'Make your own odds.' }).waitFor();
+  assert.equal(await page.locator('.replay-bar>span').innerText(), '0 / 1');
+  await page.locator('.lab-panel > summary').click();
+  // Plain HTTP and denied clipboard permissions expose selectable text instead.
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: {
+        writeText: async () => {
+          throw new Error('denied');
+        },
+      },
+    });
+  });
+  await page.getByRole('button', { name: 'Copy record', exact: true }).click();
+  await dialog.waitFor({ state: 'visible' });
+  assert.deepEqual(
+    JSON.parse(await dialog.getByRole('textbox').inputValue()),
+    record,
+  );
+  await dialog
+    .getByRole('button', { name: 'Close game record', exact: true })
+    .click();
   await page.locator('input[type=file]').setInputFiles({
     name: 'record.json',
     mimeType: 'application/json',
@@ -167,6 +228,17 @@ try {
   await page
     .getByLabel('Starting position', { exact: true })
     .selectOption('custom');
+  await page
+    .getByRole('button', { name: 'Paste / type record', exact: true })
+    .click();
+  await dialog.getByRole('textbox').fill('7k/8/8/8/3q4/8/8/K2R4 w - - 0 1');
+  await dialog
+    .getByRole('button', { name: 'Load record', exact: true })
+    .click();
+  await dialog.waitFor({ state: 'hidden' });
+  await page
+    .getByRole('button', { name: 'd1 white rook', exact: true })
+    .waitFor();
   await page
     .getByLabel('Starting FEN', { exact: true })
     .fill('7k/8/8/8/3q4/8/8/K2R4 w - - 0 1');
@@ -244,6 +316,9 @@ try {
     false,
   );
   assert.deepEqual(errors, []);
+  console.log(
+    'Persistence, clipboard copy/fallback, pasted JSON/FEN, invalid text, and refresh during replay passed.',
+  );
   console.log(
     'Browser smoke passed: subpath assets, moves, undo, capture previews, export/import, replay, promotion, bot, influence, mobile overflow.',
   );

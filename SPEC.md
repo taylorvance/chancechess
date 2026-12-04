@@ -69,6 +69,9 @@ an inherently bad trade. Test before assuming defense is overpowered.
 
 ## Deferred Ideas
 
+- Human-readable variant PGN import/export alongside JSON replay records. Define
+  notation for failed capture turns and preserve the seed, probability settings,
+  and roll outcomes; standard FEN remains the starting-position format.
 - Investigate a Lichess variant or fork once the rules settle; hosting,
   probabilistic resolution, and compatibility with its rules engine need a feasibility check.
 - **AOE / splash:** weaker influence spills into neighboring squares; strength
@@ -96,6 +99,10 @@ The first draft implements the provisional turn-based rules in a shared
 TypeScript engine, with a static React board and CLI evaluation harness. It
 supports local two-player play and a simple heuristic opponent; online play is
 outside this draft. King base attack value provisionally defaults to 1.
+
+Games and preferences persist locally through tv-shared storage. Copy/paste and
+file transfer use versioned JSON replay records with standard starting FEN, seed,
+settings, and moves; no PGN extension has been defined.
 
 Compare equal, capturer-only, and all-contributor strength on the included small
 contested positions before selecting a formula. Configuration and seeded game

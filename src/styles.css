@@ -649,10 +649,47 @@ h1 {
   line-height: 1.6;
 }
 .record-actions {
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 12px;
   border-top: 1px solid var(--line);
   padding-top: 10px;
+}
+.record-actions button {
+  text-align: left;
+}
+.record-dialog {
+  width: min(640px, calc(100vw - 32px));
+  max-height: 90svh;
+  overflow: auto;
+  background: #fffef8;
+  color: #23352b;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 24px;
+}
+.record-dialog::backdrop {
+  background: #18251f80;
+}
+.record-dialog h2 {
+  margin: 0;
+  font-size: 20px;
+}
+.record-dialog > p {
+  margin: 16px 0;
+}
+.record-dialog textarea {
+  display: block;
+  width: 100%;
+  height: min(360px, 45svh);
+  resize: vertical;
+  background: #f6f5ef;
+  color: inherit;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 12px;
+  margin-top: 8px;
+  font: 12px/1.6 monospace;
 }
 .record-actions button {
   font-size: 11px;

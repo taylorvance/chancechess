@@ -42,10 +42,23 @@ The influence overlay shows **counts** for white/black, while capture previews s
 the configured weighted contributors. En passant previews use the captured
 pawn's square. Arrow keys navigate board squares; Escape clears selection.
 
-Export a JSON record to retain a game. Import it to step through every turn,
-including original rolls, or continue from a prior position. Undo restores the
-random state, so retrying the same action reproduces its roll. Refresh starts a
-fresh game; export anything you want to keep.
+The game, replay position, and preferences automatically save in this browser
+through tv-shared's project-scoped storage. Refresh and development hot updates
+restore them. Selection, hover previews, dialogs, and capture flashes are temporary.
+Start new game explicitly to reset the board; clearing browser storage also removes
+the save. Saves are local to the browser and website origin.
+
+Use Copy record or Paste / type record beside the move history to transfer games
+without files; file import/export remains available. If clipboard access is blocked
+(such as plain HTTP on Devhost), Copy record opens selectable text for manual copy.
+Import replays every turn, including original rolls, and lets you continue from a
+prior position. Undo restores the random state, so retrying reproduces its roll.
+
+Records are version 1 JSON, **not PGN**: initial FEN, seed, probability configuration,
+and moves. Starting positions use standard FEN without new fields; this variant
+ignores check restrictions. FEN alone does not capture probability settings or roll
+history. Both the record text dialog and Starting FEN field accept typed/pasted FEN;
+a FEN starts a fresh game using the current experiment settings.
 
 ## Agent harness
 
