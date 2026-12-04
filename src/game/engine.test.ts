@@ -1,0 +1,296 @@
+import { describe, expect, it } from 'vitest';
+import {
+  applyMove,
+  attacks,
+  captureOdds,
+  Color,
+  DEFAULT_CONFIG,
+  fromFen,
+  Kind,
+  legalMoves,
+  Model,
+  opposite,
+  PROMOTIONS,
+  randomStep,
+  seedNumber,
+  squareIndex as sq,
+  START_FEN,
+} from './engine';
+import type { Config, Move, Position } from './engine';
+import { chooseMove } from './bot';
+import { SCENARIOS } from './scenarios';
+import { createSession, parseSession, replay } from './session';
+
+const move = (from: string, to: string, promotion?: Kind): Move => ({
+  from: sq(from),
+  to: sq(to),
+  ...(promotion ? { promotion } : {}),
+});
+const config = (model: Config['model']): Config => ({
+  ...DEFAULT_CONFIG,
+  model,
+});
+function withRoll(
+  position: Position,
+  success: boolean,
+  probability: number,
+): Position {
+  let state = 0;
+  while (randomStep(state).value < probability !== success) state++;
+  return { ...position, randomState: state };
+}
+describe('movement and influence', () => {
+  it('starts with the standard 20 moves and permits no friendly captures', () => {
+    const position = fromFen(START_FEN);
+    expect(legalMoves(position)).toHaveLength(20);
+    expect(
+      legalMoves(position).every(
+        (m) => position.board[m.to]?.color !== Color.White,
+      ),
+    ).toBe(true);
+  });
+  it('stops rays at friendly blockers while defending their square', () => {
+    const position = fromFen('7k/8/8/8/3P4/8/8/K2R4 w - - 0 1');
+    expect(attacks(position, sq('d1'))).toContain(sq('d4'));
+    expect(attacks(position, sq('d1'))).not.toContain(sq('d5'));
+    expect(legalMoves(position, sq('d1'))).not.toContainEqual(move('d1', 'd4'));
+  });
+  it('knights jump; pawns influence diagonals rather than forward squares', () => {
+    const position = fromFen(START_FEN);
+    expect(attacks(position, sq('b1'))).toContain(sq('c3'));
+    expect(attacks(position, sq('e2'))).toEqual([sq('d3'), sq('f3')]);
+  });
+  it('allows adjacent kings and captures a king without check logic', () => {
+    const position = fromFen('8/8/8/8/8/8/1k6/K7 w - - 0 1');
+    const transition = applyMove(position, move('a1', 'b2'));
+    expect(transition.result.probability).toBe(1);
+    expect(transition.position.winner).toBe(Color.White);
+    expect(legalMoves(transition.position)).toEqual([]);
+  });
+  it('counts pinned pieces as contributors', () => {
+    const position = fromFen('k3r3/8/8/8/3p4/4P3/8/4K3 w - - 0 1');
+    expect(attacks(position, sq('e3'))).toContain(sq('d4'));
+    expect(legalMoves(position, sq('e3'))).toContainEqual(move('e3', 'd4'));
+  });
+  it('rejects illegal moves without mutating the input', () => {
+    const position = fromFen(START_FEN);
+    const before = structuredClone(position);
+    expect(() => applyMove(position, move('e2', 'e5'))).toThrow('Illegal move');
+    expect(position).toEqual(before);
+  });
+});
+describe('capture probabilities', () => {
+  const position = fromFen(SCENARIOS[1].fen);
+  const capture = move('b3', 'd5');
+  it('has three legal attackers in the commitment scenario', () => {
+    expect(legalMoves(position).filter((m) => m.to === sq('d5'))).toHaveLength(
+      3,
+    );
+  });
+  it('sums equal attackers and defenders, excluding self-defense', () => {
+    const odds = captureOdds(position, capture, config(Model.Equal))!;
+    expect(odds.attack).toBe(3);
+    expect(odds.defense).toBe(2);
+    expect(odds.probability).toBeCloseTo(0.6);
+    expect(odds.defenders.map((p) => p.square)).not.toContain(sq('d5'));
+  });
+  it('weights only the capturer in capturer mode', () => {
+    const odds = captureOdds(position, capture, config(Model.Capturer))!;
+    expect(odds.attack).toBe(5);
+    expect(odds.defense).toBe(2);
+    expect(odds.probability).toBeCloseTo(5 / 7);
+  });
+  it('weights support and defense in all-contributor mode', () => {
+    const odds = captureOdds(position, capture, config(Model.All))!;
+    expect(odds.attack).toBeCloseTo(3 + Math.sqrt(5) + Math.sqrt(3));
+    expect(odds.defense).toBe(2);
+  });
+  it('alpha zero makes all three models identical', () => {
+    for (const model of Object.values(Model))
+      expect(
+        captureOdds(position, capture, { ...config(model), alpha: 0 })!
+          .probability,
+      ).toBeCloseTo(0.6);
+  });
+  it('applies the independent attack multiplier', () => {
+    expect(
+      captureOdds(position, capture, {
+        ...DEFAULT_CONFIG,
+        attackMultiplier: 2,
+      })!.probability,
+    ).toBeCloseTo(0.75);
+  });
+  it('gives an undefended target 100 percent without inherent armor', () => {
+    const undefended = fromFen('7k/8/8/8/3q4/8/8/K2R4 w - - 0 1');
+    expect(
+      captureOdds(undefended, move('d1', 'd4'), DEFAULT_CONFIG)!.probability,
+    ).toBe(1);
+  });
+  it('uses the configurable king attack value', () => {
+    const kings = fromFen('8/8/8/8/8/2p5/1k6/K7 w - - 0 1');
+    expect(
+      captureOdds(kings, move('a1', 'b2'), {
+        ...config(Model.Capturer),
+        kingValue: 9,
+      })!.attack,
+    ).toBe(3);
+  });
+  it.each([true, false])(
+    'resolves a capture with success=%s and alternates turns',
+    (success) => {
+      const before = withRoll(position, success, 0.6);
+      const copy = structuredClone(before);
+      const { position: after, result } = applyMove(before, capture);
+      expect(result.success).toBe(success);
+      expect(after.turn).toBe(Color.Black);
+      expect(after.ply).toBe(1);
+      expect(before).toEqual(copy);
+      if (success) {
+        expect(after.board[sq('b3')]).toBeNull();
+        expect(after.board[sq('d5')]?.kind).toBe(Kind.Queen);
+      } else expect(after.board).toEqual(before.board);
+    },
+  );
+});
+describe('special moves', () => {
+  it('castles through attacked squares and moves the rook', () => {
+    const position = fromFen('4kr2/8/8/8/8/8/8/R3K2R w KQ - 0 1');
+    expect(legalMoves(position, sq('e1'))).toContainEqual(move('e1', 'g1'));
+    const after = applyMove(position, move('e1', 'g1')).position;
+    expect(after.board[sq('f1')]?.kind).toBe(Kind.Rook);
+    expect(after.board[sq('h1')]).toBeNull();
+    expect(after.castling).toBe('');
+  });
+  it('requires a clear castling path and the correct rook', () => {
+    expect(
+      legalMoves(fromFen('4k3/8/8/8/8/8/8/R3KB1R w KQ - 0 1'), sq('e1')),
+    ).not.toContainEqual(move('e1', 'g1'));
+    expect(
+      legalMoves(fromFen('4k3/8/8/8/8/8/8/4K3 w KQ - 0 1'), sq('e1')),
+    ).not.toContainEqual(move('e1', 'c1'));
+  });
+  it('removes castling rights after a rook moves or is captured', () => {
+    const position = fromFen('r3k3/8/8/8/8/8/8/R3K2R w KQq - 0 1');
+    const after = applyMove(position, move('a1', 'a8')).position;
+    expect(after.castling).toBe('K');
+  });
+  it('leaves castling rights intact when an attack fails', () => {
+    const position = fromFen('r3k3/1b6/8/8/8/8/8/R3K2R w KQq - 0 1');
+    const odds = captureOdds(position, move('a1', 'a8'), DEFAULT_CONFIG)!;
+    const after = applyMove(
+      withRoll(position, false, odds.probability),
+      move('a1', 'a8'),
+    ).position;
+    expect(after.castling).toBe(position.castling);
+  });
+  it('creates and expires en passant opportunities', () => {
+    let position = fromFen(START_FEN);
+    position = applyMove(position, move('e2', 'e4')).position;
+    expect(position.enPassant).toBe(sq('e3'));
+    position = applyMove(position, move('a7', 'a6')).position;
+    expect(position.enPassant).toBeNull();
+  });
+  it.each([true, false])(
+    'uses the captured pawn square for en passant; success=%s',
+    (success) => {
+      const position = fromFen('7k/8/2p5/3pP3/8/8/8/K2R4 w - d6 0 1');
+      const capture = move('e5', 'd6');
+      const odds = captureOdds(position, capture, DEFAULT_CONFIG)!;
+      expect(odds.target).toBe(sq('d5'));
+      expect(odds.attack).toBe(2);
+      expect(odds.defense).toBe(1);
+      expect(odds.attackers.map((p) => p.square)).toContain(sq('e5'));
+      const { position: after } = applyMove(
+        withRoll(position, success, odds.probability),
+        capture,
+      );
+      expect(after.enPassant).toBeNull();
+      if (success) {
+        expect(after.board[sq('d5')]).toBeNull();
+        expect(after.board[sq('e5')]).toBeNull();
+        expect(after.board[sq('d6')]?.kind).toBe(Kind.Pawn);
+      } else expect(after.board).toEqual(position.board);
+    },
+  );
+  it('offers all four promotion choices and requires an explicit choice', () => {
+    const position = fromFen('7k/P7/8/8/8/8/8/K7 w - - 0 1');
+    expect(legalMoves(position, sq('a7')).map((m) => m.promotion)).toEqual(
+      PROMOTIONS,
+    );
+    expect(() => applyMove(position, move('a7', 'a8'))).toThrow();
+    expect(
+      applyMove(position, move('a7', 'a8', Kind.Knight)).position.board[
+        sq('a8')
+      ]?.kind,
+    ).toBe(Kind.Knight);
+  });
+  it('a failed promotion capture leaves the pawn unchanged', () => {
+    const position = fromFen('1r5k/P1b5/8/8/8/8/8/K7 w - - 0 1');
+    const capture = move('a7', 'b8', Kind.Queen);
+    const odds = captureOdds(position, capture, DEFAULT_CONFIG)!;
+    const after = applyMove(
+      withRoll(position, false, odds.probability),
+      capture,
+    ).position;
+    expect(after.board[sq('a7')]?.kind).toBe(Kind.Pawn);
+  });
+});
+describe('records and harness', () => {
+  it('replays exports identically, including rolls and random state', () => {
+    const session = createSession(SCENARIOS[1].fen, 'replay-test');
+    session.moves.push(move('b3', 'd5'));
+    const expected = replay(session);
+    expect(replay(parseSession(JSON.stringify(session)))).toEqual(expected);
+    expect(replay(session, 0).position).toEqual(
+      fromFen(session.initialFen, session.seed),
+    );
+  });
+  it('rejects malformed records, invalid settings, and illegal histories', () => {
+    expect(() => parseSession('{}')).toThrow();
+    expect(() =>
+      createSession(START_FEN, 'x', { ...DEFAULT_CONFIG, attackMultiplier: 0 }),
+    ).toThrow();
+    const session = createSession(START_FEN, 'x');
+    session.moves.push(move('e2', 'e5'));
+    expect(() => parseSession(JSON.stringify(session))).toThrow();
+  });
+  it.each([
+    '8/8/8/8/8/8/8/8 w - -',
+    '8/8/8/8/8/8/8/K6k w - e3',
+    '8/8/8/8/8/8/8/K6k w - d6',
+    '8/8/8/8/8/8/8/K6k x - -',
+  ])('rejects invalid initial FEN %s', (fen) => {
+    expect(() => fromFen(fen)).toThrow();
+  });
+  it('uses separate deterministic random streams for policy and captures', () => {
+    const position = fromFen(SCENARIOS[1].fen, 'x');
+    const before = structuredClone(position);
+    const choice = chooseMove(position, DEFAULT_CONFIG, seedNumber('policy'));
+    expect(choice).toEqual(
+      chooseMove(position, DEFAULT_CONFIG, seedNumber('policy')),
+    );
+    expect(position).toEqual(before);
+    expect(legalMoves(position)).toContainEqual(choice.move);
+  });
+  it('plays valid reproducible games across every scenario and model', () => {
+    for (const scenario of SCENARIOS)
+      for (const model of Object.values(Model)) {
+        const session = createSession(scenario.fen, 'smoke', config(model));
+        let position = replay(session).position,
+          policy = seedNumber('policy');
+        for (let i = 0; i < 30 && !position.winner; i++) {
+          const choice = chooseMove(position, session.config, policy);
+          policy = choice.policyState;
+          if (!choice.move) break;
+          const beforeTurn = position.turn;
+          session.moves.push(choice.move);
+          position = applyMove(position, choice.move, session.config).position;
+          expect(position.turn).toBe(opposite(beforeTurn));
+          expect(
+            position.board.filter((p) => p?.kind === Kind.King),
+          ).toHaveLength(position.winner ? 1 : 2);
+        }
+        expect(replay(session).position).toEqual(position);
+      }
+  });
+});

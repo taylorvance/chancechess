@@ -1,0 +1,182 @@
+import assert from 'node:assert/strict';
+import { Buffer } from 'node:buffer';
+import console from 'node:console';
+import { readFile, writeFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import { tmpdir } from 'node:os';
+import { dirname, extname, join, resolve, sep } from 'node:path';
+import { fileURLToPath, URL } from 'node:url';
+import { chromium } from 'playwright';
+
+// A one-shot production check, mounted under a Pages-style subdirectory.
+// The temporary HTTP server and browser close before this command exits.
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '../dist');
+const base = '/vibe-chess/';
+const types = {
+  '.html': 'text/html',
+  '.js': 'text/javascript',
+  '.css': 'text/css',
+  '.svg': 'image/svg+xml',
+};
+const server = createServer(async (req, res) => {
+  try {
+    const pathname = new URL(req.url, 'http://localhost').pathname;
+    if (!pathname.startsWith(base)) {
+      res.writeHead(404).end();
+      return;
+    }
+    const path = resolve(root, pathname.slice(base.length) || 'index.html');
+    if (!path.startsWith(root + sep)) {
+      res.writeHead(403).end();
+      return;
+    }
+    res.setHeader(
+      'Content-Type',
+      types[extname(path)] ?? 'application/octet-stream',
+    );
+    res.end(await readFile(path));
+  } catch {
+    res.writeHead(404).end();
+  }
+});
+await new Promise((resolve, reject) => {
+  server.once('error', reject);
+  server.listen(0, '127.0.0.1', resolve);
+});
+let browser;
+try {
+  browser = await chromium.launch({ headless: true });
+  const page = await browser.newPage({
+    viewport: { width: 1440, height: 1100 },
+  });
+  const errors = [];
+  page.setDefaultTimeout(10000);
+  page.on('pageerror', (error) => errors.push(error.message));
+  const url = `http://127.0.0.1:${server.address().port}${base}`;
+  await page.goto(url);
+  await page.getByRole('heading', { name: 'Make your own odds.' }).waitFor();
+  assert.equal(await page.locator('.square').count(), 64);
+  await page.screenshot({
+    path: join(tmpdir(), 'vibe-chess-desktop.png'),
+    fullPage: true,
+  });
+  await page
+    .getByRole('button', { name: 'e2 white pawn', exact: true })
+    .click();
+  await page
+    .getByRole('button', { name: 'e4 empty, available move', exact: true })
+    .click();
+  assert.match(await page.locator('.turn-status').innerText(), /Black to move/);
+  await page.getByRole('button', { name: '↶ Undo', exact: true }).click();
+  assert.match(await page.locator('.turn-status').innerText(), /White to move/);
+  await page
+    .getByLabel('Starting position', { exact: true })
+    .selectOption('commitment');
+  await page
+    .getByLabel('Strength model', { exact: true })
+    .selectOption('capturer');
+  await page.getByRole('button', { name: 'Start new game' }).click();
+  await page
+    .getByRole('button', { name: 'b3 white queen', exact: true })
+    .click();
+  await page
+    .getByRole('button', {
+      name: 'd5 black rook, capture 71 percent',
+      exact: true,
+    })
+    .click();
+  assert.match(await page.locator('.probability').innerText(), /71/);
+  assert.match(await page.locator('.formula').innerText(), /A 5.00 · D 2.00/);
+  assert.equal(await page.locator('.square.supporting').count(), 3);
+  assert.equal(await page.locator('.square.defending').count(), 2);
+  await page.screenshot({
+    path: join(tmpdir(), 'vibe-chess-capture.png'),
+    fullPage: true,
+  });
+  await page.getByRole('button', { name: 'Attempt capture' }).click();
+  assert.equal(await page.locator('.move-log li').count(), 1);
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: '↓ Export record', exact: true }).click(),
+  ]);
+  const exported = await readFile(await download.path(), 'utf8');
+  const record = JSON.parse(exported);
+  assert.equal(record.moves.length, 1);
+  assert.equal(record.config.model, 'capturer');
+  await writeFile(join(tmpdir(), 'vibe-chess-browser-record.json'), exported);
+  await page.locator('input[type=file]').setInputFiles({
+    name: 'record.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(exported),
+  });
+  await page
+    .getByRole('button', { name: 'Next turn', exact: true })
+    .waitFor({ state: 'visible' });
+  await page.waitForFunction(
+    () => document.querySelector('.replay-bar>span')?.textContent === '0 / 1',
+  );
+  await page.getByRole('button', { name: 'Next turn', exact: true }).click();
+  assert.equal(await page.locator('.move-log li').count(), 1);
+  await page
+    .getByRole('button', { name: 'Previous turn', exact: true })
+    .click();
+  await page
+    .getByRole('button', { name: 'Continue from here', exact: true })
+    .click();
+  await page.getByRole('button', { name: 'Let bot play this turn' }).click();
+  assert.equal(await page.locator('.move-log li').count(), 1);
+  await page
+    .getByLabel('Starting position', { exact: true })
+    .selectOption('custom');
+  await page
+    .getByLabel('Starting FEN', { exact: true })
+    .fill('7k/P7/8/8/8/8/8/K7 w - - 0 1');
+  await page.getByRole('button', { name: 'Start new game' }).click();
+  await page
+    .getByRole('button', { name: 'a7 white pawn', exact: true })
+    .click();
+  await page
+    .getByRole('button', { name: 'a8 empty, available move', exact: true })
+    .click();
+  await page.getByLabel('Promote to', { exact: true }).selectOption('knight');
+  await page.getByRole('button', { name: 'Promote pawn', exact: true }).click();
+  await page
+    .getByRole('button', { name: 'a8 white knight', exact: true })
+    .waitFor();
+  await page
+    .getByLabel('Starting position', { exact: true })
+    .selectOption('opening');
+  await page.getByLabel('Players', { exact: true }).selectOption('bot');
+  await page.getByRole('button', { name: 'Start new game' }).click();
+  await page
+    .getByRole('button', { name: 'e2 white pawn', exact: true })
+    .click();
+  await page
+    .getByRole('button', { name: 'e4 empty, available move', exact: true })
+    .click();
+  await page.waitForFunction(
+    () => document.querySelectorAll('.move-log li').length === 2,
+  );
+  assert.match(await page.locator('.turn-status').innerText(), /White to move/);
+  await page.getByLabel('Show influence').check();
+  assert.equal(await page.locator('.influence-count').count(), 64);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.screenshot({
+    path: join(tmpdir(), 'vibe-chess-mobile.png'),
+    fullPage: true,
+  });
+  assert.equal(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth,
+    ),
+    false,
+  );
+  assert.deepEqual(errors, []);
+  console.log(
+    'Browser smoke passed: subpath assets, moves, undo, capture previews, export/import, replay, promotion, bot, influence, mobile overflow.',
+  );
+  console.log(`Screenshots and browser record: ${tmpdir()}/vibe-chess-*`);
+} finally {
+  await browser?.close();
+  await new Promise((resolve) => server.close(resolve));
+}

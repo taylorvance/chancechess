@@ -1,0 +1,16 @@
+name: Deploy
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+jobs:
+  deploy:
+    uses: taylorvance/tv-shared/.github/workflows/deploy-pages.yml@v1
+    with:
+      node-version: '22'
+      lint-command: npm run lint
+      test-command: npm test
+      build-command: npm run build
+      artifact-path: dist

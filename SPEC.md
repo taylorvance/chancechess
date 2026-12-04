@@ -67,6 +67,8 @@ an inherently bad trade. Test before assuming defense is overpowered.
 
 ## Deferred Ideas
 
+- Investigate a Lichess variant or fork once the rules settle; hosting,
+  probabilistic resolution, and compatibility with its rules engine need a feasibility check.
 - **AOE / splash:** weaker influence spills into neighboring squares; strength
   and blocker behavior unresolved.
 - **Automatic losses under influence:** resolve without declared captures;
@@ -88,5 +90,12 @@ surfaced in this cursory search; this does not establish novelty.
 
 ## Next Useful Step
 
-Compare equal strength, capturer-only strength, and all-contributor strength on
-a few small contested positions before selecting a formula or building a full game.
+The first draft implements the provisional turn-based rules in a shared
+TypeScript engine, with a static React board and CLI evaluation harness. It
+supports local two-player play and a simple heuristic opponent; online play is
+outside this draft. King base attack value provisionally defaults to 1.
+
+Compare equal, capturer-only, and all-contributor strength on the included small
+contested positions before selecting a formula. Configuration and seeded game
+records can be shared between UI and harness. Turn-capped or immobile harness
+runs are unresolved; they do not establish draw rules. See README.md for commands.

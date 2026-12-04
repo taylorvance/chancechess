@@ -1,0 +1,136 @@
+import { readFileSync, writeFileSync } from 'node:fs';
+import { parseArgs } from 'node:util';
+import { chooseMove } from '../src/game/bot';
+import {
+  applyMove,
+  Color,
+  DEFAULT_CONFIG,
+  Model,
+  seedNumber,
+  VALUES,
+} from '../src/game/engine';
+import { SCENARIOS } from '../src/game/scenarios';
+import { createSession, parseSession, replay } from '../src/game/session';
+import type { Config } from '../src/game/engine';
+import type { Session } from '../src/game/session';
+
+const { values: args } = parseArgs({
+  options: {
+    games: { type: 'string', default: '20' },
+    'max-plies': { type: 'string', default: '120' },
+    seed: { type: 'string', default: 'experiment-1' },
+    scenario: { type: 'string', default: 'all' },
+    alpha: { type: 'string', default: '0.5' },
+    multiplier: { type: 'string', default: '1' },
+    'king-value': { type: 'string', default: '1' },
+    json: { type: 'boolean' },
+    replay: { type: 'string' },
+    record: { type: 'string' },
+    help: { type: 'boolean' },
+  },
+});
+if (args.help) {
+  console.log(
+    'Vibe Chess experiment harness\n\nCompare all three models with the same starting positions and seed labels.\n\nnpm run experiment -- [--games 20] [--max-plies 120] [--seed experiment-1]\n  [--scenario all|opening|commitment|formation|exchange]\n  [--alpha 0.5] [--multiplier 1] [--king-value 1] [--json]\n  [--record /tmp/vibe-record.json]   Save the first run for browser replay\n  [--replay /tmp/vibe-record.json]   Inspect a browser or harness record\n\nSimple heuristic self-play; capped/immobile runs are unresolved, not draws.',
+  );
+} else if (args.replay) {
+  const session = parseSession(readFileSync(args.replay, 'utf8'));
+  console.log(JSON.stringify({ session, ...replay(session) }, null, 2));
+} else {
+  const games = Number(args.games),
+    maxPlies = Number(args['max-plies']);
+  if (
+    !Number.isInteger(games) ||
+    games < 1 ||
+    games > 10000 ||
+    !Number.isInteger(maxPlies) ||
+    maxPlies < 1 ||
+    maxPlies > 2000
+  )
+    throw new Error('Use 1–10,000 games and 1–2,000 max plies.');
+  const scenarios =
+    args.scenario === 'all'
+      ? SCENARIOS
+      : SCENARIOS.filter((s) => s.id === args.scenario);
+  if (!scenarios.length) throw new Error(`Unknown scenario: ${args.scenario}`);
+  const rows = [];
+  let first: Session | undefined;
+  for (const scenario of scenarios)
+    for (const model of Object.values(Model)) {
+      const config: Config = {
+        ...DEFAULT_CONFIG,
+        model,
+        alpha: Number(args.alpha),
+        attackMultiplier: Number(args.multiplier),
+        kingValue: Number(args['king-value']),
+      };
+      let whiteWins = 0,
+        blackWins = 0,
+        attempts = 0,
+        failures = 0,
+        captures = 0,
+        plies = 0,
+        materialRemoved = 0;
+      for (let game = 0; game < games; game++) {
+        const session = createSession(
+          scenario.fen,
+          `${args.seed}-${game}`,
+          config,
+        );
+        let position = replay(session).position;
+        let policyState = seedNumber(`${session.seed}-policy`);
+        for (let ply = 0; ply < maxPlies && !position.winner; ply++) {
+          const choice = chooseMove(position, config, policyState);
+          policyState = choice.policyState;
+          if (!choice.move) break;
+          session.moves.push(choice.move);
+          const transition = applyMove(position, choice.move, config);
+          position = transition.position;
+          const result = transition.result;
+          plies++;
+          if (result.captured) {
+            attempts++;
+            if (result.success) {
+              captures++;
+              materialRemoved += VALUES[result.captured];
+            } else failures++;
+          }
+        }
+        if (position.winner === Color.White) whiteWins++;
+        if (position.winner === Color.Black) blackWins++;
+        first ??= session;
+      }
+      rows.push({
+        scenario: scenario.id,
+        model,
+        games,
+        whiteWins,
+        blackWins,
+        unresolved: games - whiteWins - blackWins,
+        attempts,
+        failures,
+        captures,
+        meanPlies: +(plies / games).toFixed(1),
+        meanMaterialRemoved: +(materialRemoved / games).toFixed(2),
+      });
+    }
+  if (args.record && first)
+    writeFileSync(args.record, JSON.stringify(first, null, 2) + '\n');
+  const report = {
+    seed: args.seed,
+    maxPlies,
+    alpha: Number(args.alpha),
+    attackMultiplier: Number(args.multiplier),
+    kingValue: Number(args['king-value']),
+    policy: 'heuristic-v1',
+    note: 'Unresolved includes capped and immobile runs. Model-specific choices diverge; seed labels are shared, not matched move histories. Material uses ordinary values (king = 1).',
+    rows,
+  };
+  if (args.json) console.log(JSON.stringify(report, null, 2));
+  else {
+    console.log(
+      `Heuristic self-play · seed ${args.seed} · cap ${maxPlies} plies\n${report.note}`,
+    );
+    console.table(rows);
+  }
+}

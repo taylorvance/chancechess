@@ -1,0 +1,5 @@
+{
+  "extends": "@taylorvance/tv-shared-dev/tsconfig/vite-node.json",
+  "compilerOptions": { "strict": true, "types": ["node"] },
+  "include": ["vite.config.ts"]
+}

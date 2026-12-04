@@ -1,0 +1,807 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { BrandBadge } from '@taylorvance/tv-shared-web';
+import { chooseMove } from './game/bot';
+import {
+  captureOdds,
+  Color,
+  contributors,
+  DEFAULT_CONFIG,
+  file,
+  Kind,
+  legalMoves,
+  MODEL_LABELS,
+  Model,
+  moveLabel,
+  PROMOTIONS,
+  rank,
+  seedNumber,
+  squareName,
+} from './game/engine';
+import type { Config, Contributor, Move, Piece } from './game/engine';
+import { SCENARIOS } from './game/scenarios';
+import { createSession, parseSession, replay } from './game/session';
+import type { Session } from './game/session';
+
+const GLYPHS: Record<Kind, string> = {
+  pawn: '♟',
+  knight: '♞',
+  bishop: '♝',
+  rook: '♜',
+  queen: '♛',
+  king: '♚',
+};
+const Opponent = { Local: 'local', Bot: 'bot' } as const;
+type Opponent = (typeof Opponent)[keyof typeof Opponent];
+function PieceGlyph({ piece }: { piece: Piece }) {
+  return (
+    <span aria-hidden="true" className={`piece ${piece.color}`}>
+      {GLYPHS[piece.kind]}
+    </span>
+  );
+}
+function ContributorList({
+  title,
+  pieces,
+}: {
+  title: string;
+  pieces: Contributor[];
+}) {
+  return (
+    <div className="contributors">
+      <span className="eyebrow">{title}</span>
+      <div className="contributor-pieces">
+        {pieces.length ? (
+          pieces.map((p) => (
+            <span
+              key={p.square}
+              className="contributor"
+              title={`${p.piece.color} ${p.piece.kind}: ${p.strength.toFixed(2)}`}
+            >
+              <PieceGlyph piece={p.piece} />
+              <span>
+                {squareName(p.square)} <small>· {p.strength.toFixed(2)}</small>
+              </span>
+            </span>
+          ))
+        ) : (
+          <span className="muted">None</span>
+        )}
+      </div>
+    </div>
+  );
+}
+function download(session: Session) {
+  const url = URL.createObjectURL(
+    new Blob([JSON.stringify(session, null, 2)], { type: 'application/json' }),
+  );
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'vibe-chess-record.json';
+  link.click();
+  URL.revokeObjectURL(url);
+}
+export default function App() {
+  const [session, setSession] = useState(() =>
+    createSession(SCENARIOS[0].fen, 'vibe-1'),
+  );
+  const [cursor, setCursor] = useState(0);
+  const [selected, setSelected] = useState<number | null>(null);
+  const [pending, setPending] = useState<Move | null>(null);
+  const [promotion, setPromotion] = useState<Kind>(Kind.Queen);
+  const [opponent, setOpponent] = useState<Opponent>(Opponent.Local);
+  const [flipped, setFlipped] = useState(false);
+  const [showInfluence, setShowInfluence] = useState(false);
+  const [scenario, setScenario] = useState<string>('opening');
+  const [seed, setSeed] = useState('vibe-1');
+  const [config, setConfig] = useState<Config>({ ...DEFAULT_CONFIG });
+  const [customFen, setCustomFen] = useState('');
+  const [error, setError] = useState('');
+  const [announcement, setAnnouncement] = useState(
+    'Select a piece to see its moves.',
+  );
+  const inputRef = useRef<HTMLInputElement>(null);
+  const squaresRef = useRef<(HTMLButtonElement | null)[]>([]);
+  const { position, results } = useMemo(
+    () => replay(session, cursor),
+    [session, cursor],
+  );
+  const reviewing = cursor < session.moves.length;
+  const moves = useMemo(
+    () => (selected === null ? [] : legalMoves(position, selected)),
+    [position, selected],
+  );
+  const allMoves = useMemo(() => legalMoves(position), [position]);
+  const preview = pending
+    ? captureOdds(position, pending, session.config)
+    : null;
+  const botTurn =
+    opponent === Opponent.Bot &&
+    position.turn === Color.Black &&
+    !position.winner &&
+    !reviewing;
+  const last = results.at(-1);
+  const status = position.winner
+    ? `${position.winner === Color.White ? 'White' : 'Black'} wins`
+    : allMoves.length === 0
+      ? 'No legal moves'
+      : `${position.turn === Color.White ? 'White' : 'Black'} to move`;
+
+  function commit(move: Move) {
+    const next = {
+      ...session,
+      moves: [...session.moves.slice(0, cursor), move],
+    };
+    const result = replay(next).results.at(-1)!;
+    setSession(next);
+    setCursor(next.moves.length);
+    setSelected(null);
+    setPending(null);
+    setAnnouncement(
+      `${result.color} ${result.piece}: ${moveLabel(result)}${result.roll === null ? '' : `; roll ${(result.roll * 100).toFixed(1)} out of 100`}.`,
+    );
+  }
+  useEffect(() => {
+    if (!botTurn || allMoves.length === 0) return;
+    const timer = window.setTimeout(() => {
+      const choice = chooseMove(
+        position,
+        session.config,
+        seedNumber(`${session.seed}-bot-${cursor}`),
+      );
+      if (choice.move) {
+        const next = { ...session, moves: [...session.moves, choice.move] };
+        const result = replay(next).results.at(-1)!;
+        setSession(next);
+        setCursor(next.moves.length);
+        setSelected(null);
+        setPending(null);
+        setAnnouncement(`Black ${result.piece}: ${moveLabel(result)}.`);
+      }
+    }, 500);
+    return () => window.clearTimeout(timer);
+  }, [botTurn, allMoves.length, position, session, cursor]);
+
+  function selectSquare(square: number) {
+    if (position.winner || botTurn || reviewing) return;
+    const candidates = moves.filter((move) => move.to === square);
+    if (candidates.length) {
+      const move =
+        candidates.find((move) => move.promotion === promotion) ??
+        candidates[0];
+      if (captureOdds(position, move, session.config) || move.promotion)
+        setPending(move);
+      else commit(move);
+      return;
+    }
+    setPending(null);
+    setSelected(
+      position.board[square]?.color === position.turn && square !== selected
+        ? square
+        : null,
+    );
+  }
+  function start() {
+    try {
+      const fen =
+        scenario === 'custom'
+          ? customFen
+          : SCENARIOS.find((s) => s.id === scenario)!.fen;
+      const next = createSession(fen, seed || 'vibe-1', config);
+      setSession(next);
+      setCursor(0);
+      setSelected(null);
+      setPending(null);
+      setError('');
+      setAnnouncement('New game. Select a piece to see its moves.');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not start game.');
+    }
+  }
+  function seek(value: number) {
+    setCursor(value);
+    setSelected(null);
+    setPending(null);
+  }
+  function undo() {
+    const count =
+      opponent === Opponent.Bot && position.turn === Color.White && cursor >= 2
+        ? 2
+        : 1;
+    const next = {
+      ...session,
+      moves: session.moves.slice(0, Math.max(0, cursor - count)),
+    };
+    setSession(next);
+    seek(next.moves.length);
+    setAnnouncement('Move undone; random state restored.');
+  }
+  async function importRecord(file?: File) {
+    if (!file) return;
+    try {
+      if (file.size > 2_000_000)
+        throw new Error('Record must be smaller than 2 MB.');
+      const next = parseSession(await file.text());
+      setSession(next);
+      seek(0);
+      setOpponent(Opponent.Local);
+      setConfig(next.config);
+      setSeed(next.seed);
+      setCustomFen(next.initialFen);
+      setScenario('custom');
+      setError('');
+      setAnnouncement(
+        'Record loaded. Use the replay controls to step through it.',
+      );
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not read record.');
+    }
+  }
+  function botStep() {
+    const choice = chooseMove(
+      position,
+      session.config,
+      seedNumber(`${session.seed}-bot-${cursor}`),
+    );
+    if (choice.move) commit(choice.move);
+  }
+  const orderedSquares = Array.from({ length: 64 }, (_, i) =>
+    flipped
+      ? Math.floor(i / 8) * 8 + 7 - (i % 8)
+      : (7 - Math.floor(i / 8)) * 8 + (i % 8),
+  );
+  return (
+    <div className="app-shell">
+      <header className="site-header">
+        <a className="wordmark" href="./">
+          <span className="logo-mark" aria-hidden="true">
+            ♞
+          </span>{' '}
+          vibe chess<span className="prototype">FIRST DRAFT</span>
+        </a>
+        <span className="header-note">A game of influence.</span>
+      </header>
+      <main>
+        <div className="intro">
+          <div>
+            <p className="eyebrow">CHESS, WITH A LITTLE UNCERTAINTY</p>
+            <h1>Make your own odds.</h1>
+            <p>Build support. Take a chance. Capture the king.</p>
+          </div>
+          <details className="rules">
+            <summary>
+              How to play <span aria-hidden="true">↗</span>
+            </summary>
+            <div className="rules-content">
+              <p>
+                Move as in chess, without check restrictions. Even kings may
+                enter danger. Capture the opposing king to win.
+              </p>
+              <p>
+                Click a piece, then a destination. Captures ask for confirmation
+                after showing the odds. A miss spends your turn; both pieces
+                stay put.
+              </p>
+              <p>
+                Attackers add influence; defenders reduce your chance. The
+                target never defends itself. Friendly blockers stop sliding
+                influence. Kings have no special immunity.
+              </p>
+              <p>
+                Castling may cross attacked squares. En passant uses influence
+                at the captured pawn’s square. Choose promotion before
+                confirming.
+              </p>
+              <p>
+                Draw rules are still open. Undo and replay are available for
+                experiments.
+              </p>
+            </div>
+          </details>
+        </div>
+        <div className="play-layout">
+          <section className="board-section" aria-label="Game board">
+            <div className="board-heading">
+              <div className="turn-status">
+                <span className={`turn-dot ${position.turn}`} />
+                <h2>{status}</h2>
+                {!position.winner && (
+                  <span className="turn-number">TURN {cursor + 1}</span>
+                )}
+              </div>
+              <button
+                className="icon-button"
+                onClick={() => setFlipped(!flipped)}
+                title="Flip board"
+                aria-label="Flip board"
+              >
+                ⇅
+              </button>
+            </div>
+            <div className="board-frame">
+              <div className="board" aria-label="Chess board">
+                {orderedSquares.map((square, i) => {
+                  const piece = position.board[square];
+                  const destination = moves.find((move) => move.to === square);
+                  const odds = destination
+                    ? captureOdds(position, destination, session.config)
+                    : null;
+                  const supporting = preview?.attackers.some(
+                    (p) => p.square === square,
+                  );
+                  const defending = preview?.defenders.some(
+                    (p) => p.square === square,
+                  );
+                  const whiteInfluence = showInfluence
+                    ? contributors(position, square, Color.White).length
+                    : 0;
+                  const blackInfluence = showInfluence
+                    ? contributors(position, square, Color.Black).length
+                    : 0;
+                  const label = `${squareName(square)}${piece ? ` ${piece.color} ${piece.kind}` : ' empty'}${destination ? (odds ? `, capture ${Math.round(odds.probability * 100)} percent` : ', available move') : ''}`;
+                  return (
+                    <button
+                      key={square}
+                      ref={(node) => {
+                        squaresRef.current[square] = node;
+                      }}
+                      className={[
+                        'square',
+                        (file(square) + rank(square)) % 2 === 0
+                          ? 'dark-square'
+                          : 'light-square',
+                        selected === square ? 'selected' : '',
+                        pending?.to === square ? 'pending' : '',
+                        last && [last.move.from, last.move.to].includes(square)
+                          ? 'last-move'
+                          : '',
+                        supporting ? 'supporting' : '',
+                        defending ? 'defending' : '',
+                      ]
+                        .filter(Boolean)
+                        .join(' ')}
+                      aria-label={label}
+                      aria-pressed={selected === square}
+                      onClick={() => selectSquare(square)}
+                      onKeyDown={(event) => {
+                        const offsets: Record<string, number> = {
+                          ArrowLeft: -1,
+                          ArrowRight: 1,
+                          ArrowUp: -8,
+                          ArrowDown: 8,
+                        };
+                        const offset = offsets[event.key];
+                        if (offset !== undefined) {
+                          event.preventDefault();
+                          const next = i + offset;
+                          if (
+                            next >= 0 &&
+                            next < 64 &&
+                            (Math.abs(offset) === 8 ||
+                              Math.floor(i / 8) === Math.floor(next / 8))
+                          )
+                            squaresRef.current[orderedSquares[next]]?.focus();
+                        }
+                        if (event.key === 'Escape') {
+                          setSelected(null);
+                          setPending(null);
+                        }
+                      }}
+                    >
+                      {i % 8 === 0 && (
+                        <span className="coordinate rank-label">
+                          {rank(square) + 1}
+                        </span>
+                      )}
+                      {i >= 56 && (
+                        <span className="coordinate file-label">
+                          {'abcdefgh'[file(square)]}
+                        </span>
+                      )}
+                      {piece && <PieceGlyph piece={piece} />}
+                      {destination &&
+                        (odds ? (
+                          <span className="odds-tag">
+                            {Math.round(odds.probability * 100)}%
+                          </span>
+                        ) : (
+                          <span className="move-dot" />
+                        ))}
+                      {showInfluence && (
+                        <span
+                          className="influence-count"
+                          title={`White influence ${whiteInfluence}; black influence ${blackInfluence}`}
+                        >
+                          <span>{whiteInfluence || '·'}</span>
+                          <span>{blackInfluence || '·'}</span>
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+            <div className="board-toolbar">
+              <label className="check-label">
+                <input
+                  type="checkbox"
+                  checked={showInfluence}
+                  onChange={(e) => setShowInfluence(e.target.checked)}
+                />{' '}
+                Show influence <span className="influence-key">W / B</span>
+              </label>
+              <button
+                className="text-button"
+                disabled={cursor === 0 || reviewing}
+                onClick={undo}
+              >
+                ↶ Undo
+              </button>
+            </div>
+            <div className="status-message" role="status" aria-live="polite">
+              {reviewing
+                ? `Reviewing turn ${cursor} of ${session.moves.length}. Continue from here to play this position.`
+                : position.winner
+                  ? `${status} by king capture.`
+                  : botTurn
+                    ? 'Black is considering a move…'
+                    : announcement}
+            </div>
+            <section className="replay-bar" aria-label="Replay controls">
+              <button
+                aria-label="Previous turn"
+                disabled={!cursor}
+                onClick={() => seek(cursor - 1)}
+              >
+                ‹
+              </button>
+              <input
+                aria-label="Replay turn"
+                type="range"
+                min="0"
+                max={session.moves.length}
+                value={cursor}
+                onChange={(e) => seek(Number(e.target.value))}
+              />
+              <button
+                aria-label="Next turn"
+                disabled={!reviewing}
+                onClick={() => seek(cursor + 1)}
+              >
+                ›
+              </button>
+              <span>
+                {cursor} / {session.moves.length}
+              </span>
+              {reviewing && (
+                <button
+                  className="text-button"
+                  onClick={() => {
+                    setSession({
+                      ...session,
+                      moves: session.moves.slice(0, cursor),
+                    });
+                    setAnnouncement('Continue from this position.');
+                  }}
+                >
+                  Continue from here
+                </button>
+              )}
+            </section>
+          </section>
+          <aside className="side-panel">
+            <section className="decision-panel">
+              <p className="eyebrow">
+                {pending ? 'BEFORE YOU COMMIT' : 'YOUR NEXT MOVE'}
+              </p>
+              <h2>
+                {pending
+                  ? `${squareName(pending.from)} ${preview ? '×' : '→'} ${squareName(pending.to)}`
+                  : position.winner
+                    ? 'King captured.'
+                    : selected !== null
+                      ? `${position.board[selected]!.kind} on ${squareName(selected)}`
+                      : 'Find your advantage.'}
+              </h2>
+              {preview ? (
+                <>
+                  <div className="probability">
+                    <strong>
+                      {Math.round(preview.probability * 100)}
+                      <span>%</span>
+                    </strong>
+                    <span>chance to capture</span>
+                  </div>
+                  <div className="probability-track">
+                    <div style={{ width: `${preview.probability * 100}%` }} />
+                  </div>
+                  <p className="formula">
+                    kA / (kA + D) · A {preview.attack.toFixed(2)} · D{' '}
+                    {preview.defense.toFixed(2)} · k{' '}
+                    {session.config.attackMultiplier}
+                  </p>
+                  <ContributorList
+                    title="ATTACKERS · GREEN"
+                    pieces={preview.attackers}
+                  />
+                  <ContributorList
+                    title="DEFENDERS · AMBER"
+                    pieces={preview.defenders}
+                  />
+                  <p className="muted small">
+                    {preview.target !== pending!.to
+                      ? `En passant: influence counted at ${squareName(preview.target)}. `
+                      : ''}
+                    On a miss, your turn ends. Pieces stay put.
+                  </p>
+                </>
+              ) : (
+                <p className="muted">
+                  {pending?.promotion
+                    ? 'Choose the piece your pawn will become.'
+                    : selected !== null
+                      ? 'Choose a marked square. Capture odds appear on each target.'
+                      : 'Select one of your pieces to explore its moves and capture odds.'}
+                </p>
+              )}
+              {pending?.promotion && (
+                <label className="promotion-label">
+                  Promote to
+                  <select
+                    aria-label="Promote to"
+                    value={promotion}
+                    onChange={(e) => {
+                      const kind = e.target.value as Kind;
+                      setPromotion(kind);
+                      setPending({ ...pending, promotion: kind });
+                    }}
+                  >
+                    {PROMOTIONS.map((kind) => (
+                      <option key={kind} value={kind}>
+                        {kind}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              {pending && (
+                <div className="decision-actions">
+                  <button
+                    className="primary-button"
+                    onClick={() => commit(pending)}
+                  >
+                    {preview ? 'Attempt capture' : 'Promote pawn'}{' '}
+                    <span aria-hidden="true">↗</span>
+                  </button>
+                  <button
+                    className="text-button"
+                    onClick={() => setPending(null)}
+                  >
+                    Cancel
+                  </button>
+                </div>
+              )}
+              {!pending && (
+                <div className="model-note">
+                  <span className="small-label">CURRENT EXPERIMENT</span>
+                  <strong>{MODEL_LABELS[session.config.model]}</strong>
+                  <span className="muted small">
+                    α {session.config.alpha} · attack ×
+                    {session.config.attackMultiplier} · king value{' '}
+                    {session.config.kingValue}
+                  </span>
+                </div>
+              )}
+            </section>
+            <section className="activity-panel">
+              <div className="section-heading">
+                <h3>Move record</h3>
+                <span>{cursor} turns</span>
+              </div>
+              {results.length ? (
+                <ol className="move-log">
+                  {results
+                    .map((result, i) => (
+                      <li key={i}>
+                        <span className="move-index">{i + 1}</span>
+                        <span className={`log-dot ${result.color}`} />
+                        <button
+                          title={
+                            result.roll === null
+                              ? 'No capture roll'
+                              : `Roll ${(result.roll * 100).toFixed(2)}; needs < ${(result.probability * 100).toFixed(2)}`
+                          }
+                          onClick={() => seek(i + 1)}
+                        >
+                          {moveLabel(result)}
+                        </button>
+                      </li>
+                    ))
+                    .reverse()}
+                </ol>
+              ) : (
+                <p className="muted small empty-log">
+                  Every chance starts somewhere.
+                </p>
+              )}
+            </section>
+            <div className="record-actions">
+              <button className="text-button" onClick={() => download(session)}>
+                ↓ Export record
+              </button>
+              <button
+                className="text-button"
+                onClick={() => inputRef.current?.click()}
+              >
+                ↑ Import record
+              </button>
+              <input
+                ref={inputRef}
+                type="file"
+                accept=".json,application/json"
+                hidden
+                onChange={(e) => {
+                  void importRecord(e.target.files?.[0]);
+                  e.target.value = '';
+                }}
+              />
+            </div>
+          </aside>
+        </div>
+        <section className="lab-panel">
+          <div className="lab-intro">
+            <p className="eyebrow">THE EXPERIMENT BENCH</p>
+            <h2>Change the conditions.</h2>
+            <p className="muted small">
+              Position and probability settings apply to a new game. These are
+              provisional rules, made to be tested.
+            </p>
+          </div>
+          <div className="lab-settings">
+            <label>
+              Starting position
+              <select
+                aria-label="Starting position"
+                value={scenario}
+                onChange={(e) => setScenario(e.target.value)}
+              >
+                {SCENARIOS.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+                <option value="custom">Custom FEN</option>
+              </select>
+            </label>
+            <label>
+              Strength model
+              <select
+                aria-label="Strength model"
+                value={config.model}
+                onChange={(e) =>
+                  setConfig({ ...config, model: e.target.value as Model })
+                }
+              >
+                {Object.values(Model).map((model) => (
+                  <option key={model} value={model}>
+                    {MODEL_LABELS[model]}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Strength exponent α
+              <input
+                type="number"
+                min="0"
+                max="2"
+                step="0.1"
+                value={config.alpha}
+                onChange={(e) =>
+                  setConfig({ ...config, alpha: Number(e.target.value) })
+                }
+              />
+            </label>
+            <label>
+              Attack multiplier k
+              <input
+                type="number"
+                min="0.1"
+                max="10"
+                step="0.1"
+                value={config.attackMultiplier}
+                onChange={(e) =>
+                  setConfig({
+                    ...config,
+                    attackMultiplier: Number(e.target.value),
+                  })
+                }
+              />
+            </label>
+            <label>
+              King base value
+              <input
+                type="number"
+                min="0.1"
+                max="100"
+                step="0.5"
+                value={config.kingValue}
+                onChange={(e) =>
+                  setConfig({ ...config, kingValue: Number(e.target.value) })
+                }
+              />
+            </label>
+            <label>
+              Random seed
+              <input
+                value={seed}
+                onChange={(e) => setSeed(e.target.value)}
+                maxLength={120}
+              />
+            </label>
+            <label>
+              Players
+              <select
+                aria-label="Players"
+                value={opponent}
+                onChange={(e) => {
+                  setOpponent(e.target.value as Opponent);
+                  setPending(null);
+                  setSelected(null);
+                }}
+              >
+                <option value={Opponent.Local}>
+                  Two players · same device
+                </option>
+                <option value={Opponent.Bot}>You (white) vs simple bot</option>
+              </select>
+            </label>
+            <button className="primary-button start-button" onClick={start}>
+              Start new game <span aria-hidden="true">↗</span>
+            </button>
+            {scenario === 'custom' && (
+              <label className="fen-field">
+                Starting FEN
+                <input
+                  value={customFen}
+                  onChange={(e) => setCustomFen(e.target.value)}
+                  placeholder="Board, turn, castling rights, en passant…"
+                />
+              </label>
+            )}
+            <p className="scenario-description">
+              {SCENARIOS.find((s) => s.id === scenario)?.description ??
+                'Standard FEN notation; check restrictions are ignored.'}
+            </p>
+          </div>
+          <div className="lab-footnote">
+            <span>
+              Equal: every contribution is 1. Capturer: only the moving piece is
+              weighted. All: every contributor is weighted by value<sup>α</sup>.
+            </span>
+            <button
+              className="text-button"
+              disabled={
+                !!position.winner || reviewing || botTurn || !allMoves.length
+              }
+              onClick={botStep}
+            >
+              Let bot play this turn →
+            </button>
+          </div>
+          {error && (
+            <p className="error" role="alert">
+              {error}
+            </p>
+          )}
+        </section>
+      </main>
+      <footer>
+        <span>
+          Vibe Chess <span className="footer-dot">·</span> An open experiment,
+          not settled chess.
+        </span>
+        <BrandBadge unstyled className="brand-badge" label="tv programs" />
+      </footer>
+    </div>
+  );
+}
