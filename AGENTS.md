@@ -28,3 +28,8 @@ The three strength models are an ongoing experiment, not a fresh question awaiti
 the user. See SPEC.md for active rule trials, unresolved draw handling, and deferred
 PGN/Lichess work. Missing selfDefense/xraySupport flags in old records mean false;
 never retroactively apply new trial defaults to recorded games.
+
+X-ray support requires each intervening friendly piece to influence the same target;
+a pawn on a file blocks rear sliders, while an adjacent diagonal pawn can join a
+battery. New records use version 2; replay version 1 with its original unrestricted
+friendly x-ray behavior. Never silently upgrade existing histories or saves.

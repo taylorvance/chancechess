@@ -54,7 +54,8 @@ in every model, separately from external defenders. A lone pawn then has 25%
 against an unsupported queen at α = ½. Toggle Target self-defense in the bench
 and start a new game to compare; existing games keep their original rules.
 New browser games also enable friendly x-ray support. Sliding influence passes
-through friends, so doubled rooks support down a file; enemies still block it.
+through a friend only when that piece also influences the same target. Doubled
+rooks support down a file; a pawn on that file blocks the battery. Enemies block it.
 Movement never passes through blockers. Every contribution follows the piece's
 own attack pattern. Settings can restore the old first-blocker baseline.
 The influence overlay shows **counts** for white/black, while capture previews show
@@ -85,10 +86,14 @@ without files; file import/export remains available. If clipboard access is bloc
 Import replays every turn, including original rolls, and lets you continue from a
 prior position. Undo restores the random state, so retrying reproduces its roll.
 
-Records are version 1 JSON, **not PGN**: initial FEN, seed, probability configuration,
+New records are version 2 JSON, **not PGN**: initial FEN, seed, probability configuration,
 and moves. Starting positions use standard FEN without new fields; this variant
 ignores check restrictions. FEN alone does not capture probability settings or roll
-history. Both the record text dialog and Starting FEN field accept typed/pasted FEN;
+history. Version 1 imports and saved games retain their original x-ray behavior and rolls.
+When an old game uses x-ray support, **Restart this position with corrected support**
+starts a version 2 game at the viewed position, keeping its side to move, castling,
+and en passant rights; history and random sequence restart from the recorded seed.
+Both the record text dialog and Starting FEN field accept typed/pasted FEN;
 a FEN starts a fresh game using the current experiment settings.
 
 ## Agent harness
@@ -116,7 +121,7 @@ and x-ray batteries. Prompts are hypotheses to test, not balance conclusions.
 All three models run on each selected scenario with shared seed labels. Flags
 `--alpha`, `--multiplier`, and `--king-value` vary the curve. `--record` saves the
 first simulated game for browser import. `--self-defense` adds target strength;
-`--xray-support` passes sliding influence through friends. Omit both for the
+`--xray-support` enables compatible support chains. Omit both for the
 original baseline. `--replay` also accepts browser exports. Older version 1
 records without these flags reproduce their original rules and rolls.
 `--help` lists options. JSON reports include wins, unresolved games, capture

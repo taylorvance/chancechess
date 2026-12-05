@@ -49,7 +49,10 @@ export interface Piece {
   color: Color;
   kind: Kind;
 }
+export const RulesVersion = { Legacy: 1, Current: 2 } as const;
+export type RulesVersion = (typeof RulesVersion)[keyof typeof RulesVersion];
 export interface Position {
+  rulesVersion: RulesVersion;
   board: (Piece | null)[];
   turn: Color;
   castling: string;
@@ -175,7 +178,11 @@ export function validateConfig(config: Config): void {
     );
   }
 }
-export function fromFen(fen: string, seed = 'vibe-1'): Position {
+export function fromFen(
+  fen: string,
+  seed = 'vibe-1',
+  rulesVersion: RulesVersion = RulesVersion.Current,
+): Position {
   const [layout, side, rights, ep] = fen.trim().split(/\s+/);
   const rows = layout?.split('/');
   if (
@@ -225,6 +232,7 @@ export function fromFen(fen: string, seed = 'vibe-1'): Position {
       throw new Error('En passant square needs an opposing pawn behind it.');
   }
   return {
+    rulesVersion,
     board,
     turn,
     castling: rights === '-' ? '' : rights,
@@ -233,6 +241,32 @@ export function fromFen(fen: string, seed = 'vibe-1'): Position {
     randomState: seedNumber(seed),
     winner: null,
   };
+}
+export function toFen(position: Position): string {
+  const rows = [];
+  for (let y = 7; y >= 0; y--) {
+    let row = '',
+      empty = 0;
+    for (let x = 0; x < 8; x++) {
+      const piece = position.board[y * 8 + x];
+      if (!piece) {
+        empty++;
+        continue;
+      }
+      if (empty) {
+        row += empty;
+        empty = 0;
+      }
+      const letter = Object.keys(LETTERS).find(
+        (letter) => LETTERS[letter] === piece.kind,
+      )!;
+      row += piece.color === Color.White ? letter.toUpperCase() : letter;
+    }
+    if (empty) row += empty;
+    rows.push(row);
+  }
+  // A fresh game starts here, so its move counters reset.
+  return `${rows.join('/')} ${position.turn === Color.White ? 'w' : 'b'} ${position.castling || '-'} ${position.enPassant === null ? '-' : squareName(position.enPassant)} 0 1`;
 }
 // Attack patterns deliberately ignore check and pins. Friendly blockers are defended.
 export function attacks(position: Position, from: number): number[] {
@@ -288,11 +322,35 @@ export function contributors(
   color: Color,
   xraySupport = false,
 ): number[] {
+  const supported = new Map<number, boolean>();
+  function reachesTarget(from: number): boolean {
+    const cached = supported.get(from);
+    if (cached !== undefined) return cached;
+    let reaches = patternSquares(position, from, xraySupport).includes(target);
+    const piece = position.board[from]!;
+    if (
+      reaches &&
+      xraySupport &&
+      position.rulesVersion !== RulesVersion.Legacy &&
+      [Kind.Bishop, Kind.Rook, Kind.Queen].some((kind) => kind === piece.kind)
+    ) {
+      const dx = Math.sign(file(target) - file(from));
+      const dy = Math.sign(rank(target) - rank(from));
+      const step = dy * 8 + dx;
+      // Every intervening friend must itself reach this target. Recursion moves
+      // strictly closer, preserving batteries while rejecting incompatible blockers.
+      for (let square = from + step; square !== target; square += step) {
+        if (position.board[square] && !reachesTarget(square)) {
+          reaches = false;
+          break;
+        }
+      }
+    }
+    supported.set(from, reaches);
+    return reaches;
+  }
   return position.board.flatMap((p, square) =>
-    p?.color === color &&
-    patternSquares(position, square, xraySupport).includes(target)
-      ? [square]
-      : [],
+    p?.color === color && reachesTarget(square) ? [square] : [],
   );
 }
 export function captureSquare(position: Position, move: Move): number | null {

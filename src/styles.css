@@ -1280,3 +1280,14 @@ footer {
     animation: none;
   }
 }
+
+.legacy-rules-note {
+  padding: 8px;
+  background: #f3ebd7;
+  color: #5c4e2d;
+  font-size: 11px;
+  line-height: 1.5;
+}
+.legacy-rules-note .text-button {
+  font-size: inherit;
+}

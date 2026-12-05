@@ -79,7 +79,7 @@ export const SCENARIOS: readonly Scenario[] = [
     question:
       'Does preserving the battery make interposition useful without making defense too strong?',
     watch:
-      'Compare d8–d4 with x-ray support off/on. The c3 pawn defends d4 itself; b2 queen and a1 bishop join only with x-ray support. Legal movement still cannot pass through the pawn.',
+      'Compare d8–d4 with x-ray support off/on. The c3 pawn defends d4 itself; b2 queen and a1 bishop join only with x-ray support because every piece in this diagonal chain reaches d4. Legal movement still cannot pass through the pawn.',
     fen: '3r3k/8/8/8/3R4/2P5/1Q6/B6K b - - 0 1',
     probes: [probe('d8', 'd4')],
   },

@@ -15,7 +15,8 @@ better odds at the cost of exposing it to retaliation.
 - Grid and alternating turns; capture the king to win. No mandatory check
   response: kings may enter danger or stand adjacent.
 - Influence follows chess piece patterns: pawns diagonally and knights jumping.
-  Sliding influence passes through friendly pieces and stops at the first enemy;
+  Sliding influence passes through a friendly piece only when that piece can
+  also influence the same target; enemies and incompatible friends block it;
   movement still stops at blockers. Every contribution must follow that piece's
   own pattern; standing on a ray alone does not add strength. Friendly pieces on
   a reached square are defended. No splash initially.
@@ -88,13 +89,16 @@ New browser games enable self-defense and friendly x-ray support; settings can
 turn either off. Existing games retain their recorded settings, with missing
 `selfDefense` and `xraySupport` flags meaning off. The harness retains the original
 baseline defaults and opts in with `--self-defense` and `--xray-support`, preserving
-all three model comparisons. This extends version 1 records without changing old
-replays.
+all three model comparisons. New games use version 2 records with compatible x-ray support chains; version 1
+records retain the original unrestricted friendly x-ray behavior and seeded outcomes.
 
 With x-ray support, doubled rooks both contribute along a file, although only the
 unblocked rook can make the capture. A bishop/queen battery retains both defenders
-when a friendly pawn interposes; that pawn adds strength if its own diagonal
-attack also reaches the target. Enemy blockers still stop the ray.
+when an adjacent friendly pawn interposes and its diagonal attack reaches the
+same target. A pawn farther away, or on a file, breaks the chain and blocks rear
+support; so does a bishop on a file or a rook on a diagonal. Every intervening
+piece must itself influence the target through the remaining compatible chain.
+Enemy blockers still stop the ray; legal movement remains normally blocked.
 
 ## Math Workbench and Authored Playtests
 
@@ -155,6 +159,10 @@ The first draft implements the provisional turn-based rules in a shared
 TypeScript engine, with a static React board and CLI evaluation harness. It
 supports local two-player play and a simple heuristic opponent; online play is
 outside this draft. King base attack value provisionally defaults to 1.
+
+Legacy saved games are labeled. Restarting the viewed position with corrected
+support starts a fresh version 2 record with the same configuration, side to move,
+castling, and en passant rights; history and the random sequence restart.
 
 Games and preferences persist locally through tv-shared storage. Copy/paste and
 file transfer use versioned JSON replay records with standard starting FEN, seed,

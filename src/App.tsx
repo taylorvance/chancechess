@@ -14,6 +14,8 @@ import {
   moveLabel,
   PROMOTIONS,
   rank,
+  RulesVersion,
+  toFen,
   seedNumber,
   squareName,
 } from './game/engine';
@@ -388,6 +390,17 @@ export default function App() {
       setError(e instanceof Error ? e.message : 'Could not start game.');
     }
   }
+  function restartPosition() {
+    const fen = toFen(position);
+    const next = createSession(fen, session.seed, session.config);
+    setSession(next);
+    setScenario('custom');
+    setCustomFen(fen);
+    setSeed(next.seed);
+    setConfig(next.config);
+    seek(0);
+    setAnnouncement('Restarted this position with corrected x-ray support.');
+  }
   function seek(value: number) {
     setAttack(null);
     setFeedback(null);
@@ -528,9 +541,10 @@ export default function App() {
                     <p>
                       Attackers add influence; defenders reduce your chance. The
                       self-defense trial lets the target add its own strength.
-                      With x-ray support on, friendly pieces pass sliding
-                      influence through; enemies block it. Movement stays
-                      blocked. Kings have no special immunity.
+                      With x-ray support on, sliding influence passes through a
+                      friend only when it also supports the same target; enemies
+                      block it. Movement stays blocked. Kings have no special
+                      immunity.
                     </p>
                     <p>
                       Castling may cross attacked squares. En passant uses
@@ -830,6 +844,19 @@ export default function App() {
                     ? 'Black is considering a move…'
                     : announcement}
             </div>
+            {session.version === RulesVersion.Legacy &&
+              session.config.xraySupport && (
+                <div className="legacy-rules-note">
+                  <span>This saved game retains the old x-ray rule.</span>{' '}
+                  <button
+                    className="text-button"
+                    disabled={!!position.winner}
+                    onClick={restartPosition}
+                  >
+                    Restart this position with corrected support
+                  </button>
+                </div>
+              )}
             <section className="replay-bar" aria-label="Replay controls">
               <button
                 aria-label="Previous turn"
@@ -1075,7 +1102,7 @@ export default function App() {
                       setConfig({ ...config, xraySupport: e.target.checked })
                     }
                   />{' '}
-                  Support through friendly pieces
+                  Support through compatible friends
                 </span>
               </label>
               <label>

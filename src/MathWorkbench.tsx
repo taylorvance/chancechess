@@ -55,9 +55,10 @@ export function MathWorkbench({
       <ol className="math-stages">
         <li>
           <strong>Who contributes?</strong> The capturer and friends attacking
-          the target add to A. Enemy defenders add to D. X-ray support changes
-          who reaches the target, never legal movement. En passant uses the
-          captured pawn’s square.
+          the target add to A. Enemy defenders add to D. X-ray support passes
+          through a friend only when it also influences the same target. It
+          never changes legal movement. En passant uses the captured pawn’s
+          square.
         </li>
         <li>
           <strong>How much?</strong> Strength s = value<sup>α</sup>. Equal
