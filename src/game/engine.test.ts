@@ -107,12 +107,44 @@ describe('capture probabilities', () => {
     expect(odds.defense).toBe(2);
   });
   it('alpha zero makes all three models identical', () => {
-    for (const model of Object.values(Model))
+    for (const model of [Model.Equal, Model.Capturer, Model.All])
       expect(
         captureOdds(position, capture, { ...config(model), alpha: 0 })!
           .probability,
       ).toBeCloseTo(0.6);
   });
+  it('adds a strength-relative bonus only for the committed capturer', () => {
+    const base = captureOdds(position, capture, config(Model.All))!;
+    const boosted = captureOdds(position, capture, config(Model.Commitment))!;
+    expect(boosted.attack).toBeCloseTo(base.attack + 0.5 * 3);
+    expect(boosted.defense).toBe(base.defense);
+    expect(boosted.attackers.reduce((n, p) => n + p.strength, 0)).toBeCloseTo(
+      boosted.attack,
+    );
+    expect(boosted.probability).toBeCloseTo(
+      boosted.attack / (boosted.attack + boosted.defense),
+    );
+    expect(
+      captureOdds(position, capture, {
+        ...config(Model.Commitment),
+        capturerBonus: 0,
+      }),
+    ).toEqual(base);
+    const rook = captureOdds(
+      position,
+      SCENARIOS[1].probes[1],
+      config(Model.Commitment),
+    )!;
+    expect(boosted.probability).toBeGreaterThan(rook.probability);
+  });
+  it.each([-1, 3, NaN, Infinity])(
+    'rejects invalid capturer bonus %s',
+    (capturerBonus) => {
+      expect(() =>
+        createSession(START_FEN, 'bonus', { ...DEFAULT_CONFIG, capturerBonus }),
+      ).toThrow();
+    },
+  );
   it('applies the independent attack multiplier', () => {
     expect(
       captureOdds(position, capture, {

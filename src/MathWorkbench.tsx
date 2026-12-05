@@ -63,8 +63,10 @@ export function MathWorkbench({
         <li>
           <strong>How much?</strong> Strength s = value<sup>α</sup>. Equal
           counts everyone as 1; Capturer weights only the moving attacker; All
-          weights every attacker and defender. Target self-defense adds s to D
-          in every model when enabled.
+          weights every attacker and defender. All + capturer bonus also adds b
+          × the capturer’s strength to A (b = {config.capturerBonus}). The
+          capturer’s listed contribution includes that bonus. Target
+          self-defense adds s to D in every model when enabled.
         </li>
         <li>
           <strong>What chance?</strong> P = kA / (kA + D). At k = 1, equal A and
@@ -306,7 +308,7 @@ export function MathWorkbench({
           strongly; separate support and defense multipliers could change
           formation strength; a probability floor/ceiling could remove
           guaranteed outcomes. None is implemented or selected. First use α, k,
-          the three models, self-defense, and x-ray support to identify a
+          the four models, self-defense, and x-ray support to identify a
           specific problem. Experiments and replays always use the current
           rules.
         </p>

@@ -14,7 +14,7 @@ import { createSession, parseSession, replay } from './session';
 const fen = '7k/8/8/2p5/3Q4/8/8/K7 w - - 0 1';
 const trial = { ...DEFAULT_CONFIG, attackMultiplier: 1, selfDefense: true };
 describe('target self-defense trial', () => {
-  it('gives an unsupported queen 3 defense against a lone pawn in all three models', () => {
+  it('gives an unsupported queen 3 defense against a lone pawn in all four models', () => {
     for (const model of Object.values(Model)) {
       const position = { ...fromFen(fen), turn: 'black' as const };
       const odds = captureOdds(
@@ -29,7 +29,7 @@ describe('target self-defense trial', () => {
       });
       expect(odds.defenders).toEqual([]);
       expect(odds.defense).toBe(3);
-      expect(odds.probability).toBe(0.25);
+      expect(odds.probability).toBe(model === Model.Commitment ? 1 / 3 : 0.25);
     }
   });
   it('lets a queen attack a lone pawn at 75% in capturer-strength mode', () => {
@@ -89,6 +89,18 @@ describe('target self-defense trial', () => {
     expect(exposure.selfDefense?.strength).toBe(3);
     expect(exposure.defenders).toEqual([]);
     expect(exposure.highestChance).toBe(0.25);
+  });
+  it('replays the configurable capturer bonus deterministically', () => {
+    const session = createSession(fen, 'bonus-seed', {
+      ...trial,
+      model: Model.Commitment,
+      capturerBonus: 0.7,
+    });
+    session.moves.push({ from: sq('d4'), to: sq('c5') });
+    const imported = parseSession(JSON.stringify(session));
+    expect(imported.config.capturerBonus).toBe(0.7);
+    expect(replay(imported)).toEqual(replay(session));
+    expect(replay(imported).results[0].probability).toBeCloseTo(5.1 / 6.1);
   });
   it('retains the flag and identical rolls in new records', () => {
     const session = createSession(fen, 'trial-seed', {

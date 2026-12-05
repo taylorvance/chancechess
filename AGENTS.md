@@ -25,7 +25,7 @@ Put answers to questions asked during implementation in the final response; do
 not rely on progress updates. Keep the playable UI functional: no unrequested
 hero, taglines, or promotional labels; keep New game visible and promotion on-board.
 
-The three strength models are an ongoing experiment, not a fresh question awaiting
+The four strength models are an ongoing experiment, not a fresh question awaiting
 the user. See SPEC.md for active rule trials, unresolved draw handling, and deferred
 PGN/Lichess work. Keep self-defense and x-ray support configurable for experiments.
 

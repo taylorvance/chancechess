@@ -67,8 +67,11 @@ pawn's square. Arrow keys navigate board squares; Escape clears selection.
 The math workbench inside Experiment settings previews pending settings against
 captures on the **current board** without changing play or consuming randomness.
 It shows the three stages (influence, strength, probability), piece weights,
-α/k presets, attack/defense ratio curves, all three models side by side, and a
+α/k presets, attack/defense ratio curves, all four models side by side, and a
 worked formula with named contributors. Start a new game to apply settings.
+The fourth model, All + capturer bonus, weights all contributors and adds
+`b × capturer strength` to A. Set b in Experiment settings (default 0.5, range 0–2);
+0 matches All contributors. Only this model uses the bonus.
 Each starting position has an authored question and observation prompt shared
 with the harness. Choose a focused position and start a game to explore it;
 inspect retaliation after successful captures as well as the original odds.
@@ -121,8 +124,8 @@ no bot or random draws; `--json` exposes the same evidence for analysis. The fiv
 focused cases cover commitment, formations, retries/retaliation, target resistance,
 and x-ray batteries. Prompts are hypotheses to test, not balance conclusions.
 
-All three models run on each selected scenario with shared seed labels. Flags
-`--alpha`, `--multiplier`, and `--king-value` vary the curve. `--record` saves the
+All four models run on each selected scenario with shared seed labels. Flags
+`--alpha`, `--multiplier`, and `--king-value` vary the curve. `--capturer-bonus` sets the new model’s bonus (default 0.5, range 0–2). `--record` saves the
 first simulated game for browser import. `--self-defense` adds target strength;
 `--xray-support` enables compatible support chains. Omit both for the
 no-self-defense/no-x-ray configuration, still at k = 2. Use `--multiplier 1`
@@ -135,7 +138,7 @@ Its choices diverge between models; shared seeds do not imply matched move
 histories. Capped and immobile games are **unresolved**, not adjudicated draws.
 Use curated positions and replay to investigate trades; self-play win rates alone
 cannot establish balance or fun. Repetition/no-progress rules remain undecided.
-The three probability models remain under trial; no final model has been selected.
+The four probability models remain under trial; no final model has been selected.
 
 ## GitHub Pages
 

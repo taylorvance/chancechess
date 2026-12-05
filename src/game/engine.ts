@@ -13,18 +13,21 @@ export const Model = {
   Equal: 'equal',
   Capturer: 'capturer',
   All: 'all',
+  Commitment: 'commitment',
 } as const;
 export type Model = (typeof Model)[keyof typeof Model];
 export const MODEL_LABELS: Record<Model, string> = {
   equal: 'Equal strength',
   capturer: 'Capturer strength',
   all: 'All contributors',
+  commitment: 'All + capturer bonus',
 };
 export interface Config {
   model: Model;
   alpha: number;
   attackMultiplier: number;
   kingValue: number;
+  capturerBonus: number;
   selfDefense: boolean;
   xraySupport: boolean;
 }
@@ -33,6 +36,7 @@ export const DEFAULT_CONFIG: Config = {
   alpha: 0.5,
   attackMultiplier: 2,
   kingValue: 1,
+  capturerBonus: 0.5,
   selfDefense: false,
   xraySupport: false,
 };
@@ -161,6 +165,9 @@ export function validateConfig(config: Config): void {
     !Number.isFinite(config.attackMultiplier) ||
     config.attackMultiplier <= 0 ||
     config.attackMultiplier > 10 ||
+    !Number.isFinite(config.capturerBonus) ||
+    config.capturerBonus < 0 ||
+    config.capturerBonus > 2 ||
     !Number.isFinite(config.kingValue) ||
     config.kingValue <= 0 ||
     config.kingValue > 100 ||
@@ -168,7 +175,7 @@ export function validateConfig(config: Config): void {
     typeof config.xraySupport !== 'boolean'
   ) {
     throw new Error(
-      'Invalid probability settings. α: 0–2; attack multiplier: >0–10; king value: >0–100.',
+      'Invalid probability settings. α: 0–2; attack multiplier: >0–10; king value: >0–100; capturer bonus: 0–2.',
     );
   }
 }
@@ -342,8 +349,12 @@ export function captureOdds(
     piece: position.board[square]!,
     strength:
       config.model === Model.All ||
+      config.model === Model.Commitment ||
       (config.model === Model.Capturer && square === move.from)
-        ? pieceStrength(position.board[square]!, config)
+        ? pieceStrength(position.board[square]!, config) *
+          (config.model === Model.Commitment && square === move.from
+            ? 1 + config.capturerBonus
+            : 1)
         : 1,
   }));
   const defenders = contributors(
@@ -355,7 +366,7 @@ export function captureOdds(
     square,
     piece: position.board[square]!,
     strength:
-      config.model === Model.All
+      config.model === Model.All || config.model === Model.Commitment
         ? pieceStrength(position.board[square]!, config)
         : 1,
   }));

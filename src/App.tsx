@@ -992,7 +992,8 @@ export default function App() {
                   <span className="muted small">
                     α {session.config.alpha} · attack ×
                     {session.config.attackMultiplier} · king value{' '}
-                    {session.config.kingValue}
+                    {session.config.kingValue} · capturer bonus{' '}
+                    {session.config.capturerBonus}
                     {' · '}self-defense{' '}
                     {session.config.selfDefense ? 'on' : 'off'}
                     {' · '}x-ray support{' '}
@@ -1192,6 +1193,23 @@ export default function App() {
                     setConfig({
                       ...config,
                       attackMultiplier: Number(e.target.value),
+                    })
+                  }
+                />
+              </label>
+              <label>
+                Capturer bonus b (All + bonus)
+                <input
+                  type="number"
+                  min="0"
+                  max="2"
+                  step="0.1"
+                  value={config.capturerBonus}
+                  disabled={config.model !== Model.Commitment}
+                  onChange={(e) =>
+                    setConfig({
+                      ...config,
+                      capturerBonus: Number(e.target.value),
                     })
                   }
                 />

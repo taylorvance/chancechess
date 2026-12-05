@@ -61,7 +61,7 @@ export function pieceExposure(
     square,
     piece: position.board[square]!,
     strength:
-      config.model === Model.All
+      config.model === Model.All || config.model === Model.Commitment
         ? pieceStrength(position.board[square]!, config)
         : 1,
   }));

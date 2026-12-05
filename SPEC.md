@@ -78,14 +78,19 @@ Compare on identical positions:
 - **All contributors:** A and D sum piece strengths. Valuable pieces also
   provide stronger support and defense.
 
+- **All + capturer bonus:** weighted attack and defense as in All contributors,
+  plus `b × capturer strength` added to A. Configurable b defaults to 0.5
+  (range 0–2); b = 0 reproduces All contributors. This rewards commitment
+  while retaining weighted support; it also increases overall capture pacing.
+
 An independent attack multiplier gives **P = kA / (kA + D)**. The current pacing
 trial defaults to **k = 2** in browser and harness; k = 1 remains configurable.
 At k = 2, A:D ratios of 1:1, 2:1, and 1:2 give 67%, 80%, and 50%.
-The three strength models are an ongoing comparison, not a new decision awaiting
+The four strength models are an ongoing comparison, not a new decision awaiting
 the user. Neither the strength mapping nor final curve is settled.
 
 **Self-defense trial:** optionally add the target's `value^α` to D, separately from
-friendly defenders. This target contribution uses compressed strength in all three
+friendly defenders. This target contribution uses compressed strength in all four
 models, including equal attack/support strength; king strength uses its configured
 provisional value. At α = ½ and k = 1, a lone pawn has 25% against an unsupported
 queen; in capturer-strength mode, that queen has 75% against the pawn.
@@ -93,7 +98,7 @@ queen; in capturer-strength mode, that queen has 75% against the pawn.
 Fresh browser defaults enable self-defense and friendly x-ray support; saved
 games and preferences retain their chosen settings. Settings can
 turn either off. The harness uses the baseline configuration and opts in with
-`--self-defense` and `--xray-support`, preserving all three model comparisons.
+`--self-defense` and `--xray-support`, preserving all four model comparisons.
 All games and replays use the current engine. Seeded replay is deterministic within
 those rules; rule changes may change outcomes or invalidate records. No legacy
 rule paths or record-version branches are maintained.
@@ -117,7 +122,7 @@ a choice between retrying and developing, affected by the opponent's progress.
 
 Experiment settings includes a live workbench for pending configuration against
 captures on the current board. Show influence membership, role-dependent strengths,
-and P = kA / (kA + D) separately; compare all three models without moving pieces
+and P = kA / (kA + D) separately; compare all four models without moving pieces
 or consuming randomness. Piece weight tables, α/k presets, ratio curves, and named
 contributions make the existing knobs inspectable; settings affect play only after
 starting a new game. Alternative curves remain discussion candidates, not rules.
@@ -177,7 +182,7 @@ Games and preferences persist locally through tv-shared storage. Copy/paste and
 file transfer use JSON replay records with standard starting FEN, seed,
 settings, and moves; no PGN extension has been defined.
 
-Compare equal, capturer-only, and all-contributor strength on the included small
+Compare equal, capturer-only, all-contributor, and capturer-bonus strength on the included small
 contested positions before selecting a formula. Configuration and seeded game
 records can be shared between UI and harness. Turn-capped or immobile harness
 runs are unresolved; they do not establish draw rules. See README.md for commands.

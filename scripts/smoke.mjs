@@ -136,6 +136,15 @@ try {
   await openSettings();
   await page
     .getByLabel('Strength model', { exact: true })
+    .selectOption('commitment');
+  const bonus = page.getByLabel('Capturer bonus b (All + bonus)', {
+    exact: true,
+  });
+  assert.equal(await bonus.inputValue(), '0.5');
+  await bonus.fill('0.7');
+  assert.equal(await bonus.inputValue(), '0.7');
+  await page
+    .getByLabel('Strength model', { exact: true })
     .selectOption('capturer');
   await startGame();
   await closeSettings();
@@ -194,7 +203,7 @@ try {
     name: 'Capture model comparison',
   });
   assert.match(await comparison.innerText(), /71.4%/);
-  assert.equal(await comparison.locator('tbody tr').count(), 3);
+  assert.equal(await comparison.locator('tbody tr').count(), 4);
   await page
     .locator('.math-workbench')
     .screenshot({ path: join(tmpdir(), 'chance-chess-workbench.png') });
