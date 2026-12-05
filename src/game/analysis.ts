@@ -8,18 +8,10 @@ import {
   pieceStrength,
   selfDefenseContribution,
 } from './engine';
-import type {
-  Color,
-  Config,
-  Contributor,
-  Piece,
-  Position,
-  Odds,
-} from './engine';
+import type { Color, Config, Contributor, Piece, Position } from './engine';
 
 export interface CaptureThreat extends Contributor {
   probability: number;
-  odds: Odds;
   destination: number;
 }
 export interface PieceExposure {
@@ -54,7 +46,6 @@ export function pieceExposure(
     attackers.push({
       ...odds.attackers.find((p) => p.square === move.from)!,
       probability: odds.probability,
-      odds,
       destination: move.to,
     });
   }

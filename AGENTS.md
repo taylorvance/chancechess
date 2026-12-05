@@ -24,7 +24,7 @@ browser behavior and subpath hosting. Use Devhost for persistent preview servers
 Put answers to questions asked during implementation in the final response; do
 not rely on progress updates. Keep the playable UI functional: no unrequested
 hero, taglines, or promotional labels; keep New game visible and promotion on-board.
-Piece exposure must show odds formulas on tap; do not switch inspection on hover or focus.
+Piece exposure must work on tap with one compact weights/formula hint at the bottom; do not switch inspection on hover or focus or repeat formula cards per attacker.
 Keep information visible without tooltips and phone controls at least 44px; preserve the board’s square grid.
 
 The four strength models are an ongoing experiment, not a fresh question awaiting

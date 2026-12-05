@@ -64,52 +64,27 @@ function ContributorList({
     </div>
   );
 }
-function OddsFormula({ odds, config }: { odds: Odds; config: Config }) {
+function OddsHint({ config }: { config: Config }) {
   return (
-    <div className="odds-formula" aria-label="Capture probability formula">
-      <div
-        className="odds-equation"
-        aria-label="P equals k times A divided by k times A plus D"
-      >
-        <span>P =</span>
-        <span className="odds-fraction" aria-hidden="true">
-          <span>k × A</span>
-          <span>k × A + D</span>
-        </span>
-      </div>
-      <div className="odds-equation odds-calculation">
-        <span className="odds-fraction">
-          <span>
-            {config.attackMultiplier} × {odds.attack.toFixed(2)}
-          </span>
-          <span>
-            {config.attackMultiplier} × {odds.attack.toFixed(2)} +{' '}
-            {odds.defense.toFixed(2)}
-          </span>
-        </span>
-        <span>≈ {(odds.probability * 100).toFixed(1)}%</span>
-      </div>
-      <dl className="odds-key">
-        <div>
-          <dt>A · Attack</dt>
-          <dd>{odds.attack.toFixed(2)}</dd>
-        </div>
-        <div>
-          <dt>D · Defense</dt>
-          <dd>{odds.defense.toFixed(2)}</dd>
-        </div>
-        <div>
-          <dt>k · Multiplier</dt>
-          <dd>{config.attackMultiplier}</dd>
-        </div>
-      </dl>
-      {config.model === Model.Commitment && (
-        <p className="odds-bonus">
-          Self bonus: capturer
-          {odds.selfDefense ? ' and target' : ''} × {1 + config.selfBonus}.
-          Support keeps its normal strength.
-        </p>
-      )}
+    <div className="odds-hint" aria-label="How weights affect odds">
+      <p>
+        Weights add to attack (A) or defense (D). More attack helps; more
+        defense resists. Chance = kA / (kA + D), with k ={' '}
+        {config.attackMultiplier}.
+      </p>
+      <p>
+        {config.model === Model.Equal
+          ? 'Each contributor counts as 1.'
+          : config.model === Model.Capturer
+            ? `Capturer weight = value^${config.alpha}; supports and defenders count as 1.`
+            : `Piece weight = value^${config.alpha}.`}{' '}
+        {config.model === Model.Commitment
+          ? `Capturer${config.selfDefense ? ' and target' : ''} × ${1 + config.selfBonus} (included above).`
+          : config.selfDefense
+            ? `Target adds value^${config.alpha} to defense.`
+            : ''}
+        {!config.selfDefense && ' Target self-defense is off.'}
+      </p>
     </div>
   );
 }
@@ -150,7 +125,6 @@ function ExposureSummary({
                 )}
               </span>
               <strong>{Math.round(attacker.probability * 100)}%</strong>
-              <OddsFormula odds={attacker.odds} config={config} />
             </li>
           ))}
         </ul>
@@ -164,12 +138,8 @@ function ExposureSummary({
           pieces={[summary.selfDefense]}
         />
       )}
-      <p className="muted small">
-        {summary.selfDefense
-          ? 'The target adds its compressed strength to defense.'
-          : 'The target adds no self-defense.'}{' '}
-        These odds apply before any pieces move.
-      </p>
+      <p className="muted small">These odds apply before any pieces move.</p>
+      <OddsHint config={config} />
     </div>
   );
 }
@@ -984,7 +954,6 @@ export default function App() {
                   <div className="probability-track">
                     <div style={{ width: `${preview.probability * 100}%` }} />
                   </div>
-                  <OddsFormula odds={preview} config={session.config} />
                   <ContributorList
                     title="ATTACKERS"
                     pieces={preview.attackers}
@@ -1007,6 +976,7 @@ export default function App() {
                       ? `Rolled ${(outcome.roll! * 100).toFixed(2)} / 100; needed less than ${(outcome.probability * 100).toFixed(2)}.${outcome.success ? '' : ' Turn spent; pieces stay put.'}`
                       : 'On a miss, your turn ends. Pieces stay put.'}
                   </p>
+                  <OddsHint config={session.config} />
                 </>
               ) : shownExposure ? (
                 <ExposureSummary

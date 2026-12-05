@@ -177,22 +177,13 @@ try {
   await closeSettings();
   await page.getByLabel('Capture details', { exact: true }).selectOption('35');
   assert.match(await page.locator('.probability').innerText(), /71/);
-  const formula = page.getByLabel('Capture probability formula', {
-    exact: true,
-  });
+  const hint = page.getByLabel('How weights affect odds', { exact: true });
   assert.match(
-    await formula.locator('.odds-calculation').innerText(),
-    /1 × 5.00/,
+    await hint.innerText(),
+    /Chance = kA \/ \(kA \+ D\), with k = 1/,
   );
-  assert.match(
-    await formula.locator('.odds-calculation').innerText(),
-    /1 × 5.00 \+ 2.00/,
-  );
-  assert.match(await formula.locator('.odds-calculation').innerText(), /71.4%/);
-  assert.match(await formula.locator('.odds-key').innerText(), /A · Attack/);
-  await formula.screenshot({
-    path: join(tmpdir(), 'chance-chess-odds-formula.png'),
-  });
+  assert.match(await hint.innerText(), /supports and defenders count as 1/);
+  assert.equal(await page.locator('.decision-panel .odds-hint').count(), 1);
   assert.equal(
     await page.locator('.square.supporting, .square.defending').count(),
     0,
@@ -573,8 +564,8 @@ try {
   await closeSettings();
   await page.getByLabel('Capture details', { exact: true }).selectOption('27');
   assert.match(
-    await page.locator('.odds-key').innerText(),
-    /D · Defense\s+3.00/,
+    await page.locator('.odds-hint').innerText(),
+    /More attack helps; more defense resists/,
   );
   await page.screenshot({
     path: join(tmpdir(), 'chance-chess-xray.png'),
@@ -728,7 +719,9 @@ try {
     Number.parseFloat(
       await touchDialog
         .getByRole('textbox')
-        .evaluate((el) => getComputedStyle(el).fontSize),
+        .evaluate(
+          (el) => el.ownerDocument.defaultView.getComputedStyle(el).fontSize,
+        ),
     ) >= 16,
   );
   await touchDialog.getByRole('textbox').fill(JSON.stringify(currentRecord));
@@ -739,14 +732,17 @@ try {
     .getByRole('button', { name: 'd5 white pawn', exact: true })
     .tap();
   const touchExposure = touchPage.locator('.exposure-summary');
-  await touchExposure
-    .getByLabel('Capture probability formula', { exact: true })
-    .first()
-    .waitFor();
-  assert.match(
-    await touchExposure.locator('.odds-calculation').first().innerText(),
-    /50.0%/,
+  const touchHint = touchExposure.getByLabel('How weights affect odds', {
+    exact: true,
+  });
+  await touchHint.waitFor();
+  assert.equal(await touchExposure.locator('.odds-hint').count(), 1);
+  assert.equal(
+    await touchExposure.locator('.threat-list .odds-hint').count(),
+    0,
   );
+  assert.match(await touchHint.innerText(), /Each contributor counts as 1/);
+  assert.ok((await touchHint.boundingBox()).height < 180);
   await touchExposure.screenshot({
     path: join(tmpdir(), 'chance-chess-touch-exposure.png'),
   });
@@ -790,7 +786,9 @@ try {
   const touchFen = touchPage.getByLabel('Starting FEN', { exact: true });
   assert.ok(
     Number.parseFloat(
-      await touchFen.evaluate((el) => getComputedStyle(el).fontSize),
+      await touchFen.evaluate(
+        (el) => el.ownerDocument.defaultView.getComputedStyle(el).fontSize,
+      ),
     ) >= 16,
   );
   await touchPage
