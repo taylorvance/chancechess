@@ -63,10 +63,11 @@ export function MathWorkbench({
         <li>
           <strong>How much?</strong> Strength s = value<sup>α</sup>. Equal
           counts everyone as 1; Capturer weights only the moving attacker; All
-          weights every attacker and defender. All + capturer bonus also adds b
-          × the capturer’s strength to A (b = {config.capturerBonus}). The
-          capturer’s listed contribution includes that bonus. Target
-          self-defense adds s to D in every model when enabled.
+          weights every attacker and defender. Target self-defense adds s to D
+          in every model when enabled. All + self bonus adds b × the capturer’s
+          strength to A (b = {config.selfBonus}). With self-defense enabled, it
+          also adds b × the target’s strength to D. Their listed contributions
+          include the bonus; supporting pieces receive no bonus.
         </li>
         <li>
           <strong>What chance?</strong> P = kA / (kA + D). At k = 1, equal A and

@@ -52,7 +52,8 @@ sizes to the viewport. Start a new game to apply the starting position, seed, or
 settings. Player mode takes effect immediately. Equal strength is the initial
 baseline; all models default to attack multiplier k = 2, with α = 0.5 and king base value = 1.
 Fresh browser defaults enable the self-defense trial: the target adds `value^α` to D
-in every model, separately from external defenders. A lone pawn then has 40%
+in every model, separately from external defenders (multiplied by 1 + b in
+All + self bonus). A lone pawn then has 40%
 against an unsupported queen at α = ½ and k = 2. Toggle Target self-defense in the bench
 and start a new game to compare.
 Fresh browser defaults also enable friendly x-ray support. Sliding influence passes
@@ -69,9 +70,11 @@ captures on the **current board** without changing play or consuming randomness.
 It shows the three stages (influence, strength, probability), piece weights,
 α/k presets, attack/defense ratio curves, all four models side by side, and a
 worked formula with named contributors. Start a new game to apply settings.
-The fourth model, All + capturer bonus, weights all contributors and adds
-`b × capturer strength` to A. Set b in Experiment settings (default 0.5, range 0–2);
-0 matches All contributors. Only this model uses the bonus.
+The fourth model, All + self bonus, weights all contributors and adds
+`b × capturer strength` to A and, with self-defense enabled,
+`b × target strength` to D. Supporting pieces keep their normal weights.
+Set b in Experiment settings (default 0.5, range 0–2); 0 matches All contributors.
+Only this model uses the bonus; disabling self-defense removes the entire target contribution.
 Each starting position has an authored question and observation prompt shared
 with the harness. Choose a focused position and start a game to explore it;
 inspect retaliation after successful captures as well as the original odds.
@@ -125,7 +128,7 @@ focused cases cover commitment, formations, retries/retaliation, target resistan
 and x-ray batteries. Prompts are hypotheses to test, not balance conclusions.
 
 All four models run on each selected scenario with shared seed labels. Flags
-`--alpha`, `--multiplier`, and `--king-value` vary the curve. `--capturer-bonus` sets the new model’s bonus (default 0.5, range 0–2). `--record` saves the
+`--alpha`, `--multiplier`, and `--king-value` vary the curve. `--self-bonus` sets the new model’s bonus (default 0.5, range 0–2). `--record` saves the
 first simulated game for browser import. `--self-defense` adds target strength;
 `--xray-support` enables compatible support chains. Omit both for the
 no-self-defense/no-x-ray configuration, still at k = 2. Use `--multiplier 1`

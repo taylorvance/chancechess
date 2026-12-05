@@ -35,9 +35,7 @@ describe('authored playtests', () => {
     const scenario = SCENARIOS.find((s) => s.id === 'self-defense')!;
     const position = fromFen(scenario.fen);
     for (const row of compareCapture(position, scenario.probes[0], config)) {
-      expect(row.odds.probability).toBe(
-        row.model === Model.Commitment ? 1 / 3 : 0.25,
-      );
+      expect(row.odds.probability).toBe(0.25);
     }
     for (const row of compareCapture(position, scenario.probes[0], {
       ...config,

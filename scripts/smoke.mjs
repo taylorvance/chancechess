@@ -137,7 +137,7 @@ try {
   await page
     .getByLabel('Strength model', { exact: true })
     .selectOption('commitment');
-  const bonus = page.getByLabel('Capturer bonus b (All + bonus)', {
+  const bonus = page.getByLabel('Self bonus b (All + bonus)', {
     exact: true,
   });
   assert.equal(await bonus.inputValue(), '0.5');

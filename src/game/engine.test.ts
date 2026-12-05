@@ -113,7 +113,7 @@ describe('capture probabilities', () => {
           .probability,
       ).toBeCloseTo(0.6);
   });
-  it('adds a strength-relative bonus only for the committed capturer', () => {
+  it('adds a strength-relative capturer bonus without boosting supporting pieces', () => {
     const base = captureOdds(position, capture, config(Model.All))!;
     const boosted = captureOdds(position, capture, config(Model.Commitment))!;
     expect(boosted.attack).toBeCloseTo(base.attack + 0.5 * 3);
@@ -127,7 +127,7 @@ describe('capture probabilities', () => {
     expect(
       captureOdds(position, capture, {
         ...config(Model.Commitment),
-        capturerBonus: 0,
+        selfBonus: 0,
       }),
     ).toEqual(base);
     const rook = captureOdds(
@@ -138,10 +138,10 @@ describe('capture probabilities', () => {
     expect(boosted.probability).toBeGreaterThan(rook.probability);
   });
   it.each([-1, 3, NaN, Infinity])(
-    'rejects invalid capturer bonus %s',
-    (capturerBonus) => {
+    'rejects invalid self bonus %s',
+    (selfBonus) => {
       expect(() =>
-        createSession(START_FEN, 'bonus', { ...DEFAULT_CONFIG, capturerBonus }),
+        createSession(START_FEN, 'bonus', { ...DEFAULT_CONFIG, selfBonus }),
       ).toThrow();
     },
   );
