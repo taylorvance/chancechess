@@ -86,11 +86,11 @@ provisional value. At α = ½ and k = 1, a lone pawn has 25% against an unsuppor
 queen; in capturer-strength mode, that queen has 75% against the pawn.
 
 New browser games enable self-defense and friendly x-ray support; settings can
-turn either off. Existing games retain their recorded settings, with missing
-`selfDefense` and `xraySupport` flags meaning off. The harness retains the original
-baseline defaults and opts in with `--self-defense` and `--xray-support`, preserving
-all three model comparisons. New games use version 2 records with compatible x-ray support chains; version 1
-records retain the original unrestricted friendly x-ray behavior and seeded outcomes.
+turn either off. The harness uses the baseline configuration and opts in with
+`--self-defense` and `--xray-support`, preserving all three model comparisons.
+All games and replays use the current engine. Seeded replay is deterministic within
+those rules; rule changes may change outcomes or invalidate records. No legacy
+rule paths or record-version branches are maintained.
 
 With x-ray support, doubled rooks both contribute along a file, although only the
 unblocked rook can make the capture. A bishop/queen battery retains both defenders
@@ -160,12 +160,8 @@ TypeScript engine, with a static React board and CLI evaluation harness. It
 supports local two-player play and a simple heuristic opponent; online play is
 outside this draft. King base attack value provisionally defaults to 1.
 
-Legacy saved games are labeled. Restarting the viewed position with corrected
-support starts a fresh version 2 record with the same configuration, side to move,
-castling, and en passant rights; history and the random sequence restart.
-
 Games and preferences persist locally through tv-shared storage. Copy/paste and
-file transfer use versioned JSON replay records with standard starting FEN, seed,
+file transfer use JSON replay records with standard starting FEN, seed,
 settings, and moves; no PGN extension has been defined.
 
 Compare equal, capturer-only, and all-contributor strength on the included small

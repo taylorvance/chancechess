@@ -13,9 +13,10 @@ and give recommendations; do not implement unrequested mechanics. Probability
 and strength settings should be easy to vary when implementation begins.
 
 The first draft is React/TypeScript with a pure rules engine in `src/game` shared
-by the UI and `scripts/experiment.ts`. Preserve seeded replay compatibility when
-changing engine behavior; version the record format if existing records would
-resolve differently. Never infer final balance from the simple heuristic bot.
+by the UI and `scripts/experiment.ts`. All games and replays use the current engine;
+do not retain old rule implementations, migrations, or record-version branches.
+Rule changes may change or invalidate saved records. Keep seeded replay deterministic
+within the current rules. Never infer final balance from the simple heuristic bot.
 
 Run `npm run verify` for lint, tests, and build; `npm run smoke` checks production
 browser behavior and subpath hosting. Use Devhost for persistent preview servers.
@@ -26,10 +27,8 @@ hero, taglines, or promotional labels; keep New game visible and promotion on-bo
 
 The three strength models are an ongoing experiment, not a fresh question awaiting
 the user. See SPEC.md for active rule trials, unresolved draw handling, and deferred
-PGN/Lichess work. Missing selfDefense/xraySupport flags in old records mean false;
-never retroactively apply new trial defaults to recorded games.
+PGN/Lichess work. Keep self-defense and x-ray support configurable for experiments.
 
 X-ray support requires each intervening friendly piece to influence the same target;
 a pawn on a file blocks rear sliders, while an adjacent diagonal pawn can join a
-battery. New records use version 2; replay version 1 with its original unrestricted
-friendly x-ray behavior. Never silently upgrade existing histories or saves.
+battery.

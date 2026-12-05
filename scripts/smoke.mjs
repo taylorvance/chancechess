@@ -532,34 +532,34 @@ try {
     ),
     false,
   );
-  // The reported v1 record keeps historical odds, then explicitly restarts on v2.
+  // The reported position uses corrected support directly, including after refresh.
   await page.setViewportSize({ width: 1366, height: 768 });
+  if (
+    !(await page
+      .getByRole('checkbox', { name: 'Target self-defense', exact: true })
+      .isVisible())
+  ) {
+    await page.locator('.lab-panel > summary').click();
+  }
   await page
-    .locator('input[type=file]')
-    .setInputFiles('src/game/fixtures/xray-blocked-pawn-v1.json');
-  await page.getByLabel('Replay turn', { exact: true }).press('End');
-  await page.waitForFunction(
-    () => document.querySelector('.replay-bar>span')?.textContent === '7 / 7',
-  );
-  await page.reload();
+    .getByRole('checkbox', { name: 'Target self-defense', exact: true })
+    .check();
   await page
-    .getByRole('button', { name: 'd8 black queen', exact: true })
+    .getByRole('checkbox', { name: 'X-ray support', exact: true })
+    .check();
+  await page
+    .getByLabel('Strength model', { exact: true })
+    .selectOption('equal');
+  await page
+    .getByRole('button', { name: 'Paste / type record', exact: true })
     .click();
-  await page
-    .getByRole('button', {
-      name: 'd5 white pawn, capture 33 percent',
-      exact: true,
-    })
-    .hover();
-  assert.match(await page.locator('.probability').innerText(), /33/);
-  await page
-    .getByRole('button', {
-      name: 'Restart this position with corrected support',
-      exact: true,
-    })
+  await dialog
+    .getByRole('textbox')
+    .fill('rnbqkbnr/ppp1pppp/8/3P4/8/8/PPPP1PPP/RNBQKBNR b KQkq - 0 4');
+  await dialog
+    .getByRole('button', { name: 'Load record', exact: true })
     .click();
-  assert.equal(await page.locator('.legacy-rules-note').count(), 0);
-  assert.equal(await page.locator('.move-log li').count(), 0);
+  await dialog.waitFor({ state: 'hidden' });
   await page
     .getByRole('button', { name: 'd8 black queen', exact: true })
     .click();
@@ -571,26 +571,15 @@ try {
     .hover();
   assert.match(await page.locator('.probability').innerText(), /50/);
   assert.equal(await page.locator('.square.defending').count(), 0);
-  await page.getByLabel('Show influence').check();
-  assert.equal(
-    await page
-      .locator('.square[aria-label^="d5 "] .influence-count span')
-      .first()
-      .innerText(),
-    '·',
-  );
-  const [correctedDownload] = await Promise.all([
+  const [currentDownload] = await Promise.all([
     page.waitForEvent('download'),
     page.getByRole('button', { name: '↓ Export record', exact: true }).click(),
   ]);
-  const correctedRecord = JSON.parse(
-    await readFile(await correctedDownload.path(), 'utf8'),
+  const currentRecord = JSON.parse(
+    await readFile(await currentDownload.path(), 'utf8'),
   );
-  assert.equal(correctedRecord.version, 2);
-  assert.equal(correctedRecord.moves.length, 0);
-  assert.match(correctedRecord.initialFen, / b KQkq - /);
+  assert.equal('version' in currentRecord, false);
   await page.reload();
-  assert.equal(await page.locator('.legacy-rules-note').count(), 0);
   await page
     .getByRole('button', { name: 'd8 black queen', exact: true })
     .click();

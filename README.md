@@ -52,7 +52,7 @@ baseline; weighted models use α = 0.5, k = 1, and king base value = 1 by defaul
 New browser games enable the self-defense trial: the target adds `value^α` to D
 in every model, separately from external defenders. A lone pawn then has 25%
 against an unsupported queen at α = ½. Toggle Target self-defense in the bench
-and start a new game to compare; existing games keep their original rules.
+and start a new game to compare.
 New browser games also enable friendly x-ray support. Sliding influence passes
 through a friend only when that piece also influences the same target. Doubled
 rooks support down a file; a pawn on that file blocks the battery. Enemies block it.
@@ -72,7 +72,6 @@ with the harness. Choose a focused position and start a game to explore it;
 inspect retaliation after successful captures as well as the original odds.
 Reduced-motion preferences skip the attack animation. New game or replay navigation
 cancels a pending attack without adding a move.
-The original browser storage namespace and default seeds remain for compatibility.
 
 The game, replay position, and preferences automatically save in this browser
 through tv-shared's project-scoped storage. Refresh and development hot updates
@@ -83,23 +82,21 @@ the save. Saves are local to the browser and website origin.
 Use Copy record or Paste / type record beside the move history to transfer games
 without files; file import/export remains available. If clipboard access is blocked
 (such as plain HTTP on Devhost), Copy record opens selectable text for manual copy.
-Import replays every turn, including original rolls, and lets you continue from a
+Import recomputes every turn using the current rules and seed, and lets you continue from a
 prior position. Undo restores the random state, so retrying reproduces its roll.
 
-New records are version 2 JSON, **not PGN**: initial FEN, seed, probability configuration,
+Records are JSON, **not PGN**: initial FEN, seed, probability configuration,
 and moves. Starting positions use standard FEN without new fields; this variant
 ignores check restrictions. FEN alone does not capture probability settings or roll
-history. Version 1 imports and saved games retain their original x-ray behavior and rolls.
-When an old game uses x-ray support, **Restart this position with corrected support**
-starts a version 2 game at the viewed position, keeping its side to move, castling,
-and en passant rights; history and random sequence restart from the recorded seed.
+history. All games and replays use the current engine. Rule changes may change
+outcomes or invalidate saved records; there are no legacy rule implementations.
 Both the record text dialog and Starting FEN field accept typed/pasted FEN;
 a FEN starts a fresh game using the current experiment settings.
 
 ## Agent harness
 
 The UI and CLI use the same pure engine in `src/game/engine.ts`. A record stores
-its version, initial FEN, seed, probability configuration, and legal moves.
+initial FEN, seed, probability configuration, and legal moves.
 
 ```sh
 npm run experiment -- --games 20 --max-plies 120 --seed baseline
@@ -122,8 +119,7 @@ All three models run on each selected scenario with shared seed labels. Flags
 `--alpha`, `--multiplier`, and `--king-value` vary the curve. `--record` saves the
 first simulated game for browser import. `--self-defense` adds target strength;
 `--xray-support` enables compatible support chains. Omit both for the
-original baseline. `--replay` also accepts browser exports. Older version 1
-records without these flags reproduce their original rules and rolls.
+baseline configuration. `--replay` also accepts browser exports under the current rules.
 `--help` lists options. JSON reports include wins, unresolved games, capture
 attempts, failures, casualties, material removed, and mean game length.
 

@@ -90,19 +90,6 @@ describe('target self-defense trial', () => {
     expect(exposure.defenders).toEqual([]);
     expect(exposure.highestChance).toBe(0.25);
   });
-  it('replays legacy records without self-defense exactly as before', () => {
-    const baseline = createSession(fen, 'legacy-seed', {
-      ...DEFAULT_CONFIG,
-      model: Model.Capturer,
-    });
-    baseline.moves.push({ from: sq('d4'), to: sq('c5') });
-    const legacy = structuredClone(baseline);
-    delete legacy.config.selfDefense;
-    expect(replay(parseSession(JSON.stringify(legacy)))).toEqual(
-      replay(baseline),
-    );
-    expect(replay(legacy).results[0].probability).toBe(1);
-  });
   it('retains the flag and identical rolls in new records', () => {
     const session = createSession(fen, 'trial-seed', {
       ...trial,

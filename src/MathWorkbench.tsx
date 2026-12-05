@@ -307,8 +307,8 @@ export function MathWorkbench({
           formation strength; a probability floor/ceiling could remove
           guaranteed outcomes. None is implemented or selected. First use α, k,
           the three models, self-defense, and x-ray support to identify a
-          specific problem; each added rule would need explicit replay
-          compatibility.
+          specific problem. Experiments and replays always use the current
+          rules.
         </p>
       </details>
     </section>

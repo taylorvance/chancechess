@@ -25,9 +25,8 @@ export interface Config {
   alpha: number;
   attackMultiplier: number;
   kingValue: number;
-  // Missing in older v1 records means the original no-self-defense rules.
-  selfDefense?: boolean;
-  xraySupport?: boolean;
+  selfDefense: boolean;
+  xraySupport: boolean;
 }
 export const DEFAULT_CONFIG: Config = {
   model: Model.Equal,
@@ -49,10 +48,7 @@ export interface Piece {
   color: Color;
   kind: Kind;
 }
-export const RulesVersion = { Legacy: 1, Current: 2 } as const;
-export type RulesVersion = (typeof RulesVersion)[keyof typeof RulesVersion];
 export interface Position {
-  rulesVersion: RulesVersion;
   board: (Piece | null)[];
   turn: Color;
   castling: string;
@@ -168,21 +164,15 @@ export function validateConfig(config: Config): void {
     !Number.isFinite(config.kingValue) ||
     config.kingValue <= 0 ||
     config.kingValue > 100 ||
-    (config.selfDefense !== undefined &&
-      typeof config.selfDefense !== 'boolean') ||
-    (config.xraySupport !== undefined &&
-      typeof config.xraySupport !== 'boolean')
+    typeof config.selfDefense !== 'boolean' ||
+    typeof config.xraySupport !== 'boolean'
   ) {
     throw new Error(
       'Invalid probability settings. α: 0–2; attack multiplier: >0–10; king value: >0–100.',
     );
   }
 }
-export function fromFen(
-  fen: string,
-  seed = 'vibe-1',
-  rulesVersion: RulesVersion = RulesVersion.Current,
-): Position {
+export function fromFen(fen: string, seed = 'vibe-1'): Position {
   const [layout, side, rights, ep] = fen.trim().split(/\s+/);
   const rows = layout?.split('/');
   if (
@@ -232,7 +222,6 @@ export function fromFen(
       throw new Error('En passant square needs an opposing pawn behind it.');
   }
   return {
-    rulesVersion,
     board,
     turn,
     castling: rights === '-' ? '' : rights,
@@ -241,32 +230,6 @@ export function fromFen(
     randomState: seedNumber(seed),
     winner: null,
   };
-}
-export function toFen(position: Position): string {
-  const rows = [];
-  for (let y = 7; y >= 0; y--) {
-    let row = '',
-      empty = 0;
-    for (let x = 0; x < 8; x++) {
-      const piece = position.board[y * 8 + x];
-      if (!piece) {
-        empty++;
-        continue;
-      }
-      if (empty) {
-        row += empty;
-        empty = 0;
-      }
-      const letter = Object.keys(LETTERS).find(
-        (letter) => LETTERS[letter] === piece.kind,
-      )!;
-      row += piece.color === Color.White ? letter.toUpperCase() : letter;
-    }
-    if (empty) row += empty;
-    rows.push(row);
-  }
-  // A fresh game starts here, so its move counters reset.
-  return `${rows.join('/')} ${position.turn === Color.White ? 'w' : 'b'} ${position.castling || '-'} ${position.enPassant === null ? '-' : squareName(position.enPassant)} 0 1`;
 }
 // Attack patterns deliberately ignore check and pins. Friendly blockers are defended.
 export function attacks(position: Position, from: number): number[] {
@@ -331,7 +294,6 @@ export function contributors(
     if (
       reaches &&
       xraySupport &&
-      position.rulesVersion !== RulesVersion.Legacy &&
       [Kind.Bishop, Kind.Rook, Kind.Queen].some((kind) => kind === piece.kind)
     ) {
       const dx = Math.sign(file(target) - file(from));

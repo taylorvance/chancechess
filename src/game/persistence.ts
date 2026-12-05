@@ -29,8 +29,7 @@ export interface SavedPlay {
   cursor: number;
   preferences: Preferences;
 }
-// Keep the original namespace so the Chance Chess rename preserves browser saves.
-export const playStorage = createProjectStorage('vibe-chess', { version: 1 });
+export const playStorage = createProjectStorage('chance-chess');
 const defaults = (): SavedPlay => ({
   session: createSession(START_FEN, 'vibe-1', {
     ...DEFAULT_CONFIG,
@@ -75,12 +74,7 @@ export function loadSavedPlay(
       if (typeof p.customFen === 'string') preferences.customFen = p.customFen;
       try {
         validateConfig(p.config);
-        // Opt new games into the trial; preserve old sessions' original rules.
-        preferences.config = {
-          ...p.config,
-          selfDefense: p.config.selfDefense ?? true,
-          xraySupport: p.config.xraySupport ?? true,
-        };
+        preferences.config = { ...p.config };
       } catch {
         /* Keep valid defaults for corrupt preferences. */
       }

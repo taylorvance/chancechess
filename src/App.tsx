@@ -14,8 +14,6 @@ import {
   moveLabel,
   PROMOTIONS,
   rank,
-  RulesVersion,
-  toFen,
   seedNumber,
   squareName,
 } from './game/engine';
@@ -373,11 +371,7 @@ export default function App() {
         scenario === 'custom'
           ? customFen
           : SCENARIOS.find((s) => s.id === scenario)!.fen;
-      const next = createSession(fen, seed || 'vibe-1', {
-        ...config,
-        selfDefense: config.selfDefense ?? true,
-        xraySupport: config.xraySupport ?? true,
-      });
+      const next = createSession(fen, seed || 'vibe-1', config);
       setSession(next);
       setConfig(next.config);
       setFeedback(null);
@@ -389,17 +383,6 @@ export default function App() {
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not start game.');
     }
-  }
-  function restartPosition() {
-    const fen = toFen(position);
-    const next = createSession(fen, session.seed, session.config);
-    setSession(next);
-    setScenario('custom');
-    setCustomFen(fen);
-    setSeed(next.seed);
-    setConfig(next.config);
-    seek(0);
-    setAnnouncement('Restarted this position with corrected x-ray support.');
   }
   function seek(value: number) {
     setAttack(null);
@@ -428,20 +411,12 @@ export default function App() {
       const trimmed = text.trim();
       const isFen = allowFen && !trimmed.startsWith('{');
       const next = isFen
-        ? createSession(trimmed, seed || 'vibe-1', {
-            ...config,
-            selfDefense: config.selfDefense ?? true,
-            xraySupport: config.xraySupport ?? true,
-          })
+        ? createSession(trimmed, seed || 'vibe-1', config)
         : parseSession(trimmed);
       setSession(next);
       seek(0);
       setOpponent(Opponent.Local);
-      setConfig({
-        ...next.config,
-        selfDefense: next.config.selfDefense ?? false,
-        xraySupport: next.config.xraySupport ?? false,
-      });
+      setConfig(next.config);
       setSeed(next.seed);
       setCustomFen(next.initialFen);
       setScenario('custom');
@@ -844,19 +819,6 @@ export default function App() {
                     ? 'Black is considering a move…'
                     : announcement}
             </div>
-            {session.version === RulesVersion.Legacy &&
-              session.config.xraySupport && (
-                <div className="legacy-rules-note">
-                  <span>This saved game retains the old x-ray rule.</span>{' '}
-                  <button
-                    className="text-button"
-                    disabled={!!position.winner}
-                    onClick={restartPosition}
-                  >
-                    Restart this position with corrected support
-                  </button>
-                </div>
-              )}
             <section className="replay-bar" aria-label="Replay controls">
               <button
                 aria-label="Previous turn"
@@ -1083,7 +1045,7 @@ export default function App() {
                   <input
                     aria-label="Target self-defense"
                     type="checkbox"
-                    checked={config.selfDefense ?? true}
+                    checked={config.selfDefense}
                     onChange={(e) =>
                       setConfig({ ...config, selfDefense: e.target.checked })
                     }
@@ -1097,7 +1059,7 @@ export default function App() {
                   <input
                     aria-label="X-ray support"
                     type="checkbox"
-                    checked={config.xraySupport ?? true}
+                    checked={config.xraySupport}
                     onChange={(e) =>
                       setConfig({ ...config, xraySupport: e.target.checked })
                     }

@@ -236,6 +236,12 @@ describe('special moves', () => {
   });
 });
 describe('records and harness', () => {
+  it('uses one current engine without rule-version metadata in records or positions', () => {
+    const session = createSession(START_FEN, 'current-rules');
+    expect(session).not.toHaveProperty('version');
+    expect(replay(session).position).not.toHaveProperty('rulesVersion');
+    expect(parseSession(JSON.stringify(session))).toEqual(session);
+  });
   it('replays exports identically, including rolls and random state', () => {
     const session = createSession(SCENARIOS[1].fen, 'replay-test');
     session.moves.push(move('b3', 'd5'));

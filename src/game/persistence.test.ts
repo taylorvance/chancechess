@@ -8,7 +8,6 @@ import { squareIndex, START_FEN } from './engine';
 function memoryStorage() {
   const data = new Map<string, string>();
   return createProjectStorage('vibe-chess-test', {
-    version: 1,
     storage: {
       getItem: (key) => data.get(key) ?? null,
       setItem: (key, value) => {
@@ -21,20 +20,16 @@ function memoryStorage() {
   });
 }
 describe('saved play', () => {
-  it('opts new games into self-defense without changing a saved legacy game', () => {
+  it('restores explicit experiment settings', () => {
     const storage = memoryStorage();
-    expect(loadSavedPlay(storage).session.config.selfDefense).toBe(true);
     const saved = loadSavedPlay(storage);
-    delete saved.session.config.selfDefense;
-    delete saved.preferences.config.selfDefense;
-    delete saved.session.config.xraySupport;
-    delete saved.preferences.config.xraySupport;
+    expect(saved.session.config.selfDefense).toBe(true);
+    saved.session.config.selfDefense = false;
+    saved.preferences.config.xraySupport = false;
     storage.writeJson(saved, 'play');
     const restored = loadSavedPlay(storage);
-    expect(restored.session.config.selfDefense).toBeUndefined();
-    expect(restored.preferences.config.selfDefense).toBe(true);
-    expect(restored.session.config.xraySupport).toBeUndefined();
-    expect(restored.preferences.config.xraySupport).toBe(true);
+    expect(restored.session.config.selfDefense).toBe(false);
+    expect(restored.preferences.config.xraySupport).toBe(false);
   });
   it('restores failed captures, exact random state, replay position, and preferences', () => {
     const storage = memoryStorage();
@@ -87,7 +82,7 @@ describe('saved play', () => {
     const storage = memoryStorage();
     storage.writeString('{bad', 'play');
     expect(loadSavedPlay(storage).session.initialFen).toBe(START_FEN);
-    storage.writeJson({ session: { version: 99 } }, 'play');
+    storage.writeJson({ session: { moves: null } }, 'play');
     expect(loadSavedPlay(storage).session.initialFen).toBe(START_FEN);
     const unavailable = createProjectStorage('vibe-chess-test', {
       storage: null,
