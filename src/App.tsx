@@ -1,5 +1,11 @@
 import type { CSSProperties } from 'react';
-import { FaGear } from 'react-icons/fa6';
+import {
+  FaGear,
+  FaBackwardStep,
+  FaChevronLeft,
+  FaChevronRight,
+  FaForwardStep,
+} from 'react-icons/fa6';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { BrandBadge, writeClipboardText } from '@taylorvance/tv-shared-web';
 import { ProjectStorageInspector } from '@taylorvance/tv-shared-web/storage-dev';
@@ -12,8 +18,6 @@ import {
   file,
   Kind,
   legalMoves,
-  MODEL_LABELS,
-  Model,
   moveLabel,
   PROMOTIONS,
   rank,
@@ -96,16 +100,9 @@ function OddsHint({
         </p>
       )}
       <p>
-        {config.model === Model.Equal
-          ? 'Each contributor counts as 1.'
-          : config.model === Model.Capturer
-            ? `Capturer weight = value^${config.alpha}; supports and defenders count as 1.`
-            : `Piece weight = value^${config.alpha}.`}{' '}
-        {config.model === Model.Commitment
-          ? `Capturer${config.selfDefense ? ' and target' : ''} × ${1 + config.selfBonus} (included above).`
-          : config.selfDefense
-            ? `Target adds value^${config.alpha} to defense.`
-            : ''}
+        Piece weight = value^{config.alpha}. Capturer
+        {config.selfDefense ? ' and target' : ''} × {1 + config.selfBonus}{' '}
+        (included above).
         {!config.selfDefense && ' Target self-defense is off.'}
       </p>
     </div>
@@ -121,8 +118,7 @@ function ExposureSummary({
   return (
     <div className="exposure-summary">
       <p className="muted small">
-        {MODEL_LABELS[config.model]}. Current position, assuming {summary.enemy}{' '}
-        moves. No lookahead.
+        Current position, assuming {summary.enemy} moves. No lookahead.
       </p>
       {summary.highestChance === null ? (
         <p className="no-threats">No enemy capture available.</p>
@@ -240,10 +236,27 @@ export default function App() {
         ?.querySelector('button')
         ?.focus({ preventScroll: true });
   }, [pending]);
+  const fullReplay = useMemo(() => replay(session), [session]);
   const { position, results } = useMemo(
-    () => replay(session, cursor),
-    [session, cursor],
+    () =>
+      cursor === session.moves.length ? fullReplay : replay(session, cursor),
+    [session, cursor, fullReplay],
   );
+  const history = fullReplay.results;
+  const initialMoveNumber = Math.max(
+    1,
+    Number(session.initialFen.trim().split(/\s+/)[5]) || 1,
+  );
+  const historyRef = useRef<HTMLOListElement>(null);
+  useEffect(() => {
+    const list = historyRef.current;
+    const active = list?.querySelector<HTMLElement>('[aria-current="step"]');
+    if (!list) return;
+    if (active)
+      list.scrollTop =
+        active.offsetTop - list.clientHeight / 2 + active.offsetHeight / 2;
+    else if (cursor === 0) list.scrollTop = 0;
+  }, [cursor, history.length]);
   const reviewing = cursor < session.moves.length;
   const canMove =
     !position.winner &&
@@ -445,6 +458,37 @@ export default function App() {
     setSelected(null);
     setPending(null);
   }
+  useEffect(() => {
+    function navigate(event: KeyboardEvent) {
+      const target = event.target;
+      if (
+        event.altKey ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.shiftKey ||
+        settingsDialogRef.current?.open ||
+        recordDialogRef.current?.open ||
+        (target instanceof Element &&
+          target.closest('input, select, textarea, [contenteditable], .board'))
+      )
+        return;
+      const next =
+        event.key === 'ArrowLeft'
+          ? cursor - 1
+          : event.key === 'ArrowRight'
+            ? cursor + 1
+            : event.key === 'Home'
+              ? 0
+              : event.key === 'End'
+                ? session.moves.length
+                : null;
+      if (next === null) return;
+      event.preventDefault();
+      seek(Math.max(0, Math.min(session.moves.length, next)));
+    }
+    window.addEventListener('keydown', navigate);
+    return () => window.removeEventListener('keydown', navigate);
+  }, [cursor, session.moves.length]);
   function undo() {
     const count =
       opponent === Opponent.Bot && position.turn === Color.White && cursor >= 2
@@ -861,13 +905,43 @@ export default function App() {
                     : announcement}
             </div>
             <section className="replay-bar" aria-label="Replay controls">
-              <button
-                aria-label="Previous turn"
-                disabled={!cursor}
-                onClick={() => seek(cursor - 1)}
+              <div
+                className="move-navigation"
+                role="group"
+                aria-label="Move navigation"
               >
-                ‹
-              </button>
+                <button
+                  aria-label="First turn"
+                  disabled={!cursor}
+                  onClick={() => seek(0)}
+                >
+                  <FaBackwardStep aria-hidden="true" />
+                </button>
+                <button
+                  aria-label="Previous turn"
+                  disabled={!cursor}
+                  onClick={() => seek(cursor - 1)}
+                >
+                  <FaChevronLeft aria-hidden="true" />
+                </button>
+                <button
+                  aria-label="Next turn"
+                  disabled={!reviewing}
+                  onClick={() => seek(cursor + 1)}
+                >
+                  <FaChevronRight aria-hidden="true" />
+                </button>
+                <button
+                  aria-label="Latest turn"
+                  disabled={!reviewing}
+                  onClick={() => seek(session.moves.length)}
+                >
+                  <FaForwardStep aria-hidden="true" />
+                </button>
+              </div>
+              <span>
+                {cursor} / {session.moves.length}
+              </span>
               <input
                 aria-label="Replay turn"
                 type="range"
@@ -876,16 +950,7 @@ export default function App() {
                 value={cursor}
                 onChange={(e) => seek(Number(e.target.value))}
               />
-              <button
-                aria-label="Next turn"
-                disabled={!reviewing}
-                onClick={() => seek(cursor + 1)}
-              >
-                ›
-              </button>
-              <span>
-                {cursor} / {session.moves.length}
-              </span>
+              <span className="navigation-hint">← → moves · Home / End</span>
               {reviewing && (
                 <button
                   className="text-button"
@@ -903,6 +968,60 @@ export default function App() {
             </section>
           </section>
           <aside className="side-panel">
+            <section className="activity-panel">
+              <div className="section-heading">
+                <h3>Move record</h3>
+                <span>
+                  {history.length} {history.length === 1 ? 'turn' : 'turns'}
+                </span>
+              </div>
+              <div className="move-log-heading" aria-hidden="true">
+                <span />
+                <span>White</span>
+                <span>Black</span>
+              </div>
+              {history.length ? (
+                <ol className="move-log" ref={historyRef}>
+                  {history.map((result, i) => (
+                    <li key={i}>
+                      {(result.color === Color.White || i === 0) && (
+                        <span className="move-index">
+                          {Math.floor(
+                            (i + (history[0].color === Color.Black ? 1 : 0)) /
+                              2,
+                          ) + initialMoveNumber}
+                          .
+                        </span>
+                      )}
+                      <button
+                        className={`history-move ${result.color}`}
+                        aria-current={cursor === i + 1 ? 'step' : undefined}
+                        aria-label={`${i + 1}. ${moveLabel(result)}`}
+                        onClick={() => seek(i + 1)}
+                      >
+                        <span>{result.notation}</span>
+                        {result.captured && (
+                          <small
+                            className={`move-outcome ${result.success ? 'success' : 'miss'}`}
+                          >
+                            {Math.round(result.probability * 100)}% ·{' '}
+                            {result.success ? 'captured' : 'missed'}
+                          </small>
+                        )}
+                        {result.roll !== null && (
+                          <small className="move-roll">
+                            Roll {(result.roll * 100).toFixed(2)}; needs &lt;{' '}
+                            {(result.probability * 100).toFixed(2)}
+                          </small>
+                        )}
+                      </button>
+                    </li>
+                  ))}
+                </ol>
+              ) : (
+                <p className="muted small empty-log">No moves yet.</p>
+              )}
+            </section>
             <section className="decision-panel">
               <p className="eyebrow">
                 {pending
@@ -1024,9 +1143,9 @@ export default function App() {
                 </p>
               )}
               {!pending && !preview && !shownExposure && (
-                <div className="model-note">
+                <div className="strength-note">
                   <span className="small-label">CURRENT EXPERIMENT</span>
-                  <strong>{MODEL_LABELS[session.config.model]}</strong>
+                  <strong>Contributors + self bonus</strong>
                   <span className="muted small">
                     α {session.config.alpha} · attack ×
                     {session.config.attackMultiplier} · king value{' '}
@@ -1038,35 +1157,6 @@ export default function App() {
                     {session.config.xraySupport ? 'on' : 'off'}
                   </span>
                 </div>
-              )}
-            </section>
-            <section className="activity-panel">
-              <div className="section-heading">
-                <h3>Move record</h3>
-                <span>{cursor} turns</span>
-              </div>
-              {results.length ? (
-                <ol className="move-log">
-                  {results
-                    .map((result, i) => (
-                      <li key={i}>
-                        <span className="move-index">{i + 1}</span>
-                        <span className={`log-dot ${result.color}`} />
-                        <button onClick={() => seek(i + 1)}>
-                          <span>{moveLabel(result)}</span>
-                          {result.roll !== null && (
-                            <small className="move-roll">
-                              Roll {(result.roll * 100).toFixed(2)}; needs &lt;{' '}
-                              {(result.probability * 100).toFixed(2)}
-                            </small>
-                          )}
-                        </button>
-                      </li>
-                    ))
-                    .reverse()}
-                </ol>
-              ) : (
-                <p className="muted small empty-log">No moves yet.</p>
               )}
             </section>
             <div className="record-actions">
@@ -1190,22 +1280,6 @@ export default function App() {
                 </select>
               </label>
               <label>
-                Strength model
-                <select
-                  aria-label="Strength model"
-                  value={config.model}
-                  onChange={(e) =>
-                    setConfig({ ...config, model: e.target.value as Model })
-                  }
-                >
-                  {Object.values(Model).map((model) => (
-                    <option key={model} value={model}>
-                      {MODEL_LABELS[model]}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
                 Strength exponent α
                 <input
                   type="number"
@@ -1235,14 +1309,13 @@ export default function App() {
                 />
               </label>
               <label>
-                Self bonus b (All + bonus)
+                Self bonus b
                 <input
                   type="number"
                   min="0"
                   max="2"
                   step="0.1"
                   value={config.selfBonus}
-                  disabled={config.model !== Model.Commitment}
                   onChange={(e) =>
                     setConfig({
                       ...config,
@@ -1328,10 +1401,10 @@ export default function App() {
             />
             <div className="lab-footnote">
               <span>
-                Equal: every contribution is 1. Capturer: only the moving piece
-                is weighted. All: every contributor is weighted by value
-                <sup>α</sup>. With self-defense on, the target adds value
-                <sup>α</sup> in every model.
+                Every contributor is weighted by value<sup>α</sup>. The capturer
+                and, with self-defense on, the target receive the self bonus.
+                Set b = 0 to remove that bonus; set α = 0 for equal base
+                weights.
               </span>
               <button
                 className="text-button"

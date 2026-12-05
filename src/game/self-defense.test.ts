@@ -4,7 +4,6 @@ import {
   DEFAULT_CONFIG,
   fromFen,
   Kind,
-  Model,
   squareIndex as sq,
   validateConfig,
 } from './engine';
@@ -12,31 +11,36 @@ import { pieceExposure } from './analysis';
 import { createSession, parseSession, replay } from './session';
 
 const fen = '7k/8/8/2p5/3Q4/8/8/K7 w - - 0 1';
-const trial = { ...DEFAULT_CONFIG, attackMultiplier: 1, selfDefense: true };
+const trial = {
+  ...DEFAULT_CONFIG,
+  attackMultiplier: 1,
+  selfDefense: true,
+  selfBonus: 0,
+};
 describe('target self-defense trial', () => {
-  it('weights target resistance with the self bonus only in the fourth model', () => {
-    for (const model of Object.values(Model)) {
+  it('weights target resistance with the configurable self bonus', () => {
+    for (const selfBonus of [0, 0.5, 1]) {
       const position = { ...fromFen(fen), turn: 'black' as const };
       const odds = captureOdds(
         position,
         { from: sq('c5'), to: sq('d4') },
-        { ...trial, model },
+        { ...trial, selfBonus },
       )!;
       expect(odds.selfDefense).toEqual({
         square: sq('d4'),
         piece: { color: 'white', kind: Kind.Queen },
-        strength: model === Model.Commitment ? 4.5 : 3,
+        strength: 3 * (1 + selfBonus),
       });
       expect(odds.defenders).toEqual([]);
-      expect(odds.defense).toBe(model === Model.Commitment ? 4.5 : 3);
+      expect(odds.defense).toBe(3 * (1 + selfBonus));
       expect(odds.probability).toBe(0.25);
     }
   });
-  it('lets a queen attack a lone pawn at 75% in capturer-strength mode', () => {
+  it('lets a queen attack a lone pawn at 75% with weighted contributors', () => {
     const odds = captureOdds(
       fromFen(fen),
       { from: sq('d4'), to: sq('c5') },
-      { ...trial, model: Model.Capturer },
+      trial,
     )!;
     expect(odds.attack).toBe(3);
     expect(odds.selfDefense?.strength).toBe(1);
@@ -93,7 +97,6 @@ describe('target self-defense trial', () => {
   it('replays the configurable self bonus deterministically', () => {
     const session = createSession(fen, 'bonus-seed', {
       ...trial,
-      model: Model.Commitment,
       selfBonus: 0.7,
     });
     session.moves.push({ from: sq('d4'), to: sq('c5') });
@@ -104,7 +107,7 @@ describe('target self-defense trial', () => {
   });
   it('boosts only the target, retaining weighted external defense and matching exposure', () => {
     const position = fromFen('7k/8/8/2p5/3Q4/2B5/8/K7 b - - 0 1');
-    const config = { ...trial, model: Model.Commitment, selfBonus: 0.5 };
+    const config = { ...trial, selfBonus: 0.5 };
     const move = { from: sq('c5'), to: sq('d4') };
     const odds = captureOdds(position, move, config)!;
     expect(odds.attack).toBe(1.5);
@@ -122,16 +125,17 @@ describe('target self-defense trial', () => {
     expect(disabled.selfDefense).toBeNull();
     expect(disabled.attack).toBe(1.5);
     expect(disabled.defense).toBeCloseTo(Math.sqrt(3));
-    expect(captureOdds(position, move, { ...config, selfBonus: 0 })).toEqual(
-      captureOdds(position, move, { ...config, model: Model.All }),
-    );
+    const noBonus = captureOdds(position, move, { ...config, selfBonus: 0 })!;
+    expect(noBonus.attack).toBe(1);
+    expect(noBonus.selfDefense?.strength).toBe(3);
+    expect(noBonus.defenders).toEqual(odds.defenders);
   });
   it('uses the self bonus on the captured pawn for en passant', () => {
     const position = fromFen('7k/8/8/3pP3/8/8/8/K7 w - d6 0 1');
     const odds = captureOdds(
       position,
       { from: sq('e5'), to: sq('d6') },
-      { ...trial, model: Model.Commitment },
+      { ...trial, selfBonus: 0.5 },
     )!;
     expect(odds.attack).toBe(1.5);
     expect(odds.selfDefense?.square).toBe(sq('d5'));
@@ -141,7 +145,6 @@ describe('target self-defense trial', () => {
   it('retains the flag and identical rolls in new records', () => {
     const session = createSession(fen, 'trial-seed', {
       ...trial,
-      model: Model.Capturer,
     });
     session.moves.push({ from: sq('d4'), to: sq('c5') });
     expect(replay(parseSession(JSON.stringify(session)))).toEqual(

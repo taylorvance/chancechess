@@ -53,6 +53,12 @@ better odds at the cost of exposing it to retaliation.
 - Captures use a brief piece attack animation: land on success, recoil on failure,
   then show the outcome. Reduced-motion preferences skip it; it changes no odds or
   replay outcomes.
+- History navigation uses familiar first/back/forward/latest controls below the
+  board, plus ←/→ and Home/End shortcuts outside board squares and form fields.
+  A chronological White/Black move list remains visible during review and marks
+  the selected move. Use algebraic notation without check markers; display capture
+  odds, success/miss, and actual rolls alongside it. Navigation preserves the full
+  record and randomness; Continue from here explicitly discards later turns.
 - Draw handling remains open: repetition and a no-progress limit need to account
   for failed captures and distinguish identical boards with different move rights.
   Candidate to evaluate, not implemented: threefold repetition for positions
@@ -64,46 +70,28 @@ better odds at the cost of exposing it to retaliation.
   scope of the restriction, reset condition, and behavior when no alternative exists
   remain unresolved. No retry restriction is implemented.
 
-## Probability Experiments
+## Probability Settings
 
-Original k = 1 baseline: **P = A / (A + D)**, where A includes the capturer and supporting
-attackers, and D includes defenders only. Equal contributions give 100% against
-an undefended piece, 50% at 1:1, 67% at 2:1, and 33% at 1:2.
+Use weighted contributors with a configurable self bonus. Piece strength is
+**s = value^α**: α = 0 makes base weights equal; α = ½ gives pawn 1,
+knight/bishop ≈1.7, rook ≈2.2, queen 3. King base value defaults provisionally to 1.
 
-Try compressed piece strength **s = value^α** rather than raw chess values:
-α = 0 makes pieces equal; α = ½ gives pawn 1, knight/bishop ≈1.7, rook ≈2.2,
-queen 3. King attack strength needs a provisional value.
+**A = sum of attacking strengths + b × capturer strength.**
+**D = sum of external defending strengths + (1 + b) × target strength**, with
+that entire target term omitted when self-defense is off. Supporting pieces
+receive no bonus. Default b = 0.5 (range 0–2); b = 0 removes the direct-participant
+bonus without selecting another mode. The former equal and capturer-only modes
+are removed; α = 0 and b = 0 still allow equal contributions via variables.
 
-Compare on identical positions:
+Capture chance is **P = kA / (kA + D)**. Defaults are α = 0.5 and k = 2;
+k = 1 remains configurable. At k = 2, A:D ratios of 1:1, 2:1, and 1:2 give
+67%, 80%, and 50%. D = 0 guarantees a capture. The formula is agreed direction;
+its parameters and balance remain open to playtesting.
 
-- **Capturer only:** A = capturer strength + number of supporting attackers;
-  D = number of defenders. Rewards committing valuable pieces.
-- **All contributors:** A and D sum piece strengths. Valuable pieces also
-  provide stronger support and defense.
-
-- **All + self bonus:** weighted attack and defense as in All contributors,
-  plus `b × capturer strength` added to A and, when self-defense is enabled,
-  `b × target strength` added to D. Configurable b defaults to 0.5 (range 0–2);
-  b = 0 reproduces All contributors. Direct participants get the bonus;
-  supporting pieces retain their normal weighted contributions.
-
-An independent attack multiplier gives **P = kA / (kA + D)**. The current pacing
-trial defaults to **k = 2** in browser and harness; k = 1 remains configurable.
-At k = 2, A:D ratios of 1:1, 2:1, and 1:2 give 67%, 80%, and 50%.
-The four strength models are an ongoing comparison, not a new decision awaiting
-the user. Neither the strength mapping nor final curve is settled.
-
-**Self-defense trial:** optionally add the target's `value^α` to D, separately from
-friendly defenders. This target contribution uses compressed strength in all four
-models, including equal attack/support strength; king strength uses its configured
-provisional value. In All + self bonus, multiply this target contribution by
-1 + b; disabling self-defense removes both its base strength and bonus.
-At α = ½ and k = 1, a lone pawn has 25% against an unsupported queen; in capturer-strength mode, that queen has 75% against the pawn.
-
-Fresh browser defaults enable self-defense and friendly x-ray support; saved
-games and preferences retain their chosen settings. Settings can
-turn either off. The harness uses the baseline configuration and opts in with
-`--self-defense` and `--xray-support`, preserving all four model comparisons.
+Fresh browser defaults enable target self-defense and friendly x-ray support;
+saved games and preferences retain their configured variables. The harness opts
+in with `--self-defense` and `--xray-support`. At α = ½ and k = 2, a lone pawn
+has 40% against an unsupported queen, including the self bonus on both participants.
 All games and replays use the current engine. Seeded replay is deterministic within
 those rules; rule changes may change outcomes or invalidate records. No legacy
 rule paths or record-version branches are maintained.
@@ -116,26 +104,18 @@ support; so does a bishop on a file or a rook on a diagonal. Every intervening
 piece must itself influence the target through the remaining compatible chain.
 Enemy blockers still stop the ray; legal movement remains normally blocked.
 
-A 2026-12-05 heuristic opening comparison (30 games per model and k, seed
-`pacing-dec5`, 160-ply cap, self-defense and x-ray on) found miss rates of
-66%/56%/55% at k = 1 versus 49%/37%/40% at k = 2 for equal/capturer/all.
-Unresolved runs fell only from 21/90 to 19/90. This supports a faster-capture
-playtest, not a balance or strategy conclusion; repeated attempts still leave
-a choice between retrying and developing, affected by the opponent's progress.
-
 ## Math Workbench and Authored Playtests
 
 Experiment settings includes a live workbench for pending configuration against
-captures on the current board. Show influence membership, role-dependent strengths,
-and P = kA / (kA + D) separately; compare all four models without moving pieces
-or consuming randomness. Piece weight tables, α/k presets, ratio curves, and named
+captures on the current board. Show influence membership, weighted strengths and direct-participant bonuses,
+and P = kA / (kA + D) separately, without moving pieces or consuming randomness. Piece weight tables, α/k presets, ratio curves, and named
 contributions make the existing knobs inspectable; settings affect play only after
 starting a new game. Alternative curves remain discussion candidates, not rules.
 
 Browser and harness share five focused positions with questions, observation
 prompts, and legal capture probes: commitment, formation, exchange/retries, lone
 pawn versus queen, and defense through a friendly pawn. Harness `--inspect`
-compares these probes without bot policy; self-play remains separate. Observe
+reports these probes without bot policy; self-play remains separate. Observe
 retaliation and quiet alternatives before drawing conclusions from capture odds.
 
 ## Playtest Questions
@@ -187,7 +167,7 @@ Games and preferences persist locally through tv-shared storage. Copy/paste and
 file transfer use JSON replay records with standard starting FEN, seed,
 settings, and moves; no PGN extension has been defined.
 
-Compare equal, capturer-only, all-contributor, and self-bonus strength on the included small
-contested positions before selecting a formula. Configuration and seeded game
+Tune α, k, self bonus, self-defense, and x-ray support on the included small
+contested positions. Configuration and seeded game
 records can be shared between UI and harness. Turn-capped or immobile harness
 runs are unresolved; they do not establish draw rules. See README.md for commands.

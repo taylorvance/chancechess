@@ -7,12 +7,12 @@ import {
   DEFAULT_CONFIG,
   fromFen,
   squareName,
-  Model,
+  captureOdds,
   seedNumber,
   VALUES,
   validateConfig,
 } from '../src/game/engine';
-import { compareCapture, captureExplanation } from '../src/game/workbench';
+import { captureExplanation } from '../src/game/workbench';
 import { SCENARIOS } from '../src/game/scenarios';
 import { createSession, parseSession, replay } from '../src/game/session';
 import type { Config } from '../src/game/engine';
@@ -42,7 +42,7 @@ const { values: args } = parseArgs({
 });
 if (args.help) {
   console.log(
-    'Chance Chess experiment harness\n\nCompare all four models with the same starting positions and seed labels.\n\nnpm run experiment -- [--games 20] [--max-plies 120] [--seed experiment-1]\n  [--scenario all|opening|commitment|formation|exchange|self-defense|battery]\n  [--alpha 0.5] [--multiplier 2] [--king-value 1] [--self-bonus 0.5] [--self-defense] [--xray-support] [--json]\n  [--inspect]                       Compare authored captures without bot play\n  [--record /tmp/chance-record.json]   Save the first run for browser replay\n  [--replay /tmp/chance-record.json]   Inspect a browser or harness record\n\nSimple heuristic self-play; capped/immobile runs are unresolved, not draws.',
+    'Chance Chess experiment harness\n\nExplore weighted contributors with a configurable self bonus.\n\nnpm run experiment -- [--games 20] [--max-plies 120] [--seed experiment-1]\n  [--scenario all|opening|commitment|formation|exchange|self-defense|battery]\n  [--alpha 0.5] [--multiplier 2] [--king-value 1] [--self-bonus 0.5] [--self-defense] [--xray-support] [--json]\n  [--inspect]                       Inspect authored captures without bot play\n  [--record /tmp/chance-record.json]   Save the first run for browser replay\n  [--replay /tmp/chance-record.json]   Inspect a browser or harness record\n\nSimple heuristic self-play; capped/immobile runs are unresolved, not draws.',
   );
 } else if (args.replay) {
   const session = parseSession(readFileSync(args.replay, 'utf8'));
@@ -66,91 +66,85 @@ if (args.help) {
   if (!scenarios.length) throw new Error(`Unknown scenario: ${args.scenario}`);
   const rows = [];
   let first: Session | undefined;
-  for (const scenario of scenarios)
-    for (const model of Object.values(Model)) {
-      const config: Config = {
-        ...DEFAULT_CONFIG,
-        model,
-        alpha: Number(args.alpha),
-        attackMultiplier: Number(args.multiplier),
-        kingValue: Number(args['king-value']),
-        selfBonus: Number(args['self-bonus']),
-        selfDefense: args['self-defense'],
-        xraySupport: args['xray-support'],
-      };
-      validateConfig(config);
-      if (args.inspect) {
-        const position = fromFen(scenario.fen);
-        for (const move of scenario.probes) {
-          const row = compareCapture(position, move, config).find(
-            (row) => row.model === model,
-          )!;
-          rows.push({
-            scenario: scenario.id,
-            model,
-            capture: `${squareName(move.from)}–${squareName(move.to)}`,
-            attack: row.odds.attack,
-            defense: row.odds.defense,
-            probability: row.odds.probability,
-            explanation: captureExplanation(position, move, config),
-            question: scenario.question,
-            watch: scenario.watch,
-          });
-        }
-        continue;
+  for (const scenario of scenarios) {
+    const config: Config = {
+      ...DEFAULT_CONFIG,
+      alpha: Number(args.alpha),
+      attackMultiplier: Number(args.multiplier),
+      kingValue: Number(args['king-value']),
+      selfBonus: Number(args['self-bonus']),
+      selfDefense: args['self-defense'],
+      xraySupport: args['xray-support'],
+    };
+    validateConfig(config);
+    if (args.inspect) {
+      const position = fromFen(scenario.fen);
+      for (const move of scenario.probes) {
+        const odds = captureOdds(position, move, config)!;
+        rows.push({
+          scenario: scenario.id,
+          capture: `${squareName(move.from)}–${squareName(move.to)}`,
+          attack: odds.attack,
+          defense: odds.defense,
+          probability: odds.probability,
+          explanation: captureExplanation(position, move, config),
+          question: scenario.question,
+          watch: scenario.watch,
+        });
       }
-      let whiteWins = 0,
-        blackWins = 0,
-        attempts = 0,
-        failures = 0,
-        captures = 0,
-        plies = 0,
-        materialRemoved = 0;
-      for (let game = 0; game < games; game++) {
-        const session = createSession(
-          scenario.fen,
-          `${args.seed}-${game}`,
-          config,
-        );
-        let position = replay(session).position;
-        let policyState = seedNumber(`${session.seed}-policy`);
-        for (let ply = 0; ply < maxPlies && !position.winner; ply++) {
-          const choice = chooseMove(position, config, policyState);
-          policyState = choice.policyState;
-          if (!choice.move) break;
-          session.moves.push(choice.move);
-          const transition = applyMove(position, choice.move, config);
-          position = transition.position;
-          const result = transition.result;
-          plies++;
-          if (result.captured) {
-            attempts++;
-            if (result.success) {
-              captures++;
-              materialRemoved += VALUES[result.captured];
-            } else failures++;
-          }
-        }
-        if (position.winner === Color.White) whiteWins++;
-        if (position.winner === Color.Black) blackWins++;
-        first ??= session;
-      }
-      rows.push({
-        scenario: scenario.id,
-        model,
-        games,
-        selfDefense: config.selfDefense,
-        xraySupport: config.xraySupport,
-        whiteWins,
-        blackWins,
-        unresolved: games - whiteWins - blackWins,
-        attempts,
-        failures,
-        captures,
-        meanPlies: +(plies / games).toFixed(1),
-        meanMaterialRemoved: +(materialRemoved / games).toFixed(2),
-      });
+      continue;
     }
+    let whiteWins = 0,
+      blackWins = 0,
+      attempts = 0,
+      failures = 0,
+      captures = 0,
+      plies = 0,
+      materialRemoved = 0;
+    for (let game = 0; game < games; game++) {
+      const session = createSession(
+        scenario.fen,
+        `${args.seed}-${game}`,
+        config,
+      );
+      let position = replay(session).position;
+      let policyState = seedNumber(`${session.seed}-policy`);
+      for (let ply = 0; ply < maxPlies && !position.winner; ply++) {
+        const choice = chooseMove(position, config, policyState);
+        policyState = choice.policyState;
+        if (!choice.move) break;
+        session.moves.push(choice.move);
+        const transition = applyMove(position, choice.move, config);
+        position = transition.position;
+        const result = transition.result;
+        plies++;
+        if (result.captured) {
+          attempts++;
+          if (result.success) {
+            captures++;
+            materialRemoved += VALUES[result.captured];
+          } else failures++;
+        }
+      }
+      if (position.winner === Color.White) whiteWins++;
+      if (position.winner === Color.Black) blackWins++;
+      first ??= session;
+    }
+    rows.push({
+      scenario: scenario.id,
+      games,
+      selfDefense: config.selfDefense,
+      xraySupport: config.xraySupport,
+      whiteWins,
+      blackWins,
+      unresolved: games - whiteWins - blackWins,
+      attempts,
+      failures,
+      captures,
+      meanPlies: +(plies / games).toFixed(1),
+      meanMaterialRemoved: +(materialRemoved / games).toFixed(2),
+    });
+  }
   if (args.inspect && args.record)
     throw new Error('--inspect does not play games; omit --record.');
   if (args.record && first)
@@ -166,8 +160,8 @@ if (args.help) {
     xraySupport: args['xray-support'],
     policy: args.inspect ? 'authored-captures' : 'heuristic-v1',
     note: args.inspect
-      ? 'Identical authored positions and captures across all models; no RNG or bot moves. Odds alone do not establish trade quality or balance.'
-      : 'Unresolved includes capped and immobile runs. Model-specific choices diverge; seed labels are shared, not matched move histories. Material uses ordinary values (king = 1).',
+      ? 'Authored positions and captures; no RNG or bot moves. Odds alone do not establish trade quality or balance.'
+      : 'Unresolved includes capped and immobile runs. Material uses ordinary values (king = 1).',
     rows,
   };
   if (args.json) console.log(JSON.stringify(report, null, 2));
@@ -184,8 +178,7 @@ if (args.help) {
         if (!probes.length)
           console.log('No authored capture at this starting position.');
         for (const row of probes)
-          if ('explanation' in row)
-            console.log(`${row.model}: ${row.explanation}`);
+          if ('explanation' in row) console.log(row.explanation);
       }
     } else console.table(rows);
   }

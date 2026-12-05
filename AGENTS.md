@@ -27,8 +27,9 @@ hero, taglines, or promotional labels; keep New game visible and promotion on-bo
 Piece exposure must work on tap with one compact weights/formula hint at the bottom; do not switch inspection on hover or focus or repeat formula cards per attacker.
 Keep information visible without tooltips and phone controls at least 44px; preserve the board’s square grid.
 
-The four strength models are an ongoing experiment, not a fresh question awaiting
-the user. See SPEC.md for active rule trials, unresolved draw handling, and deferred
+Strength uses weighted contributors with a configurable self bonus; do not restore
+the removed model selector. Set b = 0 to remove the bonus and α = 0 for equal base
+weights. See SPEC.md for active rule trials, unresolved draw handling, and deferred
 PGN/Lichess work. Keep self-defense and x-ray support configurable for experiments.
 
 X-ray support requires each intervening friendly piece to influence the same target;

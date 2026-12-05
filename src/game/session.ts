@@ -17,7 +17,14 @@ export function createSession(
   return {
     initialFen,
     seed,
-    config: { ...config },
+    config: {
+      alpha: config.alpha,
+      attackMultiplier: config.attackMultiplier,
+      kingValue: config.kingValue,
+      selfBonus: config.selfBonus,
+      selfDefense: config.selfDefense,
+      xraySupport: config.xraySupport,
+    },
     moves: [],
   };
 }

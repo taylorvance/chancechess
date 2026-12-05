@@ -89,7 +89,7 @@ try {
     const core = await page.locator('.replay-bar').boundingBox();
     assert.ok(
       core.y + core.height <= viewport.height,
-      `Core controls fit ${viewport.width}×${viewport.height}`,
+      `Core controls fit ${viewport.width}×${viewport.height}: ${JSON.stringify(core)}`,
     );
   }
   await page.setViewportSize({ width: 1366, height: 768 });
@@ -106,6 +106,43 @@ try {
     .getByRole('button', { name: 'e4 empty, available move', exact: true })
     .click();
   assert.match(await page.locator('.turn-status').innerText(), /Black to move/);
+  assert.equal(
+    await page.locator('.history-move[aria-current="step"]').innerText(),
+    'e4',
+  );
+  await page.getByRole('button', { name: 'First turn', exact: true }).click();
+  assert.equal(await page.locator('.move-log li').count(), 1);
+  assert.equal(await page.locator('.history-move[aria-current]').count(), 0);
+  assert.equal(
+    await page
+      .getByRole('button', { name: 'Previous turn', exact: true })
+      .isDisabled(),
+    true,
+  );
+  await page.getByRole('button', { name: 'Latest turn', exact: true }).click();
+  assert.equal(
+    await page
+      .getByRole('button', { name: 'Next turn', exact: true })
+      .isDisabled(),
+    true,
+  );
+  await page.keyboard.press('ArrowLeft');
+  assert.equal(
+    await page.getByLabel('Replay turn', { exact: true }).inputValue(),
+    '0',
+  );
+  await page.keyboard.press('ArrowRight');
+  assert.equal(
+    await page.getByLabel('Replay turn', { exact: true }).inputValue(),
+    '1',
+  );
+  await page.keyboard.press('Home');
+  await page.keyboard.press('End');
+  assert.equal(
+    await page.getByLabel('Replay turn', { exact: true }).inputValue(),
+    '1',
+  );
+
   await page.getByRole('button', { name: '↶ Undo', exact: true }).click();
   assert.match(await page.locator('.turn-status').innerText(), /White to move/);
   await openSettings();
@@ -134,18 +171,14 @@ try {
     .getByLabel('Starting position', { exact: true })
     .selectOption('commitment');
   await openSettings();
-  await page
-    .getByLabel('Strength model', { exact: true })
-    .selectOption('commitment');
-  const bonus = page.getByLabel('Self bonus b (All + bonus)', {
-    exact: true,
-  });
+  assert.equal(
+    await page.getByLabel('Strength model', { exact: true }).count(),
+    0,
+  );
+  const bonus = page.getByLabel('Self bonus b', { exact: true });
   assert.equal(await bonus.inputValue(), '0.5');
   await bonus.fill('0.7');
   assert.equal(await bonus.inputValue(), '0.7');
-  await page
-    .getByLabel('Strength model', { exact: true })
-    .selectOption('capturer');
   await startGame();
   await closeSettings();
   await page
@@ -155,11 +188,11 @@ try {
     await page.locator('.decision-panel').innerText(),
     /black rook on d5/,
   );
-  assert.match(await page.locator('.exposure-score').innerText(), /71%/);
+  assert.match(await page.locator('.exposure-score').innerText(), /82%/);
   assert.equal(await page.locator('.threat-list li').count(), 3);
   assert.match(
     await page.locator('.threat-list li').first().innerText(),
-    /queen · b3.*71%/s,
+    /queen · b3.*82%/s,
   );
   assert.equal(await page.locator('.square.threatening').count(), 0);
   assert.equal(await page.locator('.square.defending').count(), 0);
@@ -176,17 +209,17 @@ try {
     .click();
   await closeSettings();
   await page.getByLabel('Capture details', { exact: true }).selectOption('35');
-  assert.match(await page.locator('.probability').innerText(), /71/);
+  assert.match(await page.locator('.probability').innerText(), /82/);
   const hint = page.getByLabel('How weights affect odds', { exact: true });
   assert.match(
     await hint.innerText(),
     /Chance = kA \/ \(kA \+ D\), with k = 1/,
   );
-  assert.match(await hint.innerText(), /supports and defenders count as 1/);
-  assert.match(await hint.innerText(), /A = 5.00 · D = 2.00 · k = 1/);
+  assert.match(await hint.innerText(), /Capturer × 1.7/);
+  assert.match(await hint.innerText(), /A = 9.07 · D = 2.00 · k = 1/);
   assert.match(
     await hint.innerText(),
-    /1 × 5.00 \/ \(1 × 5.00 \+ 2.00\) ≈ 71.4%/,
+    /1 × 9.07 \/ \(1 × 9.07 \+ 2.00\) ≈ 81.9%/,
   );
   assert.equal(await page.locator('.decision-panel .odds-hint').count(), 1);
   assert.equal(
@@ -195,7 +228,7 @@ try {
   );
   await page.getByLabel('Capture details', { exact: true }).selectOption('35');
   await page.getByLabel('Capture details', { exact: true }).blur();
-  assert.match(await page.locator('.probability').innerText(), /71/);
+  assert.match(await page.locator('.probability').innerText(), /82/);
   assert.equal(await page.locator('.move-log li').count(), 0);
   await page.screenshot({
     path: join(tmpdir(), 'chance-chess-capture.png'),
@@ -205,11 +238,11 @@ try {
   await page
     .getByLabel('Workbench capture', { exact: true })
     .selectOption({ label: 'queen b3 → d5' });
-  const comparison = page.getByRole('table', {
-    name: 'Capture model comparison',
-  });
-  assert.match(await comparison.innerText(), /71.4%/);
-  assert.equal(await comparison.locator('tbody tr').count(), 4);
+  assert.equal(
+    await page.getByRole('table', { name: 'Capture model comparison' }).count(),
+    0,
+  );
+  assert.match(await page.locator('.worked-formula').innerText(), /81.9%/);
   await page
     .locator('.math-workbench')
     .screenshot({ path: join(tmpdir(), 'chance-chess-workbench.png') });
@@ -222,7 +255,7 @@ try {
     ),
     page
       .getByRole('button', {
-        name: 'd5 black rook, capture 71 percent',
+        name: 'd5 black rook, capture 82 percent',
         exact: true,
       })
       .click(),
@@ -239,7 +272,7 @@ try {
   );
   assert.match(
     await page.locator('.decision-panel').innerText(),
-    /Rolled 90.80 \/ 100; needed less than 71.43/,
+    /Rolled 90.80 \/ 100; needed less than 81.93/,
   );
   assert.equal(
     await page.locator('.capture-failure .capture-badge').innerText(),
@@ -258,7 +291,8 @@ try {
   const exported = await readFile(await download.path(), 'utf8');
   const record = JSON.parse(exported);
   assert.equal(record.moves.length, 1);
-  assert.equal(record.config.model, 'capturer');
+  assert.equal('model' in record.config, false);
+  assert.equal(record.config.selfBonus, 0.7);
   await writeFile(join(tmpdir(), 'chance-chess-browser-record.json'), exported);
   await closeSettings();
   await page.getByLabel('Show influence').check();
@@ -276,8 +310,8 @@ try {
   assert.equal(await page.locator('.capture-badge').count(), 0);
   await openSettings();
   assert.equal(
-    await page.getByLabel('Strength model', { exact: true }).inputValue(),
-    'capturer',
+    await page.getByLabel('Self bonus b', { exact: true }).inputValue(),
+    '0.7',
   );
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
   await closeSettings();
@@ -300,10 +334,16 @@ try {
     .getByRole('button', { name: 'Load record', exact: true })
     .click();
   await dialog.waitFor({ state: 'hidden' });
-  assert.equal(await page.locator('.replay-bar>span').innerText(), '0 / 1');
+  assert.equal(
+    await page.locator('.replay-bar>span:first-of-type').innerText(),
+    '0 / 1',
+  );
   await page.reload();
   await page.getByRole('link', { name: 'chance chess', exact: true }).waitFor();
-  assert.equal(await page.locator('.replay-bar>span').innerText(), '0 / 1');
+  assert.equal(
+    await page.locator('.replay-bar>span:first-of-type').innerText(),
+    '0 / 1',
+  );
   await openSettings();
   // Plain HTTP and denied clipboard permissions expose selectable text instead.
   await page.evaluate(() => {
@@ -336,7 +376,9 @@ try {
     .getByRole('button', { name: 'Next turn', exact: true })
     .waitFor({ state: 'visible' });
   await page.waitForFunction(
-    () => document.querySelector('.replay-bar>span')?.textContent === '0 / 1',
+    () =>
+      document.querySelector('.replay-bar>span:first-of-type')?.textContent ===
+      '0 / 1',
   );
   await closeSettings();
   await page
@@ -494,7 +536,7 @@ try {
     .getByRole('checkbox', { name: 'Target self-defense', exact: true })
     .check();
   assert.match(
-    await page.locator('.model-note').innerText(),
+    await page.locator('.strength-note').innerText(),
     /self-defense off/,
   );
   await openSettings();
@@ -528,7 +570,7 @@ try {
   await page.getByRole('link', { name: 'chance chess', exact: true }).waitFor();
   assert.equal(await page.locator('.move-log li').count(), 1);
   assert.match(
-    await page.locator('.model-note').innerText(),
+    await page.locator('.strength-note').innerText(),
     /self-defense on/,
   );
   await openSettings();
@@ -559,7 +601,7 @@ try {
   await page
     .getByRole('button', { name: 'd4 white rook', exact: true })
     .click();
-  assert.match(await page.locator('.exposure-score').innerText(), /43%/);
+  assert.match(await page.locator('.exposure-score').innerText(), /40%/);
   assert.equal(await page.locator('.square.supporting').count(), 0);
   assert.equal(await page.locator('.move-log li').count(), 0);
   await closeSettings();
@@ -582,7 +624,7 @@ try {
     page.locator('.attacking-piece').waitFor(),
     page
       .getByRole('button', {
-        name: 'd4 white rook, capture 43 percent',
+        name: 'd4 white rook, capture 40 percent',
         exact: true,
       })
       .click(),
@@ -650,9 +692,8 @@ try {
     .getByRole('checkbox', { name: 'X-ray support', exact: true })
     .check();
   await openSettings();
-  await page
-    .getByLabel('Strength model', { exact: true })
-    .selectOption('equal');
+  await page.getByLabel('Strength exponent α', { exact: true }).fill('0');
+  await page.getByLabel('Self bonus b', { exact: true }).fill('0');
   await closeSettings();
   await page
     .getByRole('button', { name: 'Paste / type record', exact: true })
@@ -699,7 +740,14 @@ try {
     isMobile: true,
   });
   await touchPage.goto(url);
-  for (const name of ['Settings', 'Flip board', 'Previous turn', 'Next turn']) {
+  for (const name of [
+    'Settings',
+    'Flip board',
+    'First turn',
+    'Previous turn',
+    'Next turn',
+    'Latest turn',
+  ]) {
     const box = await touchPage
       .getByRole('button', { name, exact: true })
       .boundingBox();
@@ -746,7 +794,7 @@ try {
     await touchExposure.locator('.threat-list .odds-hint').count(),
     0,
   );
-  assert.match(await touchHint.innerText(), /Each contributor counts as 1/);
+  assert.match(await touchHint.innerText(), /Piece weight = value\^0/);
   assert.match(await touchHint.innerText(), /Highest chance: queen d8/);
   assert.match(await touchHint.innerText(), /A = 1.00 · D = 1.00 · k = 1/);
   assert.match(
@@ -843,6 +891,71 @@ try {
   );
   await page.keyboard.press('Escape');
   await page.locator('.settings-dialog').waitFor({ state: 'hidden' });
+  // Keep the complete record while navigating a longer history, including
+  // black-to-move FENs and scrolling the selected move into view.
+  const navigationRecord = {
+    ...record,
+    initialFen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR b KQkq - 0 7',
+    moves: Array.from(
+      { length: 40 },
+      (_, i) =>
+        [
+          { from: 57, to: 42 },
+          { from: 1, to: 18 },
+          { from: 42, to: 57 },
+          { from: 18, to: 1 },
+        ][i % 4],
+    ),
+  };
+  await page
+    .getByRole('button', { name: 'Paste / type record', exact: true })
+    .click();
+  await dialog.getByRole('textbox').fill(JSON.stringify(navigationRecord));
+  await dialog
+    .getByRole('button', { name: 'Load record', exact: true })
+    .click();
+  await page.getByRole('button', { name: 'Latest turn', exact: true }).click();
+  assert.equal(await page.locator('.move-log li').count(), 40);
+  assert.equal(await page.locator('.move-index').first().innerText(), '7.');
+  assert.equal(
+    await page
+      .locator('.move-log li')
+      .first()
+      .locator('button')
+      .getAttribute('class'),
+    'history-move black',
+  );
+  assert.equal(
+    await page.locator('.history-move[aria-current="step"]').innerText(),
+    'Nb1',
+  );
+  assert.ok(
+    await page.locator('.move-log').evaluate((list) => list.scrollTop > 0),
+  );
+  await page.getByRole('button', { name: 'First turn', exact: true }).click();
+  assert.equal(
+    await page.getByLabel('Replay turn', { exact: true }).inputValue(),
+    '0',
+  );
+  assert.equal(await page.locator('.move-log li').count(), 40);
+  assert.equal(
+    await page.locator('.move-log').evaluate((list) => list.scrollTop),
+    0,
+  );
+  await page.getByRole('button', { name: 'Next turn', exact: true }).click();
+  assert.equal(
+    await page.locator('.history-move[aria-current="step"]').innerText(),
+    'Nc6',
+  );
+  assert.equal(
+    await page.locator('.move-log').evaluate((list) => list.scrollTop),
+    0,
+  );
+  await page.getByRole('button', { name: 'Latest turn', exact: true }).click();
+  await page.screenshot({
+    path: join(tmpdir(), 'chance-chess-navigation.png'),
+    fullPage: true,
+  });
   await touchPage.close();
   assert.deepEqual(errors, []);
   console.log(

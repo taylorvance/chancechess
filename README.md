@@ -51,13 +51,13 @@ promotion choices, and inspection panels; colors do not depend on platform fonts
 Experiment settings offers a standard opening, five focused playtest positions, or a
 custom FEN. Open it with the Settings gear; New game stays in the main header. The core desktop UI
 sizes to the viewport. Start a new game to apply the starting position, seed, or probability
-settings. Player mode takes effect immediately. Equal strength is the initial
-baseline; all models default to attack multiplier k = 2, with α = 0.5 and king base value = 1.
-Fresh browser defaults enable the self-defense trial: the target adds `value^α` to D
-in every model, separately from external defenders (multiplied by 1 + b in
-All + self bonus). A lone pawn then has 40%
-against an unsupported queen at α = ½ and k = 2. Toggle Target self-defense in the bench
-and start a new game to compare.
+settings. Player mode takes effect immediately. Strength uses weighted contributors
+with a self bonus: each piece contributes `value^α`, with the capturer and target
+receiving an additional `b × strength`. Defaults are α = 0.5, k = 2, king base
+value = 1, and b = 0.5. Set b = 0 to remove the bonus; α = 0 makes base weights equal.
+Fresh browser defaults enable target self-defense, separately from external defenders.
+A lone pawn has 40% against an unsupported queen at α = ½ and k = 2.
+Toggle Target self-defense in settings and start a new game to compare.
 Fresh browser defaults also enable friendly x-ray support. Sliding influence passes
 through a friend only when that piece also influences the same target. Doubled
 rooks support down a file; a pawn on that file blocks the battery. Enemies block it.
@@ -71,13 +71,10 @@ pawn's square. Arrow keys navigate board squares; Escape clears selection.
 The math workbench inside Experiment settings previews pending settings against
 captures on the **current board** without changing play or consuming randomness.
 It shows the three stages (influence, strength, probability), piece weights,
-α/k presets, attack/defense ratio curves, all four models side by side, and a
-worked formula with named contributors. Start a new game to apply settings.
-The fourth model, All + self bonus, weights all contributors and adds
-`b × capturer strength` to A and, with self-defense enabled,
-`b × target strength` to D. Supporting pieces keep their normal weights.
-Set b in Experiment settings (default 0.5, range 0–2); 0 matches All contributors.
-Only this model uses the bonus; disabling self-defense removes the entire target contribution.
+α/k presets, attack/defense ratio curves, and a worked formula with named contributors.
+Start a new game to apply settings. Set b in Experiment settings (default 0.5,
+range 0–2); supporting pieces retain their normal weights. Disabling self-defense
+removes the entire target contribution, including its bonus.
 Each starting position has an authored question and observation prompt shared
 with the harness. Choose a focused position and start a game to explore it;
 inspect retaliation after successful captures as well as the original odds.
@@ -98,7 +95,13 @@ Use Copy record or Paste / type record beside the move history to transfer games
 without files; file import/export remains available. If clipboard access is blocked
 (such as plain HTTP on Devhost), Copy record opens selectable text for manual copy.
 Import recomputes every turn using the current rules and seed, and lets you continue from a
-prior position. Undo restores the random state, so retrying reproduces its roll.
+prior position. First/back/forward/latest buttons below the board step through history;
+←/→ and Home/End do the same outside the board and form fields. Arrow keys on the
+board still move focus between squares. The chronological White/Black move list stays
+at the top of the sidebar during review and highlights the selected move. Moves
+use algebraic notation without check markers; failed captures retain their attempted notation and show “missed”
+with the odds and roll. Continue from here explicitly replaces later history.
+Undo restores the random state, so retrying reproduces its roll.
 
 Records are JSON, **not PGN**: initial FEN, seed, probability configuration,
 and moves. Starting positions use standard FEN without new fields; this variant
@@ -124,15 +127,15 @@ npm run experiment -- --games 1 --record /tmp/chance-record.json
 npm run experiment -- --replay /tmp/chance-record.json
 ```
 
-`--inspect` compares authored capture probes in identical positions across all
-models, with A/D totals, odds, the playtest question, and what to observe. It runs
-no bot or random draws; `--json` exposes the same evidence for analysis. The five
+`--inspect` reports authored capture probes in identical positions with A/D totals,
+odds, the playtest question, and what to observe. It runs no bot or random draws; `--json` exposes the same evidence for analysis. The five
 focused cases cover commitment, formations, retries/retaliation, target resistance,
 and x-ray batteries. Prompts are hypotheses to test, not balance conclusions.
 
-All four models run on each selected scenario with shared seed labels. Flags
-`--alpha`, `--multiplier`, and `--king-value` vary the curve. `--self-bonus` sets the new model’s bonus (default 0.5, range 0–2). `--record` saves the
-first simulated game for browser import. `--self-defense` adds target strength;
+Each selected scenario runs with the configured strength variables. Flags
+`--alpha`, `--multiplier`, and `--king-value` vary the curve. `--self-bonus` sets
+the direct participants’ bonus (default 0.5, range 0–2). `--record` saves the first
+simulated game for browser import. `--self-defense` adds target strength;
 `--xray-support` enables compatible support chains. Omit both for the
 no-self-defense/no-x-ray configuration, still at k = 2. Use `--multiplier 1`
 for the original attack multiplier. `--replay` also accepts browser exports under the current rules.
@@ -140,11 +143,12 @@ for the original attack multiplier. `--replay` also accepts browser exports unde
 attempts, failures, casualties, material removed, and mean game length.
 
 The bot uses a small expected-capture/exposure heuristic with seeded tie breaks.
-Its choices diverge between models; shared seeds do not imply matched move
+Its choices can diverge between settings; shared seeds do not imply matched move
 histories. Capped and immobile games are **unresolved**, not adjudicated draws.
 Use curated positions and replay to investigate trades; self-play win rates alone
 cannot establish balance or fun. Repetition/no-progress rules remain undecided.
-The four probability models remain under trial; no final model has been selected.
+Weighted contributors with a self bonus is the selected strength formula; its
+parameters remain tunable.
 
 ## GitHub Pages
 

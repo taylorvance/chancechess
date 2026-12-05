@@ -3,7 +3,6 @@ import {
   captureSquare,
   contributors,
   legalMoves,
-  Model,
   opposite,
   pieceStrength,
   selfDefenseContribution,
@@ -64,10 +63,7 @@ export function pieceExposure(
   ).map((square) => ({
     square,
     piece: position.board[square]!,
-    strength:
-      config.model === Model.All || config.model === Model.Commitment
-        ? pieceStrength(position.board[square]!, config)
-        : 1,
+    strength: pieceStrength(position.board[square]!, config),
   }));
   return {
     square,

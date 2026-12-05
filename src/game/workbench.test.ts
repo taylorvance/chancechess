@@ -1,13 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
+  captureOdds,
   DEFAULT_CONFIG,
   fromFen,
   legalMoves,
-  Model,
   squareIndex,
 } from './engine';
 import { SCENARIOS } from './scenarios';
-import { compareCapture } from './workbench';
 
 const config = {
   ...DEFAULT_CONFIG,
@@ -16,63 +15,62 @@ const config = {
   xraySupport: true,
 };
 describe('authored playtests', () => {
-  it('has legal captures for every authored probe across all models, without changing position or RNG', () => {
+  it('inspects every authored capture without changing position or RNG', () => {
     for (const scenario of SCENARIOS) {
       const position = fromFen(scenario.fen);
       const before = structuredClone(position);
       for (const move of scenario.probes) {
         expect(legalMoves(position)).toContainEqual(move);
-        for (const row of compareCapture(position, move, config)) {
-          expect(row.odds).not.toBeNull();
-          expect(row.odds.probability).toBeGreaterThan(0);
-          expect(row.odds.probability).toBeLessThanOrEqual(1);
-        }
+        const odds = captureOdds(position, move, config)!;
+        expect(odds.probability).toBeGreaterThan(0);
+        expect(odds.probability).toBeLessThanOrEqual(1);
       }
       expect(position).toEqual(before);
     }
   });
-  it('isolates target resistance even under equal-strength contributions', () => {
+  it('isolates target resistance with and without the self bonus', () => {
     const scenario = SCENARIOS.find((s) => s.id === 'self-defense')!;
     const position = fromFen(scenario.fen);
-    for (const row of compareCapture(position, scenario.probes[0], config)) {
-      expect(row.odds.probability).toBe(0.25);
-    }
-    for (const row of compareCapture(position, scenario.probes[0], {
-      ...config,
-      selfDefense: false,
-    })) {
-      expect(row.odds.probability).toBe(1);
+    for (const selfBonus of [0, 0.5, 1]) {
+      expect(
+        captureOdds(position, scenario.probes[0], { ...config, selfBonus })!
+          .probability,
+      ).toBe(0.25);
+      expect(
+        captureOdds(position, scenario.probes[0], {
+          ...config,
+          selfBonus,
+          selfDefense: false,
+        })!.probability,
+      ).toBe(1);
     }
   });
-  it('separates capturer commitment from combined support', () => {
+  it('rewards capturer commitment only while the self bonus is positive', () => {
     const scenario = SCENARIOS.find((s) => s.id === 'commitment')!;
     const position = fromFen(scenario.fen);
-    const rows = scenario.probes.map((move) =>
-      compareCapture(position, move, config),
+    const odds = scenario.probes.map((move) =>
+      captureOdds(position, move, config)!,
     );
-    expect(rows[0][0].odds.probability).toBe(rows[1][0].odds.probability);
-    expect(rows[0][2].odds.probability).toBe(rows[1][2].odds.probability);
-    expect(rows[0][1].odds.probability).toBeGreaterThan(
-      rows[1][1].odds.probability,
+    expect(odds[0].probability).toBeGreaterThan(odds[1].probability);
+    expect(odds[1].probability).toBeGreaterThan(odds[2].probability);
+    const noBonus = scenario.probes.map(
+      (move) =>
+        captureOdds(position, move, { ...config, selfBonus: 0 })!.probability,
     );
-    expect(rows[1][1].odds.probability).toBeGreaterThan(
-      rows[2][1].odds.probability,
-    );
+    expect(new Set(noBonus).size).toBe(1);
   });
   it('isolates x-ray defenders from legal capture geometry', () => {
     const scenario = SCENARIOS.find((s) => s.id === 'battery')!;
     const position = fromFen(scenario.fen);
-    const baseline = compareCapture(position, scenario.probes[0], {
+    const baseline = captureOdds(position, scenario.probes[0], {
       ...config,
       xraySupport: false,
-    });
-    const trial = compareCapture(position, scenario.probes[0], config);
-    expect(baseline[0].odds.defenders.map((p) => p.square)).toEqual([
+    })!;
+    const trial = captureOdds(position, scenario.probes[0], config)!;
+    expect(baseline.defenders.map((p) => p.square)).toEqual([
       squareIndex('c3'),
     ]);
-    expect(trial[0].odds.defenders).toHaveLength(3);
-    expect(
-      trial.find((r) => r.model === Model.All)!.odds.probability,
-    ).toBeLessThan(baseline[2].odds.probability);
+    expect(trial.defenders).toHaveLength(3);
+    expect(trial.probability).toBeLessThan(baseline.probability);
   });
 });

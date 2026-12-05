@@ -10,7 +10,6 @@ import {
   VALUES,
 } from './game/engine';
 import type { Config, Move, Position } from './game/engine';
-import { compareCapture } from './game/workbench';
 
 const percent = (n: number) => `${(n * 100).toFixed(1)}%`;
 const moveKey = (m: Move) => `${m.from}-${m.to}-${m.promotion ?? ''}`;
@@ -61,13 +60,11 @@ export function MathWorkbench({
           square.
         </li>
         <li>
-          <strong>How much?</strong> Strength s = value<sup>α</sup>. Equal
-          counts everyone as 1; Capturer weights only the moving attacker; All
-          weights every attacker and defender. Target self-defense adds s to D
-          in every model when enabled. All + self bonus adds b × the capturer’s
-          strength to A (b = {config.selfBonus}). With self-defense enabled, it
-          also adds b × the target’s strength to D. Their listed contributions
-          include the bonus; supporting pieces receive no bonus.
+          <strong>How much?</strong> Each contributor adds strength s = value
+          <sup>α</sup>. The capturer adds (1 + b) × s to A, with b ={' '}
+          {config.selfBonus}. With self-defense enabled, the target adds (1 + b)
+          × s to D. Supporting pieces receive no bonus. Set b = 0 to remove the
+          bonus.
         </li>
         <li>
           <strong>What chance?</strong> P = kA / (kA + D). At k = 1, equal A and
@@ -104,8 +101,7 @@ export function MathWorkbench({
       <p className="small">
         α changes differences between pieces, not general attack bias. At α = 0
         all values become 1; at ½ the queen is 3; at 1 it is 9. King value is
-        provisional. With Equal and self-defense off, α and king value have no
-        effect.
+        provisional. The self bonus scales direct participants separately.
       </p>
       <div className="math-columns">
         <div>
@@ -140,8 +136,8 @@ export function MathWorkbench({
             </table>
           </div>
           <p className="muted small">
-            These weights apply only to the roles your model weights. The target
-            uses this strength whenever self-defense is on.
+            All supporting pieces use these weights. The capturer and, when
+            self-defense is on, the target also receive the self bonus.
           </p>
         </div>
         <figure className="math-curve">
@@ -213,7 +209,7 @@ export function MathWorkbench({
           </p>
         </figure>
       </div>
-      <h3>Compare the same capture</h3>
+      <h3>Inspect a capture</h3>
       {move && odds ? (
         <>
           <label className="math-capture-label">
@@ -232,38 +228,8 @@ export function MathWorkbench({
               ))}
             </select>
           </label>
-          <div className="math-table-wrap">
-            <table aria-label="Capture model comparison">
-              <thead>
-                <tr>
-                  <th>Model</th>
-                  <th>A</th>
-                  <th>D</th>
-                  <th>Chance</th>
-                </tr>
-              </thead>
-              <tbody>
-                {compareCapture(position, move, config).map((row) => (
-                  <tr
-                    key={row.model}
-                    aria-current={
-                      row.model === config.model ? 'true' : undefined
-                    }
-                  >
-                    <th>
-                      {row.label}
-                      {row.model === config.model ? ' · selected' : ''}
-                    </th>
-                    <td>{row.odds.attack.toFixed(2)}</td>
-                    <td>{row.odds.defense.toFixed(2)}</td>
-                    <td>{percent(row.odds.probability)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
           <p className="worked-formula">
-            Selected: {config.attackMultiplier} × {odds.attack.toFixed(2)} / (
+            Chance: {config.attackMultiplier} × {odds.attack.toFixed(2)} / (
             {config.attackMultiplier} × {odds.attack.toFixed(2)} +{' '}
             {odds.defense.toFixed(2)}) = {percent(odds.probability)}
           </p>
@@ -309,9 +275,8 @@ export function MathWorkbench({
           strongly; separate support and defense multipliers could change
           formation strength; a probability floor/ceiling could remove
           guaranteed outcomes. None is implemented or selected. First use α, k,
-          the four models, self-defense, and x-ray support to identify a
-          specific problem. Experiments and replays always use the current
-          rules.
+          the self bonus, self-defense, and x-ray support to identify a specific
+          problem. Experiments and replays always use the current rules.
         </p>
       </details>
     </section>

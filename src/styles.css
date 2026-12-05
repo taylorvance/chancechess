@@ -439,7 +439,7 @@ h3 {
   font-size: 13px;
   margin-bottom: 22px;
 }
-.model-note {
+.strength-note {
   border-top: 1px solid var(--line);
   padding-top: 18px;
   display: flex;
@@ -451,7 +451,7 @@ h3 {
   letter-spacing: 1.3px;
   color: var(--muted);
 }
-.model-note strong {
+.strength-note strong {
   font-size: 13px;
   font-weight: 600;
 }
@@ -663,7 +663,7 @@ h3 {
   line-height: 1;
 }
 .activity-panel {
-  margin-top: 24px;
+  margin-bottom: 20px;
 }
 .section-heading {
   display: flex;
@@ -683,36 +683,66 @@ h3 {
 .empty-log {
   padding: 22px 0 12px;
 }
+.move-log-heading,
 .move-log {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) minmax(0, 1fr);
+}
+.move-log-heading {
+  padding: 8px 0;
+  font-size: 11px;
+  color: var(--muted);
+  border-bottom: 1px solid var(--line);
+}
+.move-log {
+  position: relative;
   list-style: none;
   margin: 0;
-  padding: 9px 0;
+  padding: 0;
   max-height: 228px;
   overflow: auto;
+  align-items: stretch;
 }
 .move-log li {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  padding: 5px 0;
-  font-size: 11px;
+  display: contents;
 }
 .move-index {
+  grid-column: 1;
+  padding-top: 10px;
+  text-align: center;
   color: var(--muted);
-  font-size: 10px;
-  width: 17px;
-}
-.log-dot {
-  width: 8px;
-  height: 8px;
+  font-size: 11px;
+  background: #e9e9e0;
 }
 .move-log button {
-  font-size: 11px;
-  text-align: left;
-  background: none;
+  min-width: 0;
+  padding: 8px;
   border: 0;
-  padding: 2px;
-  line-height: 1.6;
+  border-radius: 0;
+  border-bottom: 1px solid var(--line);
+  background: #fffef880;
+  text-align: left;
+  line-height: 1.5;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.history-move.white {
+  grid-column: 2;
+}
+.history-move.black {
+  grid-column: 3;
+}
+.move-log button[aria-current='step'] {
+  background: #d8e7c3;
+  box-shadow: inset 3px 0 #527b3d;
+  font-weight: 700;
+}
+.move-outcome {
+  display: block;
+  font-size: 11px;
+}
+.move-outcome.miss {
+  color: #9a483a;
 }
 .record-actions {
   display: grid;
@@ -763,20 +793,39 @@ h3 {
 .replay-bar {
   display: flex;
   align-items: center;
-  gap: 10px;
+  justify-content: center;
   flex-wrap: wrap;
-  font-size: 10px;
+  gap: 10px;
+  font-size: 12px;
   color: var(--muted);
   margin-top: 4px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
 }
-.replay-bar > button:not(.text-button) {
+.move-navigation {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  flex: 1 1 100%;
   border: 1px solid var(--line);
+  border-radius: 4px;
+  overflow: hidden;
+  background: #e9e9e0;
+}
+.move-navigation button {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  padding: 10px;
   background: transparent;
-  border-radius: 3px;
+  border: 0;
+  border-right: 1px solid var(--line);
   font-size: 18px;
-  width: 25px;
-  height: 25px;
-  line-height: 1;
+}
+.move-navigation button:last-child {
+  border-right: 0;
+}
+.move-navigation button:not(:disabled):hover {
+  background: #dce2d2;
 }
 .replay-bar input {
   accent-color: #6f8f52;
@@ -784,8 +833,11 @@ h3 {
   min-width: 60px;
   height: 5px;
 }
-.replay-bar .text-button {
+.navigation-hint {
   font-size: 10px;
+}
+.replay-bar .text-button {
+  font-size: 12px;
 }
 .settings-dialog {
   width: min(1000px, calc(100vw - 32px));
@@ -929,7 +981,7 @@ footer {
 }
 @media (min-width: 721px) {
   .app-shell {
-    --board-size: min(600px, max(280px, calc(100svh - 240px)));
+    --board-size: min(600px, max(280px, calc(100svh - 300px)));
     max-width: 1100px;
     padding-inline: 32px;
   }
@@ -1027,7 +1079,7 @@ footer {
   .decision-panel > .muted {
     margin-bottom: 16px;
   }
-  .model-note {
+  .strength-note {
     gap: 6px;
   }
   .activity-panel {

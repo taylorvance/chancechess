@@ -1,14 +1,6 @@
-import { captureOdds, MODEL_LABELS, Model, squareName } from './engine';
+import { captureOdds, squareName } from './engine';
 import type { Config, Move, Position } from './engine';
 
-// Counterfactual settings inspect identical geometry without advancing play or RNG.
-export function compareCapture(position: Position, move: Move, config: Config) {
-  return Object.values(Model).map((model) => ({
-    model,
-    label: MODEL_LABELS[model],
-    odds: captureOdds(position, move, { ...config, model })!,
-  }));
-}
 export function captureExplanation(
   position: Position,
   move: Move,

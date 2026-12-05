@@ -8,7 +8,7 @@ import {
   fromFen,
   Kind,
   legalMoves,
-  Model,
+  moveNotation,
   opposite,
   PROMOTIONS,
   randomStep,
@@ -26,10 +26,11 @@ const move = (from: string, to: string, promotion?: Kind): Move => ({
   to: sq(to),
   ...(promotion ? { promotion } : {}),
 });
-const config = (model: Config['model']): Config => ({
+const config = (overrides: Partial<Config> = {}): Config => ({
   ...DEFAULT_CONFIG,
   attackMultiplier: 1,
-  model,
+  selfBonus: 0,
+  ...overrides,
 });
 function withRoll(
   position: Position,
@@ -88,34 +89,21 @@ describe('capture probabilities', () => {
       3,
     );
   });
-  it('sums equal attackers and defenders, excluding self-defense', () => {
-    const odds = captureOdds(position, capture, config(Model.Equal))!;
+  it('can use equal weights by setting alpha and self bonus to zero', () => {
+    const odds = captureOdds(position, capture, config({ alpha: 0 }))!;
     expect(odds.attack).toBe(3);
     expect(odds.defense).toBe(2);
     expect(odds.probability).toBeCloseTo(0.6);
     expect(odds.defenders.map((p) => p.square)).not.toContain(sq('d5'));
   });
-  it('weights only the capturer in capturer mode', () => {
-    const odds = captureOdds(position, capture, config(Model.Capturer))!;
-    expect(odds.attack).toBe(5);
-    expect(odds.defense).toBe(2);
-    expect(odds.probability).toBeCloseTo(5 / 7);
-  });
-  it('weights support and defense in all-contributor mode', () => {
-    const odds = captureOdds(position, capture, config(Model.All))!;
+  it('weights every supporting piece and defender with self bonus disabled', () => {
+    const odds = captureOdds(position, capture, config())!;
     expect(odds.attack).toBeCloseTo(3 + Math.sqrt(5) + Math.sqrt(3));
     expect(odds.defense).toBe(2);
   });
-  it('alpha zero makes all three models identical', () => {
-    for (const model of [Model.Equal, Model.Capturer, Model.All])
-      expect(
-        captureOdds(position, capture, { ...config(model), alpha: 0 })!
-          .probability,
-      ).toBeCloseTo(0.6);
-  });
   it('adds a strength-relative capturer bonus without boosting supporting pieces', () => {
-    const base = captureOdds(position, capture, config(Model.All))!;
-    const boosted = captureOdds(position, capture, config(Model.Commitment))!;
+    const base = captureOdds(position, capture, config())!;
+    const boosted = captureOdds(position, capture, config({ selfBonus: 0.5 }))!;
     expect(boosted.attack).toBeCloseTo(base.attack + 0.5 * 3);
     expect(boosted.defense).toBe(base.defense);
     expect(boosted.attackers.reduce((n, p) => n + p.strength, 0)).toBeCloseTo(
@@ -126,14 +114,14 @@ describe('capture probabilities', () => {
     );
     expect(
       captureOdds(position, capture, {
-        ...config(Model.Commitment),
+        ...config({ selfBonus: 0.5 }),
         selfBonus: 0,
       }),
     ).toEqual(base);
     const rook = captureOdds(
       position,
       SCENARIOS[1].probes[1],
-      config(Model.Commitment),
+      config({ selfBonus: 0.5 }),
     )!;
     expect(boosted.probability).toBeGreaterThan(rook.probability);
   });
@@ -150,6 +138,8 @@ describe('capture probabilities', () => {
       captureOdds(position, capture, {
         ...DEFAULT_CONFIG,
         attackMultiplier: 2,
+        alpha: 0,
+        selfBonus: 0,
       })!.probability,
     ).toBeCloseTo(0.75);
   });
@@ -163,7 +153,7 @@ describe('capture probabilities', () => {
     const kings = fromFen('8/8/8/8/8/2p5/1k6/K7 w - - 0 1');
     expect(
       captureOdds(kings, move('a1', 'b2'), {
-        ...config(Model.Capturer),
+        ...config(),
         kingValue: 9,
       })!.attack,
     ).toBe(3);
@@ -235,7 +225,7 @@ describe('special moves', () => {
       const capture = move('e5', 'd6');
       const odds = captureOdds(position, capture, DEFAULT_CONFIG)!;
       expect(odds.target).toBe(sq('d5'));
-      expect(odds.attack).toBe(2);
+      expect(odds.attack).toBeCloseTo(Math.sqrt(5) + 1.5);
       expect(odds.defense).toBe(1);
       expect(odds.attackers.map((p) => p.square)).toContain(sq('e5'));
       const { position: after } = applyMove(
@@ -271,6 +261,34 @@ describe('special moves', () => {
       capture,
     ).position;
     expect(after.board[sq('a7')]?.kind).toBe(Kind.Pawn);
+  });
+});
+describe('algebraic move notation', () => {
+  it.each([
+    [START_FEN, 'e2', 'e4', undefined, 'e4'],
+    ['7k/8/8/8/8/8/8/1N5K w - - 0 1', 'b1', 'c3', undefined, 'Nc3'],
+    ['7k/8/8/3p4/4P3/8/8/K7 w - - 0 1', 'e4', 'd5', undefined, 'exd5'],
+    ['7k/8/8/3pP3/8/8/8/K7 w - d6 0 1', 'e5', 'd6', undefined, 'exd6'],
+    ['7k/8/8/8/8/8/8/R3K2R w KQ - 0 1', 'e1', 'g1', undefined, 'O-O'],
+    ['7k/8/8/8/8/8/8/R3K2R w KQ - 0 1', 'e1', 'c1', undefined, 'O-O-O'],
+    ['7k/P7/8/8/8/8/8/K7 w - - 0 1', 'a7', 'a8', Kind.Knight, 'a8=N'],
+    ['1r5k/P7/8/8/8/8/8/K7 w - - 0 1', 'a7', 'b8', Kind.Queen, 'axb8=Q'],
+    ['7k/8/8/8/8/8/8/1N3N1K w - - 0 1', 'b1', 'd2', undefined, 'Nbd2'],
+    ['7k/8/8/8/8/R7/8/R6K w - - 0 1', 'a1', 'a2', undefined, 'R1a2'],
+    ['7k/8/8/1N6/8/1N3N2/8/K7 w - - 0 1', 'b3', 'd4', undefined, 'Nb3d4'],
+  ])('labels %s %s–%s as %s', (fen, from, to, promotion, label) => {
+    expect(moveNotation(fromFen(fen), move(from, to, promotion))).toBe(label);
+  });
+  it('retains attempted notation when a capture fails', () => {
+    const position = fromFen(SCENARIOS[1].fen);
+    const capture = move('b3', 'd5');
+    const odds = captureOdds(position, capture, DEFAULT_CONFIG)!;
+    const result = applyMove(
+      withRoll(position, false, odds.probability),
+      capture,
+    ).result;
+    expect(result.success).toBe(false);
+    expect(result.notation).toBe('Qxd5');
   });
 });
 describe('records and harness', () => {
@@ -316,10 +334,14 @@ describe('records and harness', () => {
     expect(position).toEqual(before);
     expect(legalMoves(position)).toContainEqual(choice.move);
   });
-  it('plays valid reproducible games across every scenario and model', () => {
+  it('plays valid reproducible games across scenarios and bonus settings', () => {
     for (const scenario of SCENARIOS)
-      for (const model of Object.values(Model)) {
-        const session = createSession(scenario.fen, 'smoke', config(model));
+      for (const selfBonus of [0, 0.5, 1]) {
+        const session = createSession(
+          scenario.fen,
+          'smoke',
+          config({ selfBonus }),
+        );
         let position = replay(session).position,
           policy = seedNumber('policy');
         for (let i = 0; i < 30 && !position.winner; i++) {

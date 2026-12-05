@@ -9,21 +9,7 @@ export const Kind = {
   King: 'king',
 } as const;
 export type Kind = (typeof Kind)[keyof typeof Kind];
-export const Model = {
-  Equal: 'equal',
-  Capturer: 'capturer',
-  All: 'all',
-  Commitment: 'commitment',
-} as const;
-export type Model = (typeof Model)[keyof typeof Model];
-export const MODEL_LABELS: Record<Model, string> = {
-  equal: 'Equal strength',
-  capturer: 'Capturer strength',
-  all: 'All contributors',
-  commitment: 'All + self bonus',
-};
 export interface Config {
-  model: Model;
   alpha: number;
   attackMultiplier: number;
   kingValue: number;
@@ -32,7 +18,6 @@ export interface Config {
   xraySupport: boolean;
 }
 export const DEFAULT_CONFIG: Config = {
-  model: Model.Equal,
   alpha: 0.5,
   attackMultiplier: 2,
   kingValue: 1,
@@ -82,6 +67,7 @@ export interface Odds {
 }
 export interface TurnResult {
   move: Move;
+  notation: string;
   color: Color;
   piece: Kind;
   captured: Kind | null;
@@ -158,7 +144,6 @@ export function randomStep(state: number): { state: number; value: number } {
 }
 export function validateConfig(config: Config): void {
   if (
-    !Object.values(Model).includes(config.model) ||
     !Number.isFinite(config.alpha) ||
     config.alpha < 0 ||
     config.alpha > 2 ||
@@ -348,14 +333,8 @@ export function captureOdds(
     square,
     piece: position.board[square]!,
     strength:
-      config.model === Model.All ||
-      config.model === Model.Commitment ||
-      (config.model === Model.Capturer && square === move.from)
-        ? pieceStrength(position.board[square]!, config) *
-          (config.model === Model.Commitment && square === move.from
-            ? 1 + config.selfBonus
-            : 1)
-        : 1,
+      pieceStrength(position.board[square]!, config) *
+      (square === move.from ? 1 + config.selfBonus : 1),
   }));
   const defenders = contributors(
     position,
@@ -365,10 +344,7 @@ export function captureOdds(
   ).map((square) => ({
     square,
     piece: position.board[square]!,
-    strength:
-      config.model === Model.All || config.model === Model.Commitment
-        ? pieceStrength(position.board[square]!, config)
-        : 1,
+    strength: pieceStrength(position.board[square]!, config),
   }));
   const attack = attackers.reduce((n, p) => n + p.strength, 0);
   const selfDefense = selfDefenseContribution(position, target, config);
@@ -408,9 +384,7 @@ export function selfDefenseContribution(
     ? {
         square,
         piece,
-        strength:
-          pieceStrength(piece, config) *
-          (config.model === Model.Commitment ? 1 + config.selfBonus : 1),
+        strength: pieceStrength(piece, config) * (1 + config.selfBonus),
       }
     : null;
 }
@@ -533,6 +507,7 @@ export function applyMove(
     position: next,
     result: {
       move,
+      notation: moveNotation(position, move),
       color: piece.color,
       piece: piece.kind,
       captured,
@@ -541,6 +516,42 @@ export function applyMove(
       success,
     },
   };
+}
+const NOTATION: Record<Kind, string> = {
+  pawn: '',
+  knight: 'N',
+  bishop: 'B',
+  rook: 'R',
+  queen: 'Q',
+  king: 'K',
+};
+// Algebraic notation without check/checkmate, which do not constrain this variant.
+export function moveNotation(position: Position, move: Move): string {
+  const piece = position.board[move.from]!;
+  if (piece.kind === Kind.King && Math.abs(move.to - move.from) === 2)
+    return move.to > move.from ? 'O-O' : 'O-O-O';
+  const capture = captureSquare(position, move) !== null;
+  let origin = '';
+  if (piece.kind === Kind.Pawn) {
+    if (capture) origin = squareName(move.from)[0];
+  } else {
+    const others = legalMoves(position).filter(
+      (candidate) =>
+        candidate.to === move.to &&
+        candidate.from !== move.from &&
+        position.board[candidate.from]?.kind === piece.kind,
+    );
+    if (others.length) {
+      origin = others.every(
+        (candidate) => file(candidate.from) !== file(move.from),
+      )
+        ? squareName(move.from)[0]
+        : others.every((candidate) => rank(candidate.from) !== rank(move.from))
+          ? squareName(move.from)[1]
+          : squareName(move.from);
+    }
+  }
+  return `${NOTATION[piece.kind]}${origin}${capture ? 'x' : ''}${squareName(move.to)}${move.promotion ? `=${NOTATION[move.promotion]}` : ''}`;
 }
 export function moveLabel(result: TurnResult): string {
   const move = `${squareName(result.move.from)}${result.captured ? ' × ' : ' → '}${squareName(result.move.to)}${result.move.promotion ? ` = ${result.move.promotion}` : ''}`;

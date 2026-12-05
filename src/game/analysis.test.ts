@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { pieceExposure } from './analysis';
-import { DEFAULT_CONFIG, fromFen, Model, squareIndex as sq } from './engine';
+import { DEFAULT_CONFIG, fromFen, squareIndex as sq } from './engine';
 
 describe('piece exposure', () => {
   const fen = '7k/8/8/2p2n2/q2Q4/2P5/8/K2R4 w - - 0 1';
@@ -9,7 +9,6 @@ describe('piece exposure', () => {
     const before = structuredClone(position);
     const summary = pieceExposure(position, sq('d4'), {
       ...DEFAULT_CONFIG,
-      model: Model.Capturer,
       attackMultiplier: 1,
     })!;
     expect(summary.attackers.map((p) => p.square)).toEqual([
@@ -18,28 +17,26 @@ describe('piece exposure', () => {
       sq('c5'),
     ]);
     expect(summary.attackers.map((p) => p.probability)).toEqual([
-      5 / 7,
-      (Math.sqrt(3) + 2) / (Math.sqrt(3) + 4),
-      3 / 5,
+      (4.5 + Math.sqrt(3) + 1) / (4.5 + Math.sqrt(3) + 2 + Math.sqrt(5)),
+      (4 + 1.5 * Math.sqrt(3)) / (5 + 1.5 * Math.sqrt(3) + Math.sqrt(5)),
+      (4.5 + Math.sqrt(3)) / (5.5 + Math.sqrt(3) + Math.sqrt(5)),
     ]);
     expect(summary.defenders.map((p) => p.square)).toEqual([
       sq('d1'),
       sq('c3'),
     ]);
-    expect(summary.highestChance).toBeCloseTo(5 / 7);
+    expect(summary.highestChance).toBe(summary.attackers[0].probability);
     expect(position).toEqual(before);
   });
-  it('keeps equal/all-contributor odds independent of which normal attacker moves', () => {
-    for (const model of [Model.Equal, Model.All]) {
-      const summary = pieceExposure(fromFen(fen), sq('d4'), {
-        ...DEFAULT_CONFIG,
-        model,
-      })!;
-      expect(new Set(summary.attackers.map((p) => p.probability)).size).toBe(1);
-      expect(summary.defenders.reduce((n, p) => n + p.strength, 0)).toBeCloseTo(
-        model === Model.All ? Math.sqrt(5) + 1 : 2,
-      );
-    }
+  it('removes capturer dependence when the bonus is zero', () => {
+    const summary = pieceExposure(fromFen(fen), sq('d4'), {
+      ...DEFAULT_CONFIG,
+      selfBonus: 0,
+    })!;
+    expect(new Set(summary.attackers.map((p) => p.probability)).size).toBe(1);
+    expect(summary.defenders.reduce((n, p) => n + p.strength, 0)).toBeCloseTo(
+      Math.sqrt(5) + 1,
+    );
   });
   it('does not give an undefended queen self-defense against a pawn', () => {
     const position = fromFen('7k/8/8/2p5/3Q4/8/8/K7 w - - 0 1');

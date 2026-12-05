@@ -43,6 +43,8 @@ describe('saved play', () => {
     saved.session = createSession(SCENARIOS[1].fen, 'vibe-1', {
       ...DEFAULT_CONFIG,
       attackMultiplier: 1,
+      alpha: 0,
+      selfBonus: 0,
     });
     saved.session.moves.push({
       from: squareIndex('b3'),
