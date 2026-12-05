@@ -12,6 +12,8 @@ import type { Color, Config, Contributor, Piece, Position } from './engine';
 
 export interface CaptureThreat extends Contributor {
   probability: number;
+  attack: number;
+  defense: number;
   destination: number;
 }
 export interface PieceExposure {
@@ -46,6 +48,8 @@ export function pieceExposure(
     attackers.push({
       ...odds.attackers.find((p) => p.square === move.from)!,
       probability: odds.probability,
+      attack: odds.attack,
+      defense: odds.defense,
       destination: move.to,
     });
   }

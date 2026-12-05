@@ -29,7 +29,8 @@ better odds at the cost of exposing it to retaliation.
 - Calculate odds before moving. Success removes the target and places the
   attacker on its square; failure spends the turn with both pieces unchanged.
 - Show odds and contributing pieces before commitment. A compact hint at the bottom
-  of the odds panel explains weights and the capture formula. Pieces influence squares
+  of the odds panel explains weights and the capture formula with actual A/D/k values
+  and a numeric substitution (for the named highest-chance attacker in Piece exposure). Pieces influence squares
   even when moving would expose their king.
 - Selecting either side's pieces shows current enemy capturers and their individual
   odds, plus defenders in the inspection panel, without contributor markers on the

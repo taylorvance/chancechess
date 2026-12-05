@@ -547,6 +547,10 @@ h3 {
   font-size: 13px;
   line-height: 1.5;
 }
+.odds-actuals {
+  font-variant-numeric: tabular-nums;
+  color: #23352b;
+}
 .odds-hint p {
   margin-bottom: 6px;
 }

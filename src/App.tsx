@@ -64,14 +64,37 @@ function ContributorList({
     </div>
   );
 }
-function OddsHint({ config }: { config: Config }) {
+function OddsHint({
+  config,
+  odds,
+  subject,
+}: {
+  config: Config;
+  odds?: Pick<Odds, 'attack' | 'defense' | 'probability'>;
+  subject?: string;
+}) {
   return (
     <div className="odds-hint" aria-label="How weights affect odds">
       <p>
-        Weights add to attack (A) or defense (D). More attack helps; more
-        defense resists. Chance = kA / (kA + D), with k ={' '}
-        {config.attackMultiplier}.
+        A = total attack; D = defenders + target. More A helps; more D resists.{' '}
+        Chance = kA / (kA + D), with k = {config.attackMultiplier}.
       </p>
+      {odds && (
+        <p className="odds-actuals">
+          {subject && (
+            <span>
+              {subject}
+              <br />
+            </span>
+          )}
+          A = {odds.attack.toFixed(2)} · D = {odds.defense.toFixed(2)} · k ={' '}
+          {config.attackMultiplier}
+          <br />
+          {config.attackMultiplier} × {odds.attack.toFixed(2)} / (
+          {config.attackMultiplier} × {odds.attack.toFixed(2)} +{' '}
+          {odds.defense.toFixed(2)}) ≈ {(odds.probability * 100).toFixed(1)}%
+        </p>
+      )}
       <p>
         {config.model === Model.Equal
           ? 'Each contributor counts as 1.'
@@ -139,7 +162,15 @@ function ExposureSummary({
         />
       )}
       <p className="muted small">These odds apply before any pieces move.</p>
-      <OddsHint config={config} />
+      <OddsHint
+        config={config}
+        odds={summary.attackers[0]}
+        subject={
+          summary.attackers[0]
+            ? `Highest chance: ${summary.attackers[0].piece.kind} ${squareName(summary.attackers[0].square)}`
+            : undefined
+        }
+      />
     </div>
   );
 }
@@ -976,7 +1007,7 @@ export default function App() {
                       ? `Rolled ${(outcome.roll! * 100).toFixed(2)} / 100; needed less than ${(outcome.probability * 100).toFixed(2)}.${outcome.success ? '' : ' Turn spent; pieces stay put.'}`
                       : 'On a miss, your turn ends. Pieces stay put.'}
                   </p>
-                  <OddsHint config={session.config} />
+                  <OddsHint config={session.config} odds={preview} />
                 </>
               ) : shownExposure ? (
                 <ExposureSummary

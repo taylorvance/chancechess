@@ -28,7 +28,8 @@ browser afterward; screenshots and an exported record go to the OS temp folder.
 
 Select a piece, then click a destination to move or attempt a capture immediately.
 Odds appear on capture targets. A compact hint at the bottom of the odds panel explains
-piece weights and the capture formula. Select Capture details in the side panel to see
+piece weights, the capture formula, and its actual A/D/k values.
+In Piece exposure, the worked numbers identify the highest-chance attacker. Select Capture details in the side panel to see
 a target’s contributors before attacking.
 Select either side's pieces to inspect current exposure: enemy capturers with
 individual capture odds, the highest chance, and friendly defenders. Contributor

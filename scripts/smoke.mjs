@@ -183,6 +183,11 @@ try {
     /Chance = kA \/ \(kA \+ D\), with k = 1/,
   );
   assert.match(await hint.innerText(), /supports and defenders count as 1/);
+  assert.match(await hint.innerText(), /A = 5.00 · D = 2.00 · k = 1/);
+  assert.match(
+    await hint.innerText(),
+    /1 × 5.00 \/ \(1 × 5.00 \+ 2.00\) ≈ 71.4%/,
+  );
   assert.equal(await page.locator('.decision-panel .odds-hint').count(), 1);
   assert.equal(
     await page.locator('.square.supporting, .square.defending').count(),
@@ -565,7 +570,7 @@ try {
   await page.getByLabel('Capture details', { exact: true }).selectOption('27');
   assert.match(
     await page.locator('.odds-hint').innerText(),
-    /More attack helps; more defense resists/,
+    /More A helps; more D resists/,
   );
   await page.screenshot({
     path: join(tmpdir(), 'chance-chess-xray.png'),
@@ -742,7 +747,13 @@ try {
     0,
   );
   assert.match(await touchHint.innerText(), /Each contributor counts as 1/);
-  assert.ok((await touchHint.boundingBox()).height < 180);
+  assert.match(await touchHint.innerText(), /Highest chance: queen d8/);
+  assert.match(await touchHint.innerText(), /A = 1.00 · D = 1.00 · k = 1/);
+  assert.match(
+    await touchHint.innerText(),
+    /1 × 1.00 \/ \(1 × 1.00 \+ 1.00\) ≈ 50.0%/,
+  );
+  assert.ok((await touchHint.boundingBox()).height < 240);
   await touchExposure.screenshot({
     path: join(tmpdir(), 'chance-chess-touch-exposure.png'),
   });
