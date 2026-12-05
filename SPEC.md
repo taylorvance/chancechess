@@ -41,7 +41,7 @@ better odds at the cost of exposing it to retaliation.
   the move, while cancellation spends no turn. Castling requires an unmoved king/rook and
   a clear path; attacked squares do not prohibit it.
 - Keep New game in the main controls. The playable view has no hero, promotional
-  taglines, or draft badge; settings remain in a collapsed section.
+  taglines, or draft badge; settings live in a gear-opened modal.
 - En passant uses odds at the captured pawn's square, counting the capturing
   pawn as an attacker plus normal influence from other pieces. Success removes
   the target and moves the attacker diagonally; failure spends the turn and
@@ -63,7 +63,7 @@ better odds at the cost of exposing it to retaliation.
 
 ## Probability Experiments
 
-Baseline: **P = A / (A + D)**, where A includes the capturer and supporting
+Original k = 1 baseline: **P = A / (A + D)**, where A includes the capturer and supporting
 attackers, and D includes defenders only. Equal contributions give 100% against
 an undefended piece, 50% at 1:1, 67% at 2:1, and 33% at 1:2.
 
@@ -78,7 +78,9 @@ Compare on identical positions:
 - **All contributors:** A and D sum piece strengths. Valuable pieces also
   provide stronger support and defense.
 
-An independent attack multiplier gives **P = kA / (kA + D)**; start with k = 1.
+An independent attack multiplier gives **P = kA / (kA + D)**. The current pacing
+trial defaults to **k = 2** in browser and harness; k = 1 remains configurable.
+At k = 2, A:D ratios of 1:1, 2:1, and 1:2 give 67%, 80%, and 50%.
 The three strength models are an ongoing comparison, not a new decision awaiting
 the user. Neither the strength mapping nor final curve is settled.
 
@@ -88,7 +90,8 @@ models, including equal attack/support strength; king strength uses its configur
 provisional value. At α = ½ and k = 1, a lone pawn has 25% against an unsupported
 queen; in capturer-strength mode, that queen has 75% against the pawn.
 
-New browser games enable self-defense and friendly x-ray support; settings can
+Fresh browser defaults enable self-defense and friendly x-ray support; saved
+games and preferences retain their chosen settings. Settings can
 turn either off. The harness uses the baseline configuration and opts in with
 `--self-defense` and `--xray-support`, preserving all three model comparisons.
 All games and replays use the current engine. Seeded replay is deterministic within
@@ -102,6 +105,13 @@ same target. A pawn farther away, or on a file, breaks the chain and blocks rear
 support; so does a bishop on a file or a rook on a diagonal. Every intervening
 piece must itself influence the target through the remaining compatible chain.
 Enemy blockers still stop the ray; legal movement remains normally blocked.
+
+A 2026-12-05 heuristic opening comparison (30 games per model and k, seed
+`pacing-dec5`, 160-ply cap, self-defense and x-ray on) found miss rates of
+66%/56%/55% at k = 1 versus 49%/37%/40% at k = 2 for equal/capturer/all.
+Unresolved runs fell only from 21/90 to 19/90. This supports a faster-capture
+playtest, not a balance or strategy conclusion; repeated attempts still leave
+a choice between retrying and developing, affected by the opponent's progress.
 
 ## Math Workbench and Authored Playtests
 

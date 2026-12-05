@@ -775,33 +775,42 @@ h3 {
 .replay-bar .text-button {
   font-size: 10px;
 }
-.lab-panel {
-  margin-top: 20px;
-  border-top: 1px solid var(--line);
-  padding: 16px 0;
+.settings-dialog {
+  width: min(1000px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 24px;
+  color: inherit;
+  background: #f6f5ef;
 }
-.lab-panel > summary {
+.settings-dialog::backdrop {
+  background: #18271eb3;
+}
+.settings-dialog .section-heading {
+  position: sticky;
+  top: -24px;
+  background: #f6f5ef;
+  z-index: 1;
+  padding: 12px 0;
+}
+.settings-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
   gap: 16px;
-  cursor: pointer;
-  list-style: none;
-  font-size: 12px;
 }
-.lab-panel > summary::-webkit-details-marker {
-  display: none;
+.settings-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  font-size: 20px;
 }
-.lab-panel > summary > span {
-  color: var(--muted);
-  font-size: 11px;
-}
-.lab-panel > summary > span > span {
-  display: inline-block;
-  margin-left: 12px;
-}
-.lab-panel[open] > summary > span > span {
-  transform: rotate(45deg);
+.storage-tools {
+  margin-top: 24px;
 }
 .lab-content {
   display: grid;
@@ -943,9 +952,6 @@ footer {
     max-height: calc(100svh - 84px);
     overflow-y: auto;
     scrollbar-width: thin;
-  }
-  .board .piece {
-    font-size: clamp(24px, 9cqw, 56px);
   }
   .decision-panel {
     padding: 20px;
@@ -1220,9 +1226,13 @@ footer {
   pointer-events: none;
   filter: drop-shadow(0 4px 3px #18251f60);
 }
-.attacking-piece > svg {
-  width: 85%;
-  height: 85%;
+.board .piece {
+  width: 66%;
+  height: 66%;
+}
+.board .piece.pawn {
+  width: 60%;
+  height: 60%;
 }
 .attack-lands {
   animation: attack-lands 480ms ease-in-out both;

@@ -43,19 +43,19 @@ actual random sample and success threshold; they remain available in the move re
 Castling, en passant, and promotion follow the provisional spec.
 Promotion choices appear on the board at the destination; choose a piece to
 complete the move or cancel without spending a turn. No sidebar scrolling needed.
-Pieces use local flat SVG artwork so their shapes and colors do not depend on
-platform fonts or emoji rendering.
+Pieces use Font Awesome SVG icons from `react-icons/fa6`, shared across the board,
+promotion choices, and inspection panels; colors do not depend on platform fonts or emoji.
 
 Experiment settings offers a standard opening, five focused playtest positions, or a
-custom FEN. Expand it below the board; New game stays in the main header. The core desktop UI
+custom FEN. Open it with the Settings gear; New game stays in the main header. The core desktop UI
 sizes to the viewport. Start a new game to apply the starting position, seed, or probability
 settings. Player mode takes effect immediately. Equal strength is the initial
-baseline; weighted models use α = 0.5, k = 1, and king base value = 1 by default.
-New browser games enable the self-defense trial: the target adds `value^α` to D
-in every model, separately from external defenders. A lone pawn then has 25%
-against an unsupported queen at α = ½. Toggle Target self-defense in the bench
+baseline; all models default to attack multiplier k = 2, with α = 0.5 and king base value = 1.
+Fresh browser defaults enable the self-defense trial: the target adds `value^α` to D
+in every model, separately from external defenders. A lone pawn then has 40%
+against an unsupported queen at α = ½ and k = 2. Toggle Target self-defense in the bench
 and start a new game to compare.
-New browser games also enable friendly x-ray support. Sliding influence passes
+Fresh browser defaults also enable friendly x-ray support. Sliding influence passes
 through a friend only when that piece also influences the same target. Doubled
 rooks support down a file; a pawn on that file blocks the battery. Enemies block it.
 Movement never passes through blockers. Every contribution follows the piece's
@@ -78,6 +78,10 @@ cancels a pending attack without adding a move.
 The game, replay position, and preferences automatically save in this browser
 through tv-shared's project-scoped storage. Refresh and development hot updates
 restore them. Selection, hover previews, dialogs, and capture flashes are temporary.
+Saved experiment settings retain their chosen multiplier; to try k = 2 in an existing browser,
+open the Settings gear, choose Restore probability defaults, and Apply and start new game.
+Development builds also include tv-shared Storage tools there for inspecting, exporting,
+editing, or clearing this project’s browser storage; reload after storage edits.
 Start new game explicitly to reset the board; clearing browser storage also removes
 the save. Saves are local to the browser and website origin.
 
@@ -121,7 +125,8 @@ All three models run on each selected scenario with shared seed labels. Flags
 `--alpha`, `--multiplier`, and `--king-value` vary the curve. `--record` saves the
 first simulated game for browser import. `--self-defense` adds target strength;
 `--xray-support` enables compatible support chains. Omit both for the
-baseline configuration. `--replay` also accepts browser exports under the current rules.
+no-self-defense/no-x-ray configuration, still at k = 2. Use `--multiplier 1`
+for the original attack multiplier. `--replay` also accepts browser exports under the current rules.
 `--help` lists options. JSON reports include wins, unresolved games, capture
 attempts, failures, casualties, material removed, and mean game length.
 

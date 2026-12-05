@@ -3,7 +3,7 @@ import { createProjectStorage } from '@taylorvance/tv-shared-web';
 import { loadSavedPlay, Opponent } from './persistence';
 import { createSession, replay } from './session';
 import { SCENARIOS } from './scenarios';
-import { squareIndex, START_FEN } from './engine';
+import { DEFAULT_CONFIG, squareIndex, START_FEN } from './engine';
 
 function memoryStorage() {
   const data = new Map<string, string>();
@@ -24,17 +24,26 @@ describe('saved play', () => {
     const storage = memoryStorage();
     const saved = loadSavedPlay(storage);
     expect(saved.session.config.selfDefense).toBe(true);
+    expect(saved.session.config.attackMultiplier).toBe(2);
+    expect(saved.preferences.config.attackMultiplier).toBe(2);
+    saved.session.config.attackMultiplier = 1;
+    saved.preferences.config.attackMultiplier = 1;
     saved.session.config.selfDefense = false;
     saved.preferences.config.xraySupport = false;
     storage.writeJson(saved, 'play');
     const restored = loadSavedPlay(storage);
+    expect(restored.session.config.attackMultiplier).toBe(1);
+    expect(restored.preferences.config.attackMultiplier).toBe(1);
     expect(restored.session.config.selfDefense).toBe(false);
     expect(restored.preferences.config.xraySupport).toBe(false);
   });
   it('restores failed captures, exact random state, replay position, and preferences', () => {
     const storage = memoryStorage();
     const saved = loadSavedPlay(storage);
-    saved.session = createSession(SCENARIOS[1].fen, 'vibe-1');
+    saved.session = createSession(SCENARIOS[1].fen, 'vibe-1', {
+      ...DEFAULT_CONFIG,
+      attackMultiplier: 1,
+    });
     saved.session.moves.push({
       from: squareIndex('b3'),
       to: squareIndex('d5'),
@@ -76,7 +85,7 @@ describe('saved play', () => {
     expect(restored.session.seed).toBe('keep-me');
     expect(restored.preferences.opponent).toBe(Opponent.Local);
     expect(restored.preferences.flipped).toBe(false);
-    expect(restored.preferences.config.attackMultiplier).toBe(1);
+    expect(restored.preferences.config.attackMultiplier).toBe(2);
   });
   it('starts safely when saved data is corrupt or storage is unavailable', () => {
     const storage = memoryStorage();

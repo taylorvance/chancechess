@@ -68,7 +68,7 @@ export const SCENARIOS: readonly Scenario[] = [
     question:
       'Does target strength protect a valuable piece enough to let it take risks?',
     watch:
-      'Compare c5–d4 with self-defense off/on and α = 0, ½, 1. At α = ½ and k = 1, the pawn drops from 100% to 25% in every model. This isolates resistance, not overall balance.',
+      'Compare c5–d4 with self-defense off/on and α = 0, ½, 1. At α = ½ and the default k = 2, the pawn drops from 100% to 40% in every model. This isolates resistance, not overall balance.',
     fen: '7k/8/8/2p5/3Q4/8/8/K7 b - - 0 1',
     probes: [probe('c5', 'd4')],
   },

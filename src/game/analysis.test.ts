@@ -10,6 +10,7 @@ describe('piece exposure', () => {
     const summary = pieceExposure(position, sq('d4'), {
       ...DEFAULT_CONFIG,
       model: Model.Capturer,
+      attackMultiplier: 1,
     })!;
     expect(summary.attackers.map((p) => p.square)).toEqual([
       sq('a4'),

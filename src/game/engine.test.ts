@@ -28,6 +28,7 @@ const move = (from: string, to: string, promotion?: Kind): Move => ({
 });
 const config = (model: Config['model']): Config => ({
   ...DEFAULT_CONFIG,
+  attackMultiplier: 1,
   model,
 });
 function withRoll(
@@ -138,7 +139,12 @@ describe('capture probabilities', () => {
   it.each([true, false])(
     'resolves a capture with success=%s and alternates turns',
     (success) => {
-      const before = withRoll(position, success, 0.6);
+      const probability = captureOdds(
+        position,
+        capture,
+        DEFAULT_CONFIG,
+      )!.probability;
+      const before = withRoll(position, success, probability);
       const copy = structuredClone(before);
       const { position: after, result } = applyMove(before, capture);
       expect(result.success).toBe(success);

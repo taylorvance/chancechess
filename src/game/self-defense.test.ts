@@ -12,7 +12,7 @@ import { pieceExposure } from './analysis';
 import { createSession, parseSession, replay } from './session';
 
 const fen = '7k/8/8/2p5/3Q4/8/8/K7 w - - 0 1';
-const trial = { ...DEFAULT_CONFIG, selfDefense: true };
+const trial = { ...DEFAULT_CONFIG, attackMultiplier: 1, selfDefense: true };
 describe('target self-defense trial', () => {
   it('gives an unsupported queen 3 defense against a lone pawn in all three models', () => {
     for (const model of Object.values(Model)) {

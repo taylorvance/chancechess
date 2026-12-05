@@ -9,7 +9,12 @@ import {
 import { SCENARIOS } from './scenarios';
 import { compareCapture } from './workbench';
 
-const config = { ...DEFAULT_CONFIG, selfDefense: true, xraySupport: true };
+const config = {
+  ...DEFAULT_CONFIG,
+  attackMultiplier: 1,
+  selfDefense: true,
+  xraySupport: true,
+};
 describe('authored playtests', () => {
   it('has legal captures for every authored probe across all models, without changing position or RNG', () => {
     for (const scenario of SCENARIOS) {

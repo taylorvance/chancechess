@@ -13,7 +13,7 @@ import {
 import { pieceExposure } from './analysis';
 import { createSession, parseSession, replay } from './session';
 
-const config = { ...DEFAULT_CONFIG, xraySupport: true };
+const config = { ...DEFAULT_CONFIG, attackMultiplier: 1, xraySupport: true };
 const attackFen = '2b4k/3p4/8/8/8/3R4/8/K2R4 w - - 0 1';
 describe('friendly x-ray support', () => {
   it('excludes the blocked white queen in the reported position, giving black 50%', () => {

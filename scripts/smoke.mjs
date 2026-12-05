@@ -49,6 +49,24 @@ try {
   const page = await browser.newPage({
     viewport: { width: 1366, height: 768 },
   });
+  const openSettings = async () => {
+    if (!(await page.locator('.settings-dialog').isVisible()))
+      await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  };
+  const closeSettings = async () => {
+    if (await page.locator('.settings-dialog').isVisible())
+      await page
+        .getByRole('button', { name: 'Close settings', exact: true })
+        .click();
+  };
+  const startGame = async () => {
+    if (await page.locator('.settings-dialog').isVisible())
+      await page
+        .getByRole('button', { name: 'Apply and start new game', exact: true })
+        .click();
+    else
+      await page.getByRole('button', { name: 'New game', exact: true }).click();
+  };
   const errors = [];
   page.setDefaultTimeout(10000);
   page.on('pageerror', (error) => errors.push(error.message));
@@ -79,35 +97,48 @@ try {
     path: join(tmpdir(), 'chance-chess-desktop.png'),
     fullPage: true,
   });
+  await closeSettings();
   await page
     .getByRole('button', { name: 'e2 white pawn', exact: true })
     .click();
+  await closeSettings();
   await page
     .getByRole('button', { name: 'e4 empty, available move', exact: true })
     .click();
   assert.match(await page.locator('.turn-status').innerText(), /Black to move/);
   await page.getByRole('button', { name: '↶ Undo', exact: true }).click();
   assert.match(await page.locator('.turn-status').innerText(), /White to move/);
-  await page.locator('.lab-panel > summary').click();
+  await openSettings();
+  assert.equal(
+    await page.getByLabel('Attack multiplier k', { exact: true }).inputValue(),
+    '2',
+  );
+  // Keep the established capture/replay fixtures at their explicit k = 1.
+  await page.getByLabel('Attack multiplier k', { exact: true }).fill('1');
   assert.equal(
     await page
       .getByRole('checkbox', { name: 'Target self-defense', exact: true })
       .isChecked(),
     true,
   );
+  await openSettings();
   await page
     .getByRole('checkbox', { name: 'Target self-defense', exact: true })
     .uncheck();
+  await openSettings();
   await page
     .getByRole('checkbox', { name: 'X-ray support', exact: true })
     .uncheck();
+  await openSettings();
   await page
     .getByLabel('Starting position', { exact: true })
     .selectOption('commitment');
+  await openSettings();
   await page
     .getByLabel('Strength model', { exact: true })
     .selectOption('capturer');
-  await page.getByRole('button', { name: 'New game' }).click();
+  await startGame();
+  await closeSettings();
   await page
     .getByRole('button', { name: 'd5 black rook', exact: true })
     .click();
@@ -130,9 +161,11 @@ try {
     path: join(tmpdir(), 'chance-chess-exposure.png'),
     fullPage: true,
   });
+  await closeSettings();
   await page
     .getByRole('button', { name: 'b3 white queen', exact: true })
     .click();
+  await closeSettings();
   await page
     .getByRole('button', {
       name: 'd5 black rook, capture 71 percent',
@@ -153,6 +186,7 @@ try {
     path: join(tmpdir(), 'chance-chess-capture.png'),
     fullPage: true,
   });
+  await openSettings();
   await page
     .getByLabel('Workbench capture', { exact: true })
     .selectOption({ label: 'queen b3 → d5' });
@@ -164,6 +198,7 @@ try {
   await page
     .locator('.math-workbench')
     .screenshot({ path: join(tmpdir(), 'chance-chess-workbench.png') });
+  await closeSettings();
   await Promise.all([
     page.waitForFunction(
       () =>
@@ -200,6 +235,7 @@ try {
     fullPage: true,
   });
   await page.locator('.capture-failure').waitFor({ state: 'hidden' });
+  await closeSettings();
   const [download] = await Promise.all([
     page.waitForEvent('download'),
     page.getByRole('button', { name: '↓ Export record', exact: true }).click(),
@@ -209,7 +245,9 @@ try {
   assert.equal(record.moves.length, 1);
   assert.equal(record.config.model, 'capturer');
   await writeFile(join(tmpdir(), 'chance-chess-browser-record.json'), exported);
+  await closeSettings();
   await page.getByLabel('Show influence').check();
+  await closeSettings();
   await page.getByRole('button', { name: 'Flip board', exact: true }).click();
   await page.reload();
   await page.getByRole('link', { name: 'chance chess', exact: true }).waitFor();
@@ -221,15 +259,17 @@ try {
     /^h1/,
   );
   assert.equal(await page.locator('.capture-badge').count(), 0);
-  await page.locator('.lab-panel > summary').click();
+  await openSettings();
   assert.equal(
     await page.getByLabel('Strength model', { exact: true }).inputValue(),
     'capturer',
   );
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await closeSettings();
   await page.getByRole('button', { name: 'Copy record', exact: true }).click();
   const copied = await page.evaluate(() => navigator.clipboard.readText());
   assert.deepEqual(JSON.parse(copied), record);
+  await closeSettings();
   await page
     .getByRole('button', { name: 'Paste / type record', exact: true })
     .click();
@@ -249,7 +289,7 @@ try {
   await page.reload();
   await page.getByRole('link', { name: 'chance chess', exact: true }).waitFor();
   assert.equal(await page.locator('.replay-bar>span').innerText(), '0 / 1');
-  await page.locator('.lab-panel > summary').click();
+  await openSettings();
   // Plain HTTP and denied clipboard permissions expose selectable text instead.
   await page.evaluate(() => {
     Object.defineProperty(navigator, 'clipboard', {
@@ -261,6 +301,7 @@ try {
       },
     });
   });
+  await closeSettings();
   await page.getByRole('button', { name: 'Copy record', exact: true }).click();
   await dialog.waitFor({ state: 'visible' });
   assert.deepEqual(
@@ -275,32 +316,41 @@ try {
     mimeType: 'application/json',
     buffer: Buffer.from(exported),
   });
+  await closeSettings();
   await page
     .getByRole('button', { name: 'Next turn', exact: true })
     .waitFor({ state: 'visible' });
   await page.waitForFunction(
     () => document.querySelector('.replay-bar>span')?.textContent === '0 / 1',
   );
+  await closeSettings();
   await page
     .getByRole('button', { name: 'b3 white queen', exact: true })
     .click();
   await page.locator('.exposure-summary').waitFor();
   assert.equal(await page.locator('.odds-tag').count(), 0);
   assert.equal(await page.locator('.move-dot').count(), 0);
+  await closeSettings();
   await page.getByRole('button', { name: 'Next turn', exact: true }).click();
   assert.equal(await page.locator('.move-log li').count(), 1);
+  await closeSettings();
   await page
     .getByRole('button', { name: 'Previous turn', exact: true })
     .click();
+  await closeSettings();
   await page
     .getByRole('button', { name: 'Continue from here', exact: true })
     .click();
+  await openSettings();
   await page.getByRole('button', { name: 'Let bot play this turn' }).click();
+  await closeSettings();
   await page.locator('.move-log li').first().waitFor();
   assert.equal(await page.locator('.move-log li').count(), 1);
+  await openSettings();
   await page
     .getByLabel('Starting position', { exact: true })
     .selectOption('custom');
+  await closeSettings();
   await page
     .getByRole('button', { name: 'Paste / type record', exact: true })
     .click();
@@ -309,16 +359,20 @@ try {
     .getByRole('button', { name: 'Load record', exact: true })
     .click();
   await dialog.waitFor({ state: 'hidden' });
+  await closeSettings();
   await page
     .getByRole('button', { name: 'd1 white rook', exact: true })
     .waitFor();
+  await openSettings();
   await page
     .getByLabel('Starting FEN', { exact: true })
     .fill('7k/8/8/8/3q4/8/8/K2R4 w - - 0 1');
-  await page.getByRole('button', { name: 'New game' }).click();
+  await startGame();
+  await closeSettings();
   await page
     .getByRole('button', { name: 'd1 white rook', exact: true })
     .click();
+  await closeSettings();
   await page
     .getByRole('button', {
       name: 'd4 black queen, capture 100 percent',
@@ -327,6 +381,7 @@ try {
     .focus();
   assert.match(await page.locator('.probability').innerText(), /100/);
   assert.equal(await page.locator('.move-log li').count(), 0);
+  await closeSettings();
   await page
     .getByRole('button', {
       name: 'd4 black queen, capture 100 percent',
@@ -346,16 +401,20 @@ try {
     path: join(tmpdir(), 'chance-chess-captured.png'),
     fullPage: true,
   });
+  await openSettings();
   await page
     .getByLabel('Starting FEN', { exact: true })
     .fill('7k/P7/8/8/8/8/8/K7 w - - 0 1');
-  await page.getByRole('button', { name: 'New game' }).click();
+  await startGame();
   await page.setViewportSize({ width: 390, height: 844 });
+  await closeSettings();
   await page.getByRole('button', { name: 'Flip board', exact: true }).click();
   await page.locator('.board-frame').scrollIntoViewIfNeeded();
+  await closeSettings();
   await page
     .getByRole('button', { name: 'a7 white pawn', exact: true })
     .click();
+  await closeSettings();
   await page
     .getByRole('button', { name: 'a8 empty, available move', exact: true })
     .click();
@@ -384,9 +443,11 @@ try {
   await page.keyboard.press('Escape');
   await promotionPopup.waitFor({ state: 'hidden' });
   assert.equal(await page.locator('.move-log li').count(), 0);
+  await closeSettings();
   await page
     .getByRole('button', { name: 'a8 empty, available move', exact: true })
     .click();
+  await closeSettings();
   await page.getByRole('button', { name: 'Flip board', exact: true }).click();
   const flippedPopupBox = await promotionPopup.boundingBox();
   assert.ok(
@@ -398,17 +459,20 @@ try {
     .getByRole('button', { name: 'Cancel promotion', exact: true })
     .click();
   assert.equal(await page.locator('.move-log li').count(), 0);
+  await closeSettings();
   await page
     .getByRole('button', { name: 'a8 empty, available move', exact: true })
     .click();
   await promotionPopup
     .getByRole('button', { name: 'Promote to knight', exact: true })
     .click();
+  await closeSettings();
   await page
     .getByRole('button', { name: 'a8 white knight', exact: true })
     .waitFor();
   assert.equal(await page.locator('.move-log li').count(), 1);
   await page.setViewportSize({ width: 1366, height: 768 });
+  await openSettings();
   await page
     .getByRole('checkbox', { name: 'Target self-defense', exact: true })
     .check();
@@ -416,15 +480,18 @@ try {
     await page.locator('.model-note').innerText(),
     /self-defense off/,
   );
+  await openSettings();
   await page
     .getByLabel('Starting FEN', { exact: true })
     .fill('7k/8/8/2p5/3Q4/8/8/K7 w - - 0 1');
-  await page.getByRole('button', { name: 'New game' }).click();
+  await startGame();
+  await closeSettings();
   await page
     .getByRole('button', { name: 'd4 white queen', exact: true })
     .click();
   assert.match(await page.locator('.exposure-score').innerText(), /25%/);
   await page.getByText('TARGET SELF-DEFENSE', { exact: true }).waitFor();
+  await closeSettings();
   await page
     .getByRole('button', {
       name: 'c5 black pawn, capture 75 percent',
@@ -436,6 +503,7 @@ try {
     path: join(tmpdir(), 'chance-chess-self-defense.png'),
     fullPage: true,
   });
+  await closeSettings();
   await page
     .getByRole('button', {
       name: 'c5 black pawn, capture 75 percent',
@@ -451,35 +519,42 @@ try {
     await page.locator('.model-note').innerText(),
     /self-defense on/,
   );
-  await page.locator('.lab-panel > summary').click();
+  await openSettings();
   assert.equal(
     await page
       .getByRole('checkbox', { name: 'Target self-defense', exact: true })
       .isChecked(),
     true,
   );
+  await openSettings();
   await page
     .getByRole('checkbox', { name: 'Target self-defense', exact: true })
     .uncheck();
+  await openSettings();
   await page
     .getByLabel('Starting position', { exact: true })
     .selectOption('custom');
+  await openSettings();
   await page
     .getByRole('checkbox', { name: 'X-ray support', exact: true })
     .check();
+  await openSettings();
   await page
     .getByLabel('Starting FEN', { exact: true })
     .fill('3r3k/8/8/8/3R4/2P5/1Q6/B6K b - - 0 1');
-  await page.getByRole('button', { name: 'New game', exact: true }).click();
+  await startGame();
+  await closeSettings();
   await page
     .getByRole('button', { name: 'd4 white rook', exact: true })
     .click();
   assert.match(await page.locator('.exposure-score').innerText(), /43%/);
   assert.equal(await page.locator('.square.supporting').count(), 0);
   assert.equal(await page.locator('.move-log li').count(), 0);
+  await closeSettings();
   await page
     .getByRole('button', { name: 'd8 black rook', exact: true })
     .click();
+  await closeSettings();
   await page
     .getByRole('button', {
       name: 'd4 white rook, capture 43 percent',
@@ -492,6 +567,7 @@ try {
     fullPage: true,
   });
   // Reset during anticipation must cancel the queued move and its timer.
+  await closeSettings();
   await Promise.all([
     page.locator('.attacking-piece').waitFor(),
     page
@@ -501,21 +577,25 @@ try {
       })
       .click(),
   ]);
-  await page.getByRole('button', { name: 'New game', exact: true }).click();
+  await startGame();
   await page.locator('.attacking-piece').waitFor({ state: 'hidden' });
   await page.waitForTimeout(600);
   assert.equal(await page.locator('.move-log li').count(), 0);
+  await openSettings();
   await page
     .getByRole('checkbox', { name: 'X-ray support', exact: true })
     .uncheck();
+  await openSettings();
   await page
     .getByLabel('Starting position', { exact: true })
     .selectOption('opening');
   await page.getByLabel('Players', { exact: true }).selectOption('bot');
-  await page.getByRole('button', { name: 'New game' }).click();
+  await startGame();
+  await closeSettings();
   await page
     .getByRole('button', { name: 'e2 white pawn', exact: true })
     .click();
+  await closeSettings();
   await page
     .getByRole('button', { name: 'e4 empty, available move', exact: true })
     .click();
@@ -523,9 +603,11 @@ try {
     () => document.querySelectorAll('.move-log li').length === 2,
   );
   assert.match(await page.locator('.turn-status').innerText(), /White to move/);
+  await closeSettings();
   await page.getByLabel('Show influence').check();
   assert.equal(await page.locator('.influence-count').count(), 64);
   await page.setViewportSize({ width: 390, height: 844 });
+  await closeSettings();
   await page
     .getByRole('button', { name: 'e4 white pawn', exact: true })
     .click();
@@ -547,17 +629,21 @@ try {
       .getByRole('checkbox', { name: 'Target self-defense', exact: true })
       .isVisible())
   ) {
-    await page.locator('.lab-panel > summary').click();
+    await openSettings();
   }
+  await openSettings();
   await page
     .getByRole('checkbox', { name: 'Target self-defense', exact: true })
     .check();
+  await openSettings();
   await page
     .getByRole('checkbox', { name: 'X-ray support', exact: true })
     .check();
+  await openSettings();
   await page
     .getByLabel('Strength model', { exact: true })
     .selectOption('equal');
+  await closeSettings();
   await page
     .getByRole('button', { name: 'Paste / type record', exact: true })
     .click();
@@ -568,9 +654,11 @@ try {
     .getByRole('button', { name: 'Load record', exact: true })
     .click();
   await dialog.waitFor({ state: 'hidden' });
+  await closeSettings();
   await page
     .getByRole('button', { name: 'd8 black queen', exact: true })
     .click();
+  await closeSettings();
   await page
     .getByRole('button', {
       name: 'd5 white pawn, capture 50 percent',
@@ -579,6 +667,7 @@ try {
     .hover();
   assert.match(await page.locator('.probability').innerText(), /50/);
   assert.equal(await page.locator('.square.defending').count(), 0);
+  await closeSettings();
   const [currentDownload] = await Promise.all([
     page.waitForEvent('download'),
     page.getByRole('button', { name: '↓ Export record', exact: true }).click(),
@@ -588,9 +677,11 @@ try {
   );
   assert.equal('version' in currentRecord, false);
   await page.reload();
+  await closeSettings();
   await page
     .getByRole('button', { name: 'd8 black queen', exact: true })
     .click();
+  await closeSettings();
   await page
     .getByRole('button', {
       name: 'd5 white pawn, capture 50 percent',
@@ -627,6 +718,7 @@ try {
     path: join(tmpdir(), 'chance-chess-touch-details.png'),
     fullPage: true,
   });
+  await closeSettings();
   await Promise.all([
     touchPage.locator('.attacking-piece').waitFor(),
     touchPage
@@ -644,6 +736,39 @@ try {
   );
   await touchPage.locator('.attacking-piece').waitFor({ state: 'hidden' });
   assert.equal(await touchPage.locator('.move-log li').count(), 1);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openSettings();
+  assert.equal(
+    await page.getByLabel('Attack multiplier k', { exact: true }).inputValue(),
+    '1',
+  );
+  await page
+    .getByRole('button', { name: 'Restore probability defaults', exact: true })
+    .click();
+  assert.equal(
+    await page.getByLabel('Attack multiplier k', { exact: true }).inputValue(),
+    '2',
+  );
+  await page.screenshot({
+    path: join(tmpdir(), 'chance-chess-settings-mobile.png'),
+  });
+  assert.equal(
+    await page.evaluate(
+      () =>
+        document.querySelector('.settings-dialog').scrollWidth >
+        document.querySelector('.settings-dialog').clientWidth,
+    ),
+    false,
+  );
+  await startGame();
+  await page.reload();
+  await openSettings();
+  assert.equal(
+    await page.getByLabel('Attack multiplier k', { exact: true }).inputValue(),
+    '2',
+  );
+  await page.keyboard.press('Escape');
+  await page.locator('.settings-dialog').waitFor({ state: 'hidden' });
   await touchPage.close();
   assert.deepEqual(errors, []);
   console.log(

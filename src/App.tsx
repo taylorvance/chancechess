@@ -1,8 +1,11 @@
 import type { CSSProperties } from 'react';
+import { FaGear } from 'react-icons/fa6';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { BrandBadge, writeClipboardText } from '@taylorvance/tv-shared-web';
+import { ProjectStorageInspector } from '@taylorvance/tv-shared-web/storage-dev';
 import { chooseMove } from './game/bot';
 import {
+  DEFAULT_CONFIG,
   captureOdds,
   Color,
   contributors,
@@ -175,6 +178,7 @@ export default function App() {
   const [error, setError] = useState('');
   const [recordText, setRecordText] = useState('');
   const [recordError, setRecordError] = useState('');
+  const settingsDialogRef = useRef<HTMLDialogElement>(null);
   const recordDialogRef = useRef<HTMLDialogElement>(null);
   const recordTextRef = useRef<HTMLTextAreaElement>(null);
   const [announcement, setAnnouncement] = useState(
@@ -381,6 +385,7 @@ export default function App() {
       setSelected(null);
       setPending(null);
       setError('');
+      settingsDialogRef.current?.close();
       setAnnouncement('New game. Select a piece to see its moves.');
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not start game.');
@@ -485,6 +490,14 @@ export default function App() {
         </a>
         <button className="primary-button new-game-button" onClick={start}>
           New game
+        </button>
+        <button
+          className="text-button settings-button"
+          aria-label="Settings"
+          title="Settings"
+          onClick={() => settingsDialogRef.current?.showModal()}
+        >
+          <FaGear aria-hidden="true" focusable="false" />
         </button>
       </header>
       <main>
@@ -1052,18 +1065,48 @@ export default function App() {
             </div>
           </aside>
         </div>
-        <details className="lab-panel">
-          <summary>
-            <strong>Experiment settings</strong>
-            <span>
-              Position, probabilities &amp; players{' '}
-              <span aria-hidden="true">+</span>
-            </span>
-          </summary>
+        <dialog
+          ref={settingsDialogRef}
+          className="settings-dialog"
+          aria-labelledby="settings-title"
+        >
+          <div className="section-heading">
+            <h2 id="settings-title">Settings</h2>
+            <button
+              className="text-button"
+              aria-label="Close settings"
+              onClick={() => settingsDialogRef.current?.close()}
+            >
+              ✕
+            </button>
+          </div>
           <div className="lab-content">
             <p className="settings-note muted small">
-              Settings apply when you start a new game.
+              Probability and position settings apply when you start a new game.
+              Players apply immediately.
             </p>{' '}
+            <div className="settings-actions">
+              <button className="primary-button" onClick={start}>
+                Apply and start new game
+              </button>
+              <button
+                className="text-button"
+                onClick={() =>
+                  setConfig({
+                    ...DEFAULT_CONFIG,
+                    selfDefense: true,
+                    xraySupport: true,
+                  })
+                }
+              >
+                Restore probability defaults
+              </button>
+            </div>
+            {error && (
+              <p className="error" role="alert">
+                {error}
+              </p>
+            )}
             <div className="lab-settings">
               <label className="self-defense-option">
                 <span>Self-defense trial</span>
@@ -1250,7 +1293,16 @@ export default function App() {
               </button>
             </div>
           </div>
-        </details>
+          {import.meta.env.DEV && (
+            <details className="storage-tools">
+              <summary>Storage tools</summary>
+              <p className="muted small">
+                Reload after editing storage to load the changes.
+              </p>
+              <ProjectStorageInspector projectKey="chance-chess" />
+            </details>
+          )}
+        </dialog>
         {error && (
           <p className="error" role="alert">
             {error}

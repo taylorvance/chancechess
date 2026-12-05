@@ -31,7 +31,7 @@ export interface Config {
 export const DEFAULT_CONFIG: Config = {
   model: Model.Equal,
   alpha: 0.5,
-  attackMultiplier: 1,
+  attackMultiplier: 2,
   kingValue: 1,
   selfDefense: false,
   xraySupport: false,
