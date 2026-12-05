@@ -943,11 +943,57 @@ export default function App() {
                   <div className="probability-track">
                     <div style={{ width: `${preview.probability * 100}%` }} />
                   </div>
-                  <p className="formula">
-                    kA / (kA + D) · A {preview.attack.toFixed(2)} · D{' '}
-                    {preview.defense.toFixed(2)} · k{' '}
-                    {session.config.attackMultiplier}
-                  </p>
+                  <div
+                    className="odds-formula"
+                    aria-label="Capture probability formula"
+                  >
+                    <div
+                      className="odds-equation"
+                      aria-label="P equals k times A divided by k times A plus D"
+                    >
+                      <span>P =</span>
+                      <span className="odds-fraction" aria-hidden="true">
+                        <span>k × A</span>
+                        <span>k × A + D</span>
+                      </span>
+                    </div>
+                    <div className="odds-equation odds-calculation">
+                      <span className="odds-fraction">
+                        <span>
+                          {session.config.attackMultiplier} ×{' '}
+                          {preview.attack.toFixed(2)}
+                        </span>
+                        <span>
+                          {session.config.attackMultiplier} ×{' '}
+                          {preview.attack.toFixed(2)} +{' '}
+                          {preview.defense.toFixed(2)}
+                        </span>
+                      </span>
+                      <span>≈ {(preview.probability * 100).toFixed(1)}%</span>
+                    </div>
+                    <dl className="odds-key">
+                      <div>
+                        <dt>A · Attack</dt>
+                        <dd>{preview.attack.toFixed(2)}</dd>
+                      </div>
+                      <div>
+                        <dt>D · Defense</dt>
+                        <dd>{preview.defense.toFixed(2)}</dd>
+                      </div>
+                      <div>
+                        <dt>k · Multiplier</dt>
+                        <dd>{session.config.attackMultiplier}</dd>
+                      </div>
+                    </dl>
+                    {session.config.model === Model.Commitment && (
+                      <p className="odds-bonus">
+                        Self bonus: capturer
+                        {preview.selfDefense ? ' and target' : ''} ×{' '}
+                        {1 + session.config.selfBonus}. Support keeps its normal
+                        strength.
+                      </p>
+                    )}
+                  </div>
                   <ContributorList
                     title="ATTACKERS"
                     pieces={preview.attackers}

@@ -27,7 +27,8 @@ browser afterward; screenshots and an exported record go to the OS temp folder.
 ## Play and inspect
 
 Select a piece, then click a destination to move or attempt a capture immediately.
-Odds appear on capture targets. Select Capture details in the side panel to see
+Odds appear on capture targets. The capture odds panel shows the formula as a stacked
+fraction, a worked calculation, and labeled attack, defense, and multiplier values. Select Capture details in the side panel to see
 a target’s contributors before attacking; hover/focus also previews them.
 Select either side's pieces to inspect current exposure: enemy capturers with
 individual capture odds, the highest chance, and friendly defenders. Contributor

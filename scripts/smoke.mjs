@@ -182,7 +182,22 @@ try {
     })
     .hover();
   assert.match(await page.locator('.probability').innerText(), /71/);
-  assert.match(await page.locator('.formula').innerText(), /A 5.00 · D 2.00/);
+  const formula = page.getByLabel('Capture probability formula', {
+    exact: true,
+  });
+  assert.match(
+    await formula.locator('.odds-calculation').innerText(),
+    /1 × 5.00/,
+  );
+  assert.match(
+    await formula.locator('.odds-calculation').innerText(),
+    /1 × 5.00 \+ 2.00/,
+  );
+  assert.match(await formula.locator('.odds-calculation').innerText(), /71.4%/);
+  assert.match(await formula.locator('.odds-key').innerText(), /A · Attack/);
+  await formula.screenshot({
+    path: join(tmpdir(), 'chance-chess-odds-formula.png'),
+  });
   assert.equal(
     await page.locator('.square.supporting, .square.defending').count(),
     0,
@@ -570,7 +585,10 @@ try {
       exact: true,
     })
     .hover();
-  assert.match(await page.locator('.formula').innerText(), /D 3.00/);
+  assert.match(
+    await page.locator('.odds-key').innerText(),
+    /D · Defense\s+3.00/,
+  );
   await page.screenshot({
     path: join(tmpdir(), 'chance-chess-xray.png'),
     fullPage: true,

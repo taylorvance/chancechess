@@ -540,10 +540,59 @@ h3 {
   height: 100%;
   background: #638d4b;
 }
-.formula {
-  font-size: 10px;
-  color: var(--muted);
-  margin: 9px 0 24px;
+.odds-formula {
+  margin: 14px 0 20px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: #23352b;
+  background: #f5f5ed;
+  font-size: 15px;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+}
+.odds-equation {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.odds-fraction {
+  display: inline-flex;
+  flex-direction: column;
+  text-align: center;
+}
+.odds-fraction > span {
+  padding: 3px 6px;
+}
+.odds-fraction > span + span {
+  border-top: 1px solid currentColor;
+}
+.odds-calculation {
+  margin-top: 10px;
+  font-size: 14px;
+}
+.odds-key {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 14px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.odds-key dt {
+  color: #535e52;
+  font-size: 12px;
+}
+.odds-key dd {
+  margin: 2px 0 0;
+  font-weight: 600;
+}
+.odds-bonus {
+  margin: 10px 0 0;
+  font-size: 13px;
 }
 .contributors {
   margin-bottom: 16px;

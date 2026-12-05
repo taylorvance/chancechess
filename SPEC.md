@@ -28,7 +28,8 @@ better odds at the cost of exposing it to retaliation.
 - Standard 8×8 board and army. One move or declared capture attempt per turn.
 - Calculate odds before moving. Success removes the target and places the
   attacker on its square; failure spends the turn with both pieces unchanged.
-- Show odds and contributing pieces before commitment. Pieces influence squares
+- Show odds and contributing pieces before commitment. The capture odds panel shows a legible
+  fraction, the worked calculation, and labeled A/D/k values. Pieces influence squares
   even when moving would expose their king.
 - Selecting either side's pieces shows current enemy capturers and their individual
   odds, plus defenders in the inspection panel, without contributor markers on the
