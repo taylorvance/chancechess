@@ -237,31 +237,10 @@ h3 {
 .square.pending {
   box-shadow: inset 0 0 0 3px #9f5d30;
 }
-.square.supporting:after,
-.square.defending:after {
-  content: '';
-  position: absolute;
-  top: 8%;
-  right: 8%;
-  width: 7px;
-  height: 7px;
-  background: #2c7750;
-  border-radius: 50%;
-  box-shadow: 0 0 0 2px #e9ebda;
-}
-.square.defending:after {
-  background: #b57436;
-}
-.square.threatening:after {
-  content: '';
-  position: absolute;
-  top: 8%;
-  right: 8%;
-  width: 7px;
-  height: 7px;
-  background: #b24737;
-  border-radius: 50%;
-  box-shadow: 0 0 0 2px #e9ebda;
+.capture-details {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0;
 }
 .exposure-score {
   display: flex;

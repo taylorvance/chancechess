@@ -121,8 +121,10 @@ try {
     await page.locator('.threat-list li').first().innerText(),
     /queen · b3.*71%/s,
   );
-  assert.equal(await page.locator('.square.threatening').count(), 3);
-  assert.equal(await page.locator('.square.supporting').count(), 2);
+  assert.equal(await page.locator('.square.threatening').count(), 0);
+  assert.equal(await page.locator('.square.defending').count(), 0);
+  assert.equal(await page.locator('.capture-legend').count(), 0);
+  assert.equal(await page.locator('.square.supporting').count(), 0);
   assert.equal(await page.locator('.move-log li').count(), 0);
   await page.screenshot({
     path: join(tmpdir(), 'chance-chess-exposure.png'),
@@ -139,8 +141,14 @@ try {
     .hover();
   assert.match(await page.locator('.probability').innerText(), /71/);
   assert.match(await page.locator('.formula').innerText(), /A 5.00 · D 2.00/);
-  assert.equal(await page.locator('.square.supporting').count(), 3);
-  assert.equal(await page.locator('.square.defending').count(), 2);
+  assert.equal(
+    await page.locator('.square.supporting, .square.defending').count(),
+    0,
+  );
+  await page.getByLabel('Capture details', { exact: true }).selectOption('35');
+  await page.getByLabel('Capture details', { exact: true }).blur();
+  assert.match(await page.locator('.probability').innerText(), /71/);
+  assert.equal(await page.locator('.move-log li').count(), 0);
   await page.screenshot({
     path: join(tmpdir(), 'chance-chess-capture.png'),
     fullPage: true,
@@ -467,7 +475,7 @@ try {
     .getByRole('button', { name: 'd4 white rook', exact: true })
     .click();
   assert.match(await page.locator('.exposure-score').innerText(), /43%/);
-  assert.equal(await page.locator('.square.supporting').count(), 3);
+  assert.equal(await page.locator('.square.supporting').count(), 0);
   assert.equal(await page.locator('.move-log li').count(), 0);
   await page
     .getByRole('button', { name: 'd8 black rook', exact: true })
@@ -589,6 +597,54 @@ try {
       exact: true,
     })
     .waitFor();
+  const touchPage = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+  });
+  await touchPage.goto(url);
+  await touchPage
+    .getByRole('button', { name: 'Paste / type record', exact: true })
+    .tap();
+  const touchDialog = touchPage.getByRole('dialog', {
+    name: 'Game record',
+    exact: true,
+  });
+  await touchDialog.getByRole('textbox').fill(JSON.stringify(currentRecord));
+  await touchDialog
+    .getByRole('button', { name: 'Load record', exact: true })
+    .tap();
+  await touchPage
+    .getByRole('button', { name: 'd8 black queen', exact: true })
+    .tap();
+  await touchPage
+    .getByLabel('Capture details', { exact: true })
+    .selectOption('35');
+  await touchPage.getByLabel('Capture details', { exact: true }).blur();
+  assert.match(await touchPage.locator('.probability').innerText(), /50/);
+  assert.equal(await touchPage.locator('.move-log li').count(), 0);
+  await touchPage.screenshot({
+    path: join(tmpdir(), 'chance-chess-touch-details.png'),
+    fullPage: true,
+  });
+  await Promise.all([
+    touchPage.locator('.attacking-piece').waitFor(),
+    touchPage
+      .getByRole('button', {
+        name: 'd5 white pawn, capture 50 percent',
+        exact: true,
+      })
+      .tap(),
+  ]);
+  assert.equal(
+    await touchPage
+      .locator('.square.supporting, .square.defending, .square.threatening')
+      .count(),
+    0,
+  );
+  await touchPage.locator('.attacking-piece').waitFor({ state: 'hidden' });
+  assert.equal(await touchPage.locator('.move-log li').count(), 1);
+  await touchPage.close();
   assert.deepEqual(errors, []);
   console.log(
     'Persistence, clipboard copy/fallback, pasted JSON/FEN, invalid text, and refresh during replay passed.',

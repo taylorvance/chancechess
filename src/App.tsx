@@ -85,7 +85,7 @@ function ExposureSummary({
           <span>highest capture chance</span>
         </div>
       )}
-      <p className="eyebrow">ENEMY CAPTURERS · RED</p>
+      <p className="eyebrow">ENEMY CAPTURERS</p>
       {summary.attackers.length ? (
         <ul className="threat-list">
           {summary.attackers.map((attacker) => (
@@ -107,7 +107,7 @@ function ExposureSummary({
       ) : (
         <p className="muted small">None</p>
       )}
-      <ContributorList title="DEFENDERS · GREEN" pieces={summary.defenders} />
+      <ContributorList title="DEFENDERS" pieces={summary.defenders} />
       {summary.selfDefense && (
         <ContributorList
           title="TARGET SELF-DEFENSE"
@@ -140,6 +140,7 @@ export default function App() {
   const [selected, setSelected] = useState<number | null>(null);
   const [pending, setPending] = useState<Move | null>(null);
   const [inspectedSquare, setInspectedSquare] = useState<number | null>(null);
+  const [captureDetail, setCaptureDetail] = useState<number | null>(null);
   const [feedback, setFeedback] = useState<{
     result: TurnResult;
     odds: Odds;
@@ -214,7 +215,7 @@ export default function App() {
     pending ??
     moves.find(
       (move) =>
-        move.to === inspectedSquare &&
+        move.to === (inspectedSquare ?? captureDetail) &&
         (!move.promotion || move.promotion === promotion),
     );
   const preview = attack
@@ -351,6 +352,7 @@ export default function App() {
 
   function selectSquare(square: number) {
     if (attack) return;
+    setCaptureDetail(null);
     setFeedback(null);
     const candidates = moves.filter((move) => move.to === square);
     if (candidates.length) {
@@ -509,9 +511,9 @@ export default function App() {
                     </p>
                     <p>
                       Click a piece, then a destination to move or attempt a
-                      capture. Odds appear on capture targets; hover or focus
-                      one to inspect its contributors. A miss spends your turn;
-                      both pieces stay put.
+                      capture. Odds appear on capture targets; use Capture
+                      details in the side panel to see contributors before
+                      attacking. A miss spends your turn; both pieces stay put.
                     </p>
                     <p>
                       Attackers add influence; defenders reduce your chance. The
@@ -550,16 +552,6 @@ export default function App() {
                   const odds = destination
                     ? captureOdds(position, destination, session.config)
                     : null;
-                  const supporting =
-                    !outcome &&
-                    (preview
-                      ? preview.attackers.some((p) => p.square === square)
-                      : shownExposure?.defenders.some(
-                          (p) => p.square === square,
-                        ));
-                  const defending =
-                    !outcome &&
-                    preview?.defenders.some((p) => p.square === square);
                   const whiteInfluence = showInfluence
                     ? contributors(
                         position,
@@ -597,13 +589,6 @@ export default function App() {
                           : '',
                         last && [last.move.from, last.move.to].includes(square)
                           ? 'last-move'
-                          : '',
-                        supporting ? 'supporting' : '',
-                        defending ? 'defending' : '',
-                        shownExposure?.attackers.some(
-                          (p) => p.square === square,
-                        )
-                          ? 'threatening'
                           : '',
                         feedback?.result.move.to === square
                           ? feedback.result.success
@@ -883,6 +868,47 @@ export default function App() {
                       ? `${position.board[selected]!.color} ${position.board[selected]!.kind} on ${squareName(selected)}`
                       : 'Select a piece.'}
               </h2>
+              {moves.some((move) =>
+                captureOdds(position, move, session.config),
+              ) && (
+                <label className="capture-details">
+                  Capture details
+                  <select
+                    aria-label="Capture details"
+                    value={captureDetail ?? ''}
+                    onChange={(event) => {
+                      setInspectedSquare(null);
+                      setCaptureDetail(
+                        event.target.value === ''
+                          ? null
+                          : Number(event.target.value),
+                      );
+                    }}
+                  >
+                    <option value="">Choose a target</option>
+                    {moves
+                      .filter(
+                        (move, index) =>
+                          moves.findIndex(
+                            (candidate) => candidate.to === move.to,
+                          ) === index,
+                      )
+                      .map((move) => {
+                        const odds = captureOdds(
+                          position,
+                          move,
+                          session.config,
+                        );
+                        return odds ? (
+                          <option key={move.to} value={move.to}>
+                            {squareName(move.to)} ·{' '}
+                            {Math.round(odds.probability * 100)}%
+                          </option>
+                        ) : null;
+                      })}
+                  </select>
+                </label>
+              )}
               {preview ? (
                 <>
                   <div
@@ -910,11 +936,11 @@ export default function App() {
                     {session.config.attackMultiplier}
                   </p>
                   <ContributorList
-                    title="ATTACKERS · GREEN"
+                    title="ATTACKERS"
                     pieces={preview.attackers}
                   />
                   <ContributorList
-                    title="DEFENDERS · AMBER"
+                    title="DEFENDERS"
                     pieces={preview.defenders}
                   />
                   {preview.selfDefense && (

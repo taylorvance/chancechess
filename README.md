@@ -27,11 +27,13 @@ browser afterward; screenshots and an exported record go to the OS temp folder.
 ## Play and inspect
 
 Select a piece, then click a destination to move or attempt a capture immediately.
-Odds appear on capture targets; hover or focus one to inspect its contributors.
+Odds appear on capture targets. Select Capture details in the side panel to see
+a target’s contributors before attacking; hover/focus also previews them.
 Select either side's pieces to inspect current exposure: enemy capturers with
-individual capture odds, the highest chance, and friendly defenders. Red markers
-show threats; green markers show defenders. This assumes the opponent moves in
-the current position, with no lookahead; it does not predict danger after moving.
+individual capture odds, the highest chance, and friendly defenders. Contributor
+markers stay off the board, including during attacks. Exposure inspection
+assumes the opponent moves in the current position, with no lookahead; it does
+not predict danger after moving.
 Selecting an enemy piece is inspection only unless it is an available capture
 destination for your already-selected piece.
 Failure spends the turn. Capture the king to win; check is ignored.
