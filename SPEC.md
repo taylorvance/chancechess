@@ -38,6 +38,7 @@ better odds at the cost of exposing it to retaliation.
   prompt. Show odds on available targets; a touch-friendly Capture details selector
   shows contributors before commitment. Keep
   contributor markers off the board, including during attack animations.
+- Use touch-sized controls on phones and expose move rolls and contributor names without tooltips.
 - Keep promotion with piece choice in an on-board popup; choosing a piece commits
   the move, while cancellation spends no turn. Castling requires an unmoved king/rook and
   a clear path; attacked squares do not prohibit it.

@@ -49,14 +49,11 @@ function ContributorList({
       <div className="contributor-pieces">
         {pieces.length ? (
           pieces.map((p) => (
-            <span
-              key={p.square}
-              className="contributor"
-              title={`${p.piece.color} ${p.piece.kind}: ${p.strength.toFixed(2)}`}
-            >
+            <span key={p.square} className="contributor">
               <PieceGlyph piece={p.piece} />
               <span>
-                {squareName(p.square)} <small>· {p.strength.toFixed(2)}</small>
+                {p.piece.color} {p.piece.kind} · {squareName(p.square)}
+                <small> · {p.strength.toFixed(2)}</small>
               </span>
             </span>
           ))
@@ -543,7 +540,6 @@ export default function App() {
         <button
           className="text-button settings-button"
           aria-label="Settings"
-          title="Settings"
           onClick={() => settingsDialogRef.current?.showModal()}
         >
           <FaGear aria-hidden="true" focusable="false" />
@@ -599,7 +595,6 @@ export default function App() {
                 <button
                   className="icon-button"
                   onClick={() => setFlipped(!flipped)}
-                  title="Flip board"
                   aria-label="Flip board"
                 >
                   ⇅
@@ -661,6 +656,11 @@ export default function App() {
                         .filter(Boolean)
                         .join(' ')}
                       aria-label={label}
+                      aria-description={
+                        showInfluence
+                          ? `White influence ${whiteInfluence}; black influence ${blackInfluence}`
+                          : undefined
+                      }
                       aria-pressed={selected === square}
                       onClick={() => selectSquare(square)}
                       onKeyDown={(event) => {
@@ -717,10 +717,7 @@ export default function App() {
                           <span className="move-dot" />
                         ))}
                       {showInfluence && (
-                        <span
-                          className="influence-count"
-                          title={`White influence ${whiteInfluence}; black influence ${blackInfluence}`}
-                        >
+                        <span className="influence-count">
                           <span>{whiteInfluence || '·'}</span>
                           <span>{blackInfluence || '·'}</span>
                         </span>
@@ -805,7 +802,6 @@ export default function App() {
                         key={kind}
                         className="promotion-choice"
                         aria-label={`Promote to ${kind}`}
-                        title={`Promote to ${kind}`}
                         onClick={() => {
                           const move = { ...pending, promotion: kind };
                           setPromotion(kind);
@@ -843,7 +839,8 @@ export default function App() {
                   checked={showInfluence}
                   onChange={(e) => setShowInfluence(e.target.checked)}
                 />{' '}
-                Show influence <span className="influence-key">W / B</span>
+                Show influence{' '}
+                <span className="influence-key">White / Black</span>
               </label>
               <button
                 className="text-button"
@@ -1054,15 +1051,14 @@ export default function App() {
                       <li key={i}>
                         <span className="move-index">{i + 1}</span>
                         <span className={`log-dot ${result.color}`} />
-                        <button
-                          title={
-                            result.roll === null
-                              ? 'No capture roll'
-                              : `Roll ${(result.roll * 100).toFixed(2)}; needs < ${(result.probability * 100).toFixed(2)}`
-                          }
-                          onClick={() => seek(i + 1)}
-                        >
-                          {moveLabel(result)}
+                        <button onClick={() => seek(i + 1)}>
+                          <span>{moveLabel(result)}</span>
+                          {result.roll !== null && (
+                            <small className="move-roll">
+                              Roll {(result.roll * 100).toFixed(2)}; needs &lt;{' '}
+                              {(result.probability * 100).toFixed(2)}
+                            </small>
+                          )}
                         </button>
                       </li>
                     ))

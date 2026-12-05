@@ -703,6 +703,20 @@ try {
     isMobile: true,
   });
   await touchPage.goto(url);
+  for (const name of ['Settings', 'Flip board', 'Previous turn', 'Next turn']) {
+    const box = await touchPage
+      .getByRole('button', { name, exact: true })
+      .boundingBox();
+    assert.ok(
+      box && box.width >= 44 && box.height >= 44,
+      name + ' has a touch-sized target',
+    );
+  }
+  const replayBox = await touchPage
+    .getByLabel('Replay turn', { exact: true })
+    .boundingBox();
+  assert.ok(replayBox && replayBox.height >= 44);
+
   await touchPage
     .getByRole('button', { name: 'Paste / type record', exact: true })
     .tap();
@@ -710,6 +724,13 @@ try {
     name: 'Game record',
     exact: true,
   });
+  assert.ok(
+    Number.parseFloat(
+      await touchDialog
+        .getByRole('textbox')
+        .evaluate((el) => getComputedStyle(el).fontSize),
+    ) >= 16,
+  );
   await touchDialog.getByRole('textbox').fill(JSON.stringify(currentRecord));
   await touchDialog
     .getByRole('button', { name: 'Load record', exact: true })
@@ -761,6 +782,25 @@ try {
   );
   await touchPage.locator('.attacking-piece').waitFor({ state: 'hidden' });
   assert.equal(await touchPage.locator('.move-log li').count(), 1);
+  assert.match(
+    await touchPage.locator('.move-log li').first().innerText(),
+    /Roll [0-9.]+; needs < [0-9.]+/,
+  );
+  await touchPage.getByRole('button', { name: 'Settings', exact: true }).tap();
+  const touchFen = touchPage.getByLabel('Starting FEN', { exact: true });
+  assert.ok(
+    Number.parseFloat(
+      await touchFen.evaluate((el) => getComputedStyle(el).fontSize),
+    ) >= 16,
+  );
+  await touchPage
+    .getByRole('button', { name: 'Close settings', exact: true })
+    .tap();
+  await touchPage.screenshot({
+    path: join(tmpdir(), 'chance-chess-touch-controls.png'),
+    fullPage: true,
+  });
+
   await page.setViewportSize({ width: 390, height: 844 });
   await openSettings();
   assert.equal(

@@ -62,6 +62,7 @@ through a friend only when that piece also influences the same target. Doubled
 rooks support down a file; a pawn on that file blocks the battery. Enemies block it.
 Movement never passes through blockers. Every contribution follows the piece's
 own attack pattern. Settings can restore the old first-blocker baseline.
+Controls use touch-sized targets on phones; move rolls and contributor names are visible without tooltips.
 The influence overlay shows **counts** for white/black, while capture previews show
 the configured weighted contributors. En passant previews use the captured
 pawn's square. Arrow keys navigate board squares; Escape clears selection.

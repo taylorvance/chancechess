@@ -58,8 +58,10 @@ button {
     background 0.15s,
     box-shadow 0.15s;
 }
-button:not(:disabled):hover {
-  filter: brightness(0.96);
+@media (hover: hover) and (pointer: fine) {
+  button:not(:disabled):hover {
+    filter: brightness(0.96);
+  }
 }
 .app-shell {
   max-width: 1240px;
@@ -323,9 +325,6 @@ h3 {
 }
 .logo-mark .piece {
   font-size: 34px;
-}
-.square:hover .piece {
-  transform: translateY(-1px);
 }
 .coordinate {
   font-size: 10px;
@@ -1321,5 +1320,45 @@ footer {
 @media (prefers-reduced-motion: reduce) {
   .attacking-piece {
     animation: none;
+  }
+}
+
+.move-roll {
+  display: block;
+  color: #535e52;
+  font-size: 12px;
+}
+@media (pointer: coarse), (max-width: 720px) {
+  button:not(.square, .promotion-scrim),
+  summary {
+    min-width: 44px;
+    min-height: 44px;
+    touch-action: manipulation;
+  }
+  input:not([type='checkbox'], [type='file']),
+  select,
+  textarea,
+  .record-dialog textarea {
+    min-height: 44px;
+    font-size: 16px;
+  }
+  .check-label {
+    min-height: 44px;
+  }
+  input[type='checkbox'] {
+    width: 24px;
+    height: 24px;
+    flex-shrink: 0;
+  }
+  .replay-bar input[type='range'] {
+    height: 44px;
+  }
+  .record-actions button,
+  .move-log button {
+    font-size: 14px;
+  }
+  .board-heading {
+    height: auto;
+    min-height: 44px;
   }
 }
