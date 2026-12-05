@@ -24,6 +24,7 @@ browser behavior and subpath hosting. Use Devhost for persistent preview servers
 Put answers to questions asked during implementation in the final response; do
 not rely on progress updates. Keep the playable UI functional: no unrequested
 hero, taglines, or promotional labels; keep New game visible and promotion on-board.
+Piece exposure must show odds formulas on tap; do not switch inspection on hover or focus.
 
 The four strength models are an ongoing experiment, not a fresh question awaiting
 the user. See SPEC.md for active rule trials, unresolved draw handling, and deferred

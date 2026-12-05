@@ -175,12 +175,7 @@ try {
     .getByRole('button', { name: 'b3 white queen', exact: true })
     .click();
   await closeSettings();
-  await page
-    .getByRole('button', {
-      name: 'd5 black rook, capture 71 percent',
-      exact: true,
-    })
-    .hover();
+  await page.getByLabel('Capture details', { exact: true }).selectOption('35');
   assert.match(await page.locator('.probability').innerText(), /71/);
   const formula = page.getByLabel('Capture probability formula', {
     exact: true,
@@ -403,6 +398,8 @@ try {
       exact: true,
     })
     .focus();
+  assert.equal(await page.locator('.probability').count(), 0);
+  await page.getByLabel('Capture details', { exact: true }).selectOption('27');
   assert.match(await page.locator('.probability').innerText(), /100/);
   assert.equal(await page.locator('.move-log li').count(), 0);
   await closeSettings();
@@ -516,12 +513,7 @@ try {
   assert.match(await page.locator('.exposure-score').innerText(), /25%/);
   await page.getByText('TARGET SELF-DEFENSE', { exact: true }).waitFor();
   await closeSettings();
-  await page
-    .getByRole('button', {
-      name: 'c5 black pawn, capture 75 percent',
-      exact: true,
-    })
-    .hover();
+  await page.getByLabel('Capture details', { exact: true }).selectOption('34');
   assert.match(await page.locator('.probability').innerText(), /75/);
   await page.screenshot({
     path: join(tmpdir(), 'chance-chess-self-defense.png'),
@@ -579,12 +571,7 @@ try {
     .getByRole('button', { name: 'd8 black rook', exact: true })
     .click();
   await closeSettings();
-  await page
-    .getByRole('button', {
-      name: 'd4 white rook, capture 43 percent',
-      exact: true,
-    })
-    .hover();
+  await page.getByLabel('Capture details', { exact: true }).selectOption('27');
   assert.match(
     await page.locator('.odds-key').innerText(),
     /D · Defense\s+3.00/,
@@ -686,12 +673,7 @@ try {
     .getByRole('button', { name: 'd8 black queen', exact: true })
     .click();
   await closeSettings();
-  await page
-    .getByRole('button', {
-      name: 'd5 white pawn, capture 50 percent',
-      exact: true,
-    })
-    .hover();
+  await page.getByLabel('Capture details', { exact: true }).selectOption('35');
   assert.match(await page.locator('.probability').innerText(), /50/);
   assert.equal(await page.locator('.square.defending').count(), 0);
   await closeSettings();
@@ -732,6 +714,22 @@ try {
   await touchDialog
     .getByRole('button', { name: 'Load record', exact: true })
     .tap();
+  await touchPage
+    .getByRole('button', { name: 'd5 white pawn', exact: true })
+    .tap();
+  const touchExposure = touchPage.locator('.exposure-summary');
+  await touchExposure
+    .getByLabel('Capture probability formula', { exact: true })
+    .first()
+    .waitFor();
+  assert.match(
+    await touchExposure.locator('.odds-calculation').first().innerText(),
+    /50.0%/,
+  );
+  await touchExposure.screenshot({
+    path: join(tmpdir(), 'chance-chess-touch-exposure.png'),
+  });
+  assert.equal(await touchPage.locator('.move-log li').count(), 0);
   await touchPage
     .getByRole('button', { name: 'd8 black queen', exact: true })
     .tap();

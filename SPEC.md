@@ -32,11 +32,11 @@ better odds at the cost of exposing it to retaliation.
   fraction, the worked calculation, and labeled A/D/k values. Pieces influence squares
   even when moving would expose their king.
 - Selecting either side's pieces shows current enemy capturers and their individual
-  odds, plus defenders in the inspection panel, without contributor markers on the
+  odds and worked formulas, plus defenders in the inspection panel, without contributor markers on the
   board; this is a position inspection, not a forecast after moving.
 - Clicking a capture destination commits the attempt without a confirmation
   prompt. Show odds on available targets; a touch-friendly Capture details selector
-  shows contributors before commitment, with hover/focus as a shortcut. Keep
+  shows contributors before commitment. Keep
   contributor markers off the board, including during attack animations.
 - Keep promotion with piece choice in an on-board popup; choosing a piece commits
   the move, while cancellation spends no turn. Castling requires an unmoved king/rook and

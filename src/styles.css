@@ -272,10 +272,15 @@ h3 {
 }
 .threat-list li {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   padding: 5px 0;
   font-size: 12px;
+}
+.threat-list li > .odds-formula {
+  flex-basis: 100%;
+  margin: 6px 0 12px;
 }
 .threat-list li .piece {
   font-size: 24px;

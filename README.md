@@ -29,9 +29,9 @@ browser afterward; screenshots and an exported record go to the OS temp folder.
 Select a piece, then click a destination to move or attempt a capture immediately.
 Odds appear on capture targets. The capture odds panel shows the formula as a stacked
 fraction, a worked calculation, and labeled attack, defense, and multiplier values. Select Capture details in the side panel to see
-a target’s contributors before attacking; hover/focus also previews them.
+a target’s contributors before attacking.
 Select either side's pieces to inspect current exposure: enemy capturers with
-individual capture odds, the highest chance, and friendly defenders. Contributor
+individual capture odds and worked formulas, the highest chance, and friendly defenders. Contributor
 markers stay off the board, including during attacks. Exposure inspection
 assumes the opponent moves in the current position, with no lookahead; it does
 not predict danger after moving.
@@ -84,7 +84,7 @@ cancels a pending attack without adding a move.
 
 The game, replay position, and preferences automatically save in this browser
 through tv-shared's project-scoped storage. Refresh and development hot updates
-restore them. Selection, hover previews, dialogs, and capture flashes are temporary.
+restore them. Selection, capture previews, dialogs, and capture flashes are temporary.
 Saved experiment settings retain their chosen multiplier; to try k = 2 in an existing browser,
 open the Settings gear, choose Restore probability defaults, and Apply and start new game.
 Development builds also include tv-shared Storage tools there for inspecting, exporting,

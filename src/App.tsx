@@ -67,18 +67,67 @@ function ContributorList({
     </div>
   );
 }
+function OddsFormula({ odds, config }: { odds: Odds; config: Config }) {
+  return (
+    <div className="odds-formula" aria-label="Capture probability formula">
+      <div
+        className="odds-equation"
+        aria-label="P equals k times A divided by k times A plus D"
+      >
+        <span>P =</span>
+        <span className="odds-fraction" aria-hidden="true">
+          <span>k × A</span>
+          <span>k × A + D</span>
+        </span>
+      </div>
+      <div className="odds-equation odds-calculation">
+        <span className="odds-fraction">
+          <span>
+            {config.attackMultiplier} × {odds.attack.toFixed(2)}
+          </span>
+          <span>
+            {config.attackMultiplier} × {odds.attack.toFixed(2)} +{' '}
+            {odds.defense.toFixed(2)}
+          </span>
+        </span>
+        <span>≈ {(odds.probability * 100).toFixed(1)}%</span>
+      </div>
+      <dl className="odds-key">
+        <div>
+          <dt>A · Attack</dt>
+          <dd>{odds.attack.toFixed(2)}</dd>
+        </div>
+        <div>
+          <dt>D · Defense</dt>
+          <dd>{odds.defense.toFixed(2)}</dd>
+        </div>
+        <div>
+          <dt>k · Multiplier</dt>
+          <dd>{config.attackMultiplier}</dd>
+        </div>
+      </dl>
+      {config.model === Model.Commitment && (
+        <p className="odds-bonus">
+          Self bonus: capturer
+          {odds.selfDefense ? ' and target' : ''} × {1 + config.selfBonus}.
+          Support keeps its normal strength.
+        </p>
+      )}
+    </div>
+  );
+}
 function ExposureSummary({
   summary,
-  model,
+  config,
 }: {
   summary: PieceExposure;
-  model: Model;
+  config: Config;
 }) {
   return (
     <div className="exposure-summary">
       <p className="muted small">
-        {MODEL_LABELS[model]}. Current position, assuming {summary.enemy} moves.
-        No lookahead.
+        {MODEL_LABELS[config.model]}. Current position, assuming {summary.enemy}{' '}
+        moves. No lookahead.
       </p>
       {summary.highestChance === null ? (
         <p className="no-threats">No enemy capture available.</p>
@@ -104,6 +153,7 @@ function ExposureSummary({
                 )}
               </span>
               <strong>{Math.round(attacker.probability * 100)}%</strong>
+              <OddsFormula odds={attacker.odds} config={config} />
             </li>
           ))}
         </ul>
@@ -142,7 +192,6 @@ export default function App() {
   const [cursor, setCursor] = useState(restoredPlay.cursor);
   const [selected, setSelected] = useState<number | null>(null);
   const [pending, setPending] = useState<Move | null>(null);
-  const [inspectedSquare, setInspectedSquare] = useState<number | null>(null);
   const [captureDetail, setCaptureDetail] = useState<number | null>(null);
   const [feedback, setFeedback] = useState<{
     result: TurnResult;
@@ -219,7 +268,7 @@ export default function App() {
     pending ??
     moves.find(
       (move) =>
-        move.to === (inspectedSquare ?? captureDetail) &&
+        move.to === captureDetail &&
         (!move.promotion || move.promotion === promotion),
     );
   const preview = attack
@@ -614,10 +663,6 @@ export default function App() {
                       aria-label={label}
                       aria-pressed={selected === square}
                       onClick={() => selectSquare(square)}
-                      onPointerEnter={() => setInspectedSquare(square)}
-                      onPointerLeave={() => setInspectedSquare(null)}
-                      onFocus={() => setInspectedSquare(square)}
-                      onBlur={() => setInspectedSquare(null)}
                       onKeyDown={(event) => {
                         const offsets: Record<string, number> = {
                           ArrowLeft: -1,
@@ -890,7 +935,6 @@ export default function App() {
                     aria-label="Capture details"
                     value={captureDetail ?? ''}
                     onChange={(event) => {
-                      setInspectedSquare(null);
                       setCaptureDetail(
                         event.target.value === ''
                           ? null
@@ -943,57 +987,7 @@ export default function App() {
                   <div className="probability-track">
                     <div style={{ width: `${preview.probability * 100}%` }} />
                   </div>
-                  <div
-                    className="odds-formula"
-                    aria-label="Capture probability formula"
-                  >
-                    <div
-                      className="odds-equation"
-                      aria-label="P equals k times A divided by k times A plus D"
-                    >
-                      <span>P =</span>
-                      <span className="odds-fraction" aria-hidden="true">
-                        <span>k × A</span>
-                        <span>k × A + D</span>
-                      </span>
-                    </div>
-                    <div className="odds-equation odds-calculation">
-                      <span className="odds-fraction">
-                        <span>
-                          {session.config.attackMultiplier} ×{' '}
-                          {preview.attack.toFixed(2)}
-                        </span>
-                        <span>
-                          {session.config.attackMultiplier} ×{' '}
-                          {preview.attack.toFixed(2)} +{' '}
-                          {preview.defense.toFixed(2)}
-                        </span>
-                      </span>
-                      <span>≈ {(preview.probability * 100).toFixed(1)}%</span>
-                    </div>
-                    <dl className="odds-key">
-                      <div>
-                        <dt>A · Attack</dt>
-                        <dd>{preview.attack.toFixed(2)}</dd>
-                      </div>
-                      <div>
-                        <dt>D · Defense</dt>
-                        <dd>{preview.defense.toFixed(2)}</dd>
-                      </div>
-                      <div>
-                        <dt>k · Multiplier</dt>
-                        <dd>{session.config.attackMultiplier}</dd>
-                      </div>
-                    </dl>
-                    {session.config.model === Model.Commitment && (
-                      <p className="odds-bonus">
-                        Self bonus: capturer
-                        {preview.selfDefense ? ' and target' : ''} ×{' '}
-                        {1 + session.config.selfBonus}. Support keeps its normal
-                        strength.
-                      </p>
-                    )}
-                  </div>
+                  <OddsFormula odds={preview} config={session.config} />
                   <ContributorList
                     title="ATTACKERS"
                     pieces={preview.attackers}
@@ -1020,7 +1014,7 @@ export default function App() {
               ) : shownExposure ? (
                 <ExposureSummary
                   summary={shownExposure}
-                  model={session.config.model}
+                  config={session.config}
                 />
               ) : (
                 <p className="muted">
