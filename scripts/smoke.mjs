@@ -295,14 +295,13 @@ try {
   assert.equal(record.config.selfBonus, 0.7);
   await writeFile(join(tmpdir(), 'chance-chess-browser-record.json'), exported);
   await closeSettings();
-  await page.getByLabel('Show influence').check();
-  await closeSettings();
   await page.getByRole('button', { name: 'Flip board', exact: true }).click();
   await page.reload();
   await page.getByRole('link', { name: 'chance chess', exact: true }).waitFor();
   assert.equal(await page.locator('.move-log li').count(), 1);
   assert.match(await page.locator('.turn-status').innerText(), /Black to move/);
-  assert.equal(await page.getByLabel('Show influence').isChecked(), true);
+  assert.equal(await page.getByLabel('Show influence').count(), 0);
+  assert.equal(await page.locator('.influence-count').count(), 0);
   assert.match(
     await page.locator('.square').first().getAttribute('aria-label'),
     /^h1/,
@@ -656,8 +655,7 @@ try {
   );
   assert.match(await page.locator('.turn-status').innerText(), /White to move/);
   await closeSettings();
-  await page.getByLabel('Show influence').check();
-  assert.equal(await page.locator('.influence-count').count(), 64);
+  assert.equal(await page.locator('.influence-count').count(), 0);
   await page.setViewportSize({ width: 390, height: 844 });
   await closeSettings();
   await page
@@ -962,7 +960,7 @@ try {
     'Persistence, clipboard copy/fallback, pasted JSON/FEN, invalid text, and refresh during replay passed.',
   );
   console.log(
-    'Browser smoke passed: subpath assets, moves, undo, capture previews, export/import, replay, promotion, bot, influence, mobile overflow.',
+    'Browser smoke passed: subpath assets, moves, undo, capture previews, export/import, replay, promotion, bot, mobile overflow.',
   );
   console.log(`Screenshots and browser record: ${tmpdir()}/chance-chess-*`);
 } finally {

@@ -64,9 +64,8 @@ rooks support down a file; a pawn on that file blocks the battery. Enemies block
 Movement never passes through blockers. Every contribution follows the piece's
 own attack pattern. Settings can restore the old first-blocker baseline.
 Controls use touch-sized targets on phones; move rolls and contributor names are visible without tooltips.
-The influence overlay shows **counts** for white/black, while capture previews show
-the configured weighted contributors. En passant previews use the captured
-pawn's square. Arrow keys navigate board squares; Escape clears selection.
+Capture previews show the configured weighted contributors. En passant previews
+use the captured pawn's square. Arrow keys navigate board squares; Escape clears selection.
 
 The math workbench inside Experiment settings previews pending settings against
 captures on the **current board** without changing play or consuming randomness.

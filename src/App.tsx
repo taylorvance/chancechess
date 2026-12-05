@@ -14,7 +14,6 @@ import {
   DEFAULT_CONFIG,
   captureOdds,
   Color,
-  contributors,
   file,
   Kind,
   legalMoves,
@@ -209,9 +208,6 @@ export default function App() {
     restoredPlay.preferences.opponent,
   );
   const [flipped, setFlipped] = useState(restoredPlay.preferences.flipped);
-  const [showInfluence, setShowInfluence] = useState(
-    restoredPlay.preferences.showInfluence,
-  );
   const [scenario, setScenario] = useState(restoredPlay.preferences.scenario);
   const [seed, setSeed] = useState(restoredPlay.preferences.seed);
   const [config, setConfig] = useState<Config>(restoredPlay.preferences.config);
@@ -359,7 +355,6 @@ export default function App() {
           promotion,
           opponent,
           flipped,
-          showInfluence,
           scenario,
           seed,
           config,
@@ -374,7 +369,6 @@ export default function App() {
     promotion,
     opponent,
     flipped,
-    showInfluence,
     scenario,
     seed,
     config,
@@ -654,22 +648,6 @@ export default function App() {
                   const odds = destination
                     ? captureOdds(position, destination, session.config)
                     : null;
-                  const whiteInfluence = showInfluence
-                    ? contributors(
-                        position,
-                        square,
-                        Color.White,
-                        session.config.xraySupport,
-                      ).length
-                    : 0;
-                  const blackInfluence = showInfluence
-                    ? contributors(
-                        position,
-                        square,
-                        Color.Black,
-                        session.config.xraySupport,
-                      ).length
-                    : 0;
                   const label = `${squareName(square)}${piece ? ` ${piece.color} ${piece.kind}` : ' empty'}${destination ? (odds ? `, capture ${Math.round(odds.probability * 100)} percent` : ', available move') : ''}`;
                   return (
                     <button
@@ -701,11 +679,6 @@ export default function App() {
                         .filter(Boolean)
                         .join(' ')}
                       aria-label={label}
-                      aria-description={
-                        showInfluence
-                          ? `White influence ${whiteInfluence}; black influence ${blackInfluence}`
-                          : undefined
-                      }
                       aria-pressed={selected === square}
                       onClick={() => selectSquare(square)}
                       onKeyDown={(event) => {
@@ -761,12 +734,6 @@ export default function App() {
                         ) : (
                           <span className="move-dot" />
                         ))}
-                      {showInfluence && (
-                        <span className="influence-count">
-                          <span>{whiteInfluence || '·'}</span>
-                          <span>{blackInfluence || '·'}</span>
-                        </span>
-                      )}
                     </button>
                   );
                 })}
@@ -878,15 +845,6 @@ export default function App() {
               )}
             </div>
             <div className="board-toolbar">
-              <label className="check-label">
-                <input
-                  type="checkbox"
-                  checked={showInfluence}
-                  onChange={(e) => setShowInfluence(e.target.checked)}
-                />{' '}
-                Show influence{' '}
-                <span className="influence-key">White / Black</span>
-              </label>
               <button
                 className="text-button"
                 disabled={cursor === 0 || reviewing}

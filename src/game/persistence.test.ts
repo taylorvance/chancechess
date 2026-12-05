@@ -53,7 +53,6 @@ describe('saved play', () => {
     saved.cursor = 0;
     saved.preferences.opponent = Opponent.Bot;
     saved.preferences.flipped = true;
-    saved.preferences.showInfluence = true;
     storage.writeJson(saved, 'play');
     const restored = loadSavedPlay(storage);
     expect(restored.cursor).toBe(0);

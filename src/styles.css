@@ -358,30 +358,10 @@ h3 {
   font-weight: 650;
   box-shadow: 0 1px 4px #0002;
 }
-.influence-count {
-  position: absolute;
-  left: 4px;
-  bottom: 3px;
-  display: flex;
-  gap: 3px;
-  z-index: 3;
-  font-size: 9px;
-  line-height: 1;
-}
-.influence-count span {
-  padding: 2px;
-  border-radius: 2px;
-  background: #ffffed;
-  color: #23352b;
-}
-.influence-count span + span {
-  background: #23352b;
-  color: #ffffed;
-}
 .board-toolbar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   margin-top: 16px;
   font-size: 12px;
 }
@@ -393,10 +373,6 @@ h3 {
 .check-label input {
   accent-color: var(--green);
   margin: 0;
-}
-.influence-key {
-  font-size: 9px;
-  color: var(--muted);
 }
 .text-button {
   border: 0;

@@ -18,7 +18,6 @@ export interface Preferences {
   promotion: Kind;
   opponent: Opponent;
   flipped: boolean;
-  showInfluence: boolean;
   scenario: string;
   seed: string;
   config: Config;
@@ -41,7 +40,6 @@ const defaults = (): SavedPlay => ({
     promotion: Kind.Queen,
     opponent: Opponent.Local,
     flipped: false,
-    showInfluence: false,
     scenario: 'opening',
     seed: 'vibe-1',
     config: { ...DEFAULT_CONFIG, selfDefense: true, xraySupport: true },
@@ -66,8 +64,6 @@ export function loadSavedPlay(
       if (Object.values(Opponent).includes(p.opponent))
         preferences.opponent = p.opponent;
       if (typeof p.flipped === 'boolean') preferences.flipped = p.flipped;
-      if (typeof p.showInfluence === 'boolean')
-        preferences.showInfluence = p.showInfluence;
       if (p.scenario === 'custom' || SCENARIOS.some((s) => s.id === p.scenario))
         preferences.scenario = p.scenario;
       if (typeof p.seed === 'string') preferences.seed = p.seed;
