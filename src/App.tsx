@@ -88,10 +88,7 @@ function OddsHint({
 }) {
   return (
     <div className="odds-hint" aria-label="How weights affect odds">
-      <p>
-        A = total attack; D = defenders + target. More A helps; more D resists.{' '}
-        Chance = kA / (kA + D), with k = {config.attackMultiplier}.
-      </p>
+      <p>A = attack · D = defense · Chance = kA / (kA + D)</p>
       {odds && (
         <p className="odds-actuals">
           {subject && (
@@ -109,10 +106,8 @@ function OddsHint({
         </p>
       )}
       <p>
-        Piece weight = value^{config.alpha}. Capturer
-        {config.selfDefense ? ' and target' : ''} × {1 + config.selfBonus}{' '}
-        (included above).
-        {!config.selfDefense && ' Target self-defense is off.'}
+        Weight = value^{config.alpha} · Self ×{1 + config.selfBonus}
+        {!config.selfDefense && ' · No target self-defense'}
       </p>
     </div>
   );
@@ -126,15 +121,13 @@ function ExposureSummary({
 }) {
   return (
     <div className="exposure-summary">
-      <p className="muted small">
-        Current position, assuming {summary.enemy} moves. No lookahead.
-      </p>
+      <p className="muted small">Before moving</p>
       {summary.highestChance === null ? (
-        <p className="no-threats">No enemy capture available.</p>
+        <p className="no-threats">No threats</p>
       ) : (
         <div className="exposure-score">
           <strong>{Math.round(summary.highestChance * 100)}%</strong>
-          <span>highest capture chance</span>
+          <span>highest chance</span>
         </div>
       )}
       <p className="eyebrow">ENEMY CAPTURERS</p>
@@ -235,9 +228,7 @@ export default function App() {
   const settingsDialogRef = useRef<HTMLDialogElement>(null);
   const recordDialogRef = useRef<HTMLDialogElement>(null);
   const recordTextRef = useRef<HTMLTextAreaElement>(null);
-  const [announcement, setAnnouncement] = useState(
-    'Select a piece to see its moves.',
-  );
+  const [announcement, setAnnouncement] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
   const squaresRef = useRef<(HTMLButtonElement | null)[]>([]);
   const promotionPickerRef = useRef<HTMLDivElement>(null);
@@ -443,7 +434,7 @@ export default function App() {
       setPending(null);
       setError('');
       settingsDialogRef.current?.close();
-      setAnnouncement('New game. Select a piece to see its moves.');
+      setAnnouncement('');
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not start game.');
     }
@@ -497,7 +488,7 @@ export default function App() {
     };
     setSession(next);
     seek(next.moves.length);
-    setAnnouncement('Move undone; random state restored.');
+    setAnnouncement('Undone.');
   }
   function loadRecord(text: string, allowFen = false): boolean {
     try {
@@ -515,11 +506,7 @@ export default function App() {
       setSeed(next.seed);
       setError('');
       setRecordError('');
-      setAnnouncement(
-        isFen
-          ? 'Starting position loaded.'
-          : 'Record loaded. Use the replay controls to step through it.',
-      );
+      setAnnouncement(isFen ? 'Starting position loaded.' : 'Record loaded.');
       return true;
     } catch (e) {
       const message = e instanceof Error ? e.message : 'Could not read record.';
@@ -603,32 +590,20 @@ export default function App() {
                     How to play <span aria-hidden="true">↗</span>
                   </summary>
                   <div className="rules-content">
+                    <p>Capture the king to win. Check is ignored.</p>
                     <p>
-                      Move as in chess, without check restrictions. Even kings
-                      may enter danger. Capture the opposing king to win.
+                      Captures use the shown odds. A miss spends your turn; both
+                      pieces stay put.
                     </p>
                     <p>
-                      Click a piece, then a destination to move or attempt a
-                      capture. Odds appear on capture targets; use Capture
-                      details in the side panel to see contributors before
-                      attacking. A miss spends your turn; both pieces stay put.
+                      Sliding support passes through friends only when each
+                      supports the same target. Enemies block it.
                     </p>
                     <p>
-                      Attackers add influence; defenders reduce your chance. The
-                      target adds its own strength. Sliding influence passes
-                      through a friend only when it also supports the same
-                      target; enemies block it. Movement stays blocked. Kings
-                      have no special immunity.
+                      Castling may cross attacked squares. En passant counts
+                      influence at the captured pawn’s square.
                     </p>
-                    <p>
-                      Castling may cross attacked squares. En passant uses
-                      influence at the captured pawn’s square. Choose a
-                      promotion piece in the popup on the board.
-                    </p>
-                    <p>
-                      Draw rules are still open. Undo and replay are available
-                      for experiments.
-                    </p>
+                    <p>No draw rules yet.</p>
                   </div>
                 </details>{' '}
                 <button
@@ -855,11 +830,11 @@ export default function App() {
             </div>
             <div className="status-message" role="status" aria-live="polite">
               {reviewing
-                ? `Reviewing turn ${cursor} of ${session.moves.length}. Continue from here to play this position.`
+                ? `Reviewing ${cursor} / ${session.moves.length}`
                 : position.winner
                   ? `${status} by king capture.`
                   : botTurn
-                    ? 'Black is considering a move…'
+                    ? 'Thinking…'
                     : announcement}
             </div>
             <section className="replay-bar" aria-label="Replay controls">
@@ -917,7 +892,7 @@ export default function App() {
                       ...session,
                       moves: session.moves.slice(0, cursor),
                     });
-                    setAnnouncement('Continue from this position.');
+                    setAnnouncement('Resumed.');
                   }}
                 >
                   Continue from here
@@ -976,147 +951,125 @@ export default function App() {
                     </li>
                   ))}
                 </ol>
-              ) : (
-                <p className="muted small empty-log">No moves yet.</p>
-              )}
+              ) : null}
             </section>
-            <section className="decision-panel">
-              <p className="eyebrow">
-                {pending
-                  ? 'CHOOSE PROMOTION'
-                  : outcome
-                    ? 'CAPTURE RESULT'
-                    : preview
-                      ? 'CAPTURE PREVIEW'
-                      : shownExposure
-                        ? 'PIECE EXPOSURE'
-                        : 'YOUR NEXT MOVE'}
-              </p>
-              <h2>
-                {displayedMove && (preview || pending)
-                  ? `${squareName(displayedMove.from)} ${preview ? '×' : '→'} ${squareName(displayedMove.to)}`
-                  : position.winner
-                    ? 'King captured.'
-                    : selected !== null
-                      ? `${position.board[selected]!.color} ${position.board[selected]!.kind} on ${squareName(selected)}`
-                      : 'Select a piece.'}
-              </h2>
-              {moves.some((move) =>
-                captureOdds(position, move, session.config),
-              ) && (
-                <label className="capture-details">
-                  Capture details
-                  <select
-                    aria-label="Capture details"
-                    value={captureDetail ?? ''}
-                    onChange={(event) => {
-                      setCaptureDetail(
-                        event.target.value === ''
-                          ? null
-                          : Number(event.target.value),
-                      );
-                    }}
-                  >
-                    <option value="">Choose a target</option>
-                    {moves
-                      .filter(
-                        (move, index) =>
-                          moves.findIndex(
-                            (candidate) => candidate.to === move.to,
-                          ) === index,
-                      )
-                      .map((move) => {
-                        const odds = captureOdds(
-                          position,
-                          move,
-                          session.config,
-                        );
-                        return odds ? (
-                          <option key={move.to} value={move.to}>
-                            {squareName(move.to)} ·{' '}
-                            {Math.round(odds.probability * 100)}%
-                          </option>
-                        ) : null;
-                      })}
-                  </select>
-                </label>
-              )}
-              {preview ? (
-                <>
-                  <div
-                    className={`probability${outcome ? (outcome.success ? ' outcome-success' : ' outcome-failure') : ''}`}
-                  >
-                    <strong>
-                      {Math.round(preview.probability * 100)}
-                      <span>%</span>
-                    </strong>
-                    <span>
-                      {outcome && (
-                        <b className="outcome-label">
-                          {outcome.success ? 'Captured' : 'Missed'}
-                        </b>
-                      )}
-                      chance to capture
-                    </span>
-                  </div>
-                  <div className="probability-track">
-                    <div style={{ width: `${preview.probability * 100}%` }} />
-                  </div>
-                  <ContributorList
-                    title="ATTACKERS"
-                    pieces={preview.attackers}
-                  />
-                  <ContributorList
-                    title="DEFENDERS"
-                    pieces={preview.defenders}
-                  />
-                  {preview.selfDefense && (
-                    <ContributorList
-                      title="TARGET SELF-DEFENSE"
-                      pieces={[preview.selfDefense]}
-                    />
-                  )}
-                  <p className="muted small">
-                    {preview.target !== displayedMove!.to
-                      ? `En passant: influence counted at ${squareName(preview.target)}. `
-                      : ''}
-                    {outcome
-                      ? `Rolled ${(outcome.roll! * 100).toFixed(2)} / 100; needed less than ${(outcome.probability * 100).toFixed(2)}.${outcome.success ? '' : ' Turn spent; pieces stay put.'}`
-                      : 'On a miss, your turn ends. Pieces stay put.'}
-                  </p>
-                  <OddsHint config={session.config} odds={preview} />
-                </>
-              ) : shownExposure ? (
-                <ExposureSummary
-                  summary={shownExposure}
-                  config={session.config}
-                />
-              ) : (
-                <p className="muted">
-                  {pending?.promotion
-                    ? 'Choose a promotion piece on the board.'
-                    : selected !== null
-                      ? 'Choose a marked square. Capture odds appear on each target.'
-                      : 'Select one of your pieces to explore its moves and capture odds.'}
+            {(pending || preview || shownExposure) && (
+              <section className="decision-panel">
+                <p className="eyebrow">
+                  {pending
+                    ? 'CHOOSE PROMOTION'
+                    : outcome
+                      ? 'CAPTURE RESULT'
+                      : preview
+                        ? 'CAPTURE PREVIEW'
+                        : shownExposure
+                          ? 'PIECE EXPOSURE'
+                          : 'YOUR NEXT MOVE'}
                 </p>
-              )}
-              {!pending && !preview && !shownExposure && (
-                <div className="strength-note">
-                  <span className="small-label">CURRENT EXPERIMENT</span>
-                  <strong>Contributors + self bonus</strong>
-                  <span className="muted small">
-                    α {session.config.alpha} · attack ×
-                    {session.config.attackMultiplier} · king value{' '}
-                    {session.config.kingValue} · self bonus{' '}
-                    {session.config.selfBonus}
-                    {' · '}self-defense{' '}
-                    {session.config.selfDefense ? 'on' : 'off'}
-                    {' · '}x-ray support{' '}
-                    {session.config.xraySupport ? 'on' : 'off'}
-                  </span>
-                </div>
-              )}
-            </section>
+                <h2>
+                  {displayedMove && (preview || pending)
+                    ? `${squareName(displayedMove.from)} ${preview ? '×' : '→'} ${squareName(displayedMove.to)}`
+                    : position.winner
+                      ? 'King captured.'
+                      : selected !== null
+                        ? `${position.board[selected]!.color} ${position.board[selected]!.kind} on ${squareName(selected)}`
+                        : ''}
+                </h2>
+                {moves.some((move) =>
+                  captureOdds(position, move, session.config),
+                ) && (
+                  <label className="capture-details">
+                    Capture details
+                    <select
+                      aria-label="Capture details"
+                      value={captureDetail ?? ''}
+                      onChange={(event) => {
+                        setCaptureDetail(
+                          event.target.value === ''
+                            ? null
+                            : Number(event.target.value),
+                        );
+                      }}
+                    >
+                      <option value="">Choose a target</option>
+                      {moves
+                        .filter(
+                          (move, index) =>
+                            moves.findIndex(
+                              (candidate) => candidate.to === move.to,
+                            ) === index,
+                        )
+                        .map((move) => {
+                          const odds = captureOdds(
+                            position,
+                            move,
+                            session.config,
+                          );
+                          return odds ? (
+                            <option key={move.to} value={move.to}>
+                              {squareName(move.to)} ·{' '}
+                              {Math.round(odds.probability * 100)}%
+                            </option>
+                          ) : null;
+                        })}
+                    </select>
+                  </label>
+                )}
+                {preview ? (
+                  <>
+                    <div
+                      className={`probability${outcome ? (outcome.success ? ' outcome-success' : ' outcome-failure') : ''}`}
+                    >
+                      <strong>
+                        {Math.round(preview.probability * 100)}
+                        <span>%</span>
+                      </strong>
+                      <span>
+                        {outcome && (
+                          <b className="outcome-label">
+                            {outcome.success ? 'Captured' : 'Missed'}
+                          </b>
+                        )}
+                        capture chance
+                      </span>
+                    </div>
+                    <div className="probability-track">
+                      <div style={{ width: `${preview.probability * 100}%` }} />
+                    </div>
+                    <ContributorList
+                      title="ATTACKERS"
+                      pieces={preview.attackers}
+                    />
+                    <ContributorList
+                      title="DEFENDERS"
+                      pieces={preview.defenders}
+                    />
+                    {preview.selfDefense && (
+                      <ContributorList
+                        title="TARGET SELF-DEFENSE"
+                        pieces={[preview.selfDefense]}
+                      />
+                    )}
+                    {(outcome || preview.target !== displayedMove!.to) && (
+                      <p className="muted small">
+                        {preview.target !== displayedMove!.to
+                          ? `En passant at ${squareName(preview.target)}. `
+                          : ''}
+                        {outcome
+                          ? `Roll ${(outcome.roll! * 100).toFixed(2)}; need < ${(outcome.probability * 100).toFixed(2)}.`
+                          : ''}
+                      </p>
+                    )}
+                    <OddsHint config={session.config} odds={preview} />
+                  </>
+                ) : shownExposure ? (
+                  <ExposureSummary
+                    summary={shownExposure}
+                    config={session.config}
+                  />
+                ) : null}
+              </section>
+            )}
             <div className="record-actions">
               <button
                 className="text-button"
@@ -1168,8 +1121,7 @@ export default function App() {
           </div>
           <div className="lab-content">
             <p className="settings-note muted small">
-              Probability settings apply when you start a new game. Players
-              apply immediately.
+              Probability changes apply to new games; player mode applies now.
             </p>{' '}
             <div className="settings-actions">
               <button className="primary-button" onClick={start}>
@@ -1287,10 +1239,7 @@ export default function App() {
             />
             <div className="lab-footnote">
               <span>
-                Every contributor is weighted by value<sup>α</sup>. The capturer
-                and, with self-defense on, the target receive the self bonus.
-                Set b = 0 to remove that bonus; set α = 0 for equal base
-                weights.
+                b = 0 removes the self bonus; α = 0 gives equal base weights.
               </span>
               <button
                 className="text-button"
@@ -1338,11 +1287,7 @@ export default function App() {
             Close ×
           </button>
         </div>
-        <p className="muted small">
-          Paste or type a Chance Chess JSON record or a starting FEN. To copy
-          manually, select the text. Records include the starting position,
-          seed, settings, and moves.
-        </p>
+        <p className="muted small">JSON record or FEN.</p>
         <label htmlFor="record-text" className="eyebrow">
           GAME RECORD (JSON) OR STARTING FEN
         </label>

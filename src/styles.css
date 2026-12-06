@@ -388,6 +388,9 @@ h3 {
   padding: 5px 0;
   font-size: 12px;
 }
+.status-message:empty {
+  display: none;
+}
 .status-message {
   margin-top: 15px;
   padding-top: 15px;
@@ -422,22 +425,6 @@ h3 {
 .decision-panel > .muted {
   font-size: 13px;
   margin-bottom: 22px;
-}
-.strength-note {
-  border-top: 1px solid var(--line);
-  padding-top: 18px;
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-}
-.small-label {
-  font-size: 9px;
-  letter-spacing: 1.3px;
-  color: var(--muted);
-}
-.strength-note strong {
-  font-size: 13px;
-  font-weight: 600;
 }
 .probability {
   display: flex;
@@ -664,9 +651,6 @@ h3 {
 .section-heading > span {
   font-size: 10px;
   color: var(--muted);
-}
-.empty-log {
-  padding: 22px 0 12px;
 }
 .move-log-heading,
 .move-log {
@@ -1046,9 +1030,6 @@ footer {
   .decision-panel > .muted {
     margin-bottom: 16px;
   }
-  .strength-note {
-    gap: 6px;
-  }
   .activity-panel {
     margin-top: 0;
     grid-column: 1/-1;
@@ -1118,10 +1099,6 @@ footer {
   }
   .turn-number {
     font-size: 8px;
-  }
-  .empty-log {
-    padding: 15px 0;
-    margin-bottom: 0;
   }
   .rules-content {
     right: 0;

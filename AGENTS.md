@@ -25,6 +25,7 @@ Put answers to questions asked during implementation in the final response; do
 not rely on progress updates. Keep the playable UI functional: no unrequested
 hero, taglines, or promotional labels; keep New game visible and promotion on-board.
 Piece exposure must work on tap with one compact weights/formula hint at the bottom; do not switch inspection on hover or focus or repeat formula cards per attacker.
+Keep play copy minimal: no routine selection/move instructions, idle inspection card, or repeated rules outside How to play.
 Keep information visible without tooltips and phone controls at least 44px; preserve the board’s square grid.
 
 Strength uses weighted contributors with a configurable self bonus; do not restore

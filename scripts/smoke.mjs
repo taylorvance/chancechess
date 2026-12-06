@@ -73,6 +73,12 @@ try {
   }
   await page.goto(url);
   assert.equal(await page.locator('.square').count(), 64);
+  assert.equal(await page.locator('.decision-panel').count(), 0);
+  assert.equal(await page.locator('.status-message').innerText(), '');
+  assert.doesNotMatch(
+    await page.locator('main').innerText(),
+    /Select a piece|No moves yet/,
+  );
   for (const viewport of [
     { width: 1366, height: 768 },
     { width: 1280, height: 720 },
