@@ -26,6 +26,12 @@ describe('piece exposure', () => {
       sq('c3'),
     ]);
     expect(summary.highestChance).toBe(summary.attackers[0].probability);
+    const queen = summary.attackers[0];
+    expect(queen.strength).toBe(4.5);
+    expect(queen.supporters.map((p) => p.square)).toEqual([sq('c5'), sq('f5')]);
+    expect(
+      queen.strength + queen.supporters.reduce((sum, p) => sum + p.strength, 0),
+    ).toBeCloseTo(queen.attack);
     expect(position).toEqual(before);
   });
   it('removes capturer dependence when the bonus is zero', () => {

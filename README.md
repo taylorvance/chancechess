@@ -32,8 +32,9 @@ piece weights, the capture formula, and its actual A/D/k values.
 In Piece exposure, the worked numbers identify the highest-chance attacker. Select Capture details in the side panel to see
 a target’s contributors before attacking.
 Select either side's pieces to inspect current exposure: enemy capturers with
-individual capture odds, the highest chance, and friendly defenders. Contributor
-markers stay off the board, including during attacks. Exposure inspection
+individual capture odds, the highest chance, and friendly defenders. Compact icon/square
+labels show each contribution, including the capturer's self bonus and its supporting pieces.
+Contributor markers stay off the board, including during attacks. Exposure inspection
 assumes the opponent moves in the current position, with no lookahead; it does
 not predict danger after moving.
 Selecting an enemy piece is inspection only unless it is an available capture

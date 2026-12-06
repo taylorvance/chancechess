@@ -58,11 +58,15 @@ function ContributorList({
       <div className="contributor-pieces">
         {pieces.length ? (
           pieces.map((p) => (
-            <span key={p.square} className="contributor">
+            <span
+              key={p.square}
+              className="contributor"
+              aria-label={`${p.piece.color} ${p.piece.kind} ${squareName(p.square)}: strength ${p.strength.toFixed(2)}`}
+            >
               <PieceGlyph piece={p.piece} />
               <span>
-                {p.piece.color} {p.piece.kind} · {squareName(p.square)}
-                <small> · {p.strength.toFixed(2)}</small>
+                {squareName(p.square)}
+                <b> · {p.strength.toFixed(2)}</b>
               </span>
             </span>
           ))
@@ -138,17 +142,27 @@ function ExposureSummary({
         <ul className="threat-list">
           {summary.attackers.map((attacker) => (
             <li key={attacker.square}>
-              <PieceGlyph piece={attacker.piece} />
-              <span>
-                {attacker.piece.kind} · {squareName(attacker.square)}
-                {attacker.destination !== summary.square && (
-                  <small>
-                    {' '}
-                    via {squareName(attacker.destination)} (en passant)
-                  </small>
-                )}
-              </span>
-              <strong>{Math.round(attacker.probability * 100)}%</strong>
+              <div className="threat-capturer">
+                <PieceGlyph piece={attacker.piece} />
+                <span>
+                  <span
+                    aria-label={`${attacker.piece.color} ${attacker.piece.kind} ${squareName(attacker.square)}: self strength ${attacker.strength.toFixed(2)}`}
+                  >
+                    {squareName(attacker.square)} ·{' '}
+                    <b>{attacker.strength.toFixed(2)}</b>
+                  </span>
+                  {attacker.destination !== summary.square && (
+                    <small>
+                      {' '}
+                      via {squareName(attacker.destination)} (en passant)
+                    </small>
+                  )}
+                </span>
+                <strong>{Math.round(attacker.probability * 100)}%</strong>
+              </div>
+              {attacker.supporters.length > 0 && (
+                <ContributorList title="SUPPORT" pieces={attacker.supporters} />
+              )}
             </li>
           ))}
         </ul>
@@ -162,7 +176,6 @@ function ExposureSummary({
           pieces={[summary.selfDefense]}
         />
       )}
-      <p className="muted small">These odds apply before any pieces move.</p>
       <OddsHint
         config={config}
         odds={summary.attackers[0]}

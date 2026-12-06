@@ -273,17 +273,25 @@ h3 {
   margin: 0 0 20px;
 }
 .threat-list li {
+  padding: 5px 0;
+  font-size: 12px;
+}
+.threat-capturer {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 5px 0;
-  font-size: 12px;
 }
 .threat-list li .piece {
   font-size: 24px;
 }
-.threat-list li > span {
+.threat-capturer > span {
   flex: 1;
+}
+.threat-list .contributors {
+  margin: 6px 0 4px 32px;
+}
+.threat-list .contributor-pieces {
+  margin-top: 4px;
 }
 .threat-list li strong {
   color: #a34838;
@@ -558,9 +566,10 @@ h3 {
 .contributor .piece {
   font-size: 23px;
 }
-.contributor small {
-  font-size: 10px;
-  color: var(--muted);
+.contributor b,
+.threat-capturer b {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
 }
 .decision-actions {
   display: flex;

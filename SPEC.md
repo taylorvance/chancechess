@@ -32,7 +32,8 @@ better odds at the cost of exposing it to retaliation.
   and a numeric substitution (for the named highest-chance attacker in Piece exposure). Pieces influence squares
   even when moving would expose their king.
 - Selecting either side's pieces shows current enemy capturers and their individual
-  odds, plus defenders in the inspection panel, without contributor markers on the
+  odds and self strength (including bonus), supporting contributions, plus defenders
+  in the inspection panel. Use compact icon/square/strength labels without contributor markers on the
   board; this is a position inspection, not a forecast after moving.
 - Clicking a capture destination commits the attempt without a confirmation
   prompt. Show odds on available targets; a touch-friendly Capture details selector

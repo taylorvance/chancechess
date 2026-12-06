@@ -113,6 +113,14 @@ try {
   await load('7k/8/8/2p5/3Q4/8/8/K7 w - - 0 1');
   await button('d4 white queen').click();
   assert.match(await page.locator('.exposure-score').innerText(), /40%/);
+  assert.match(
+    await page.locator('.threat-capturer').innerText(),
+    /c5 · 1\.50/,
+  );
+  assert.match(
+    await page.locator('.exposure-summary .contributor').innerText(),
+    /d4 · 4\.50/,
+  );
   await page.getByLabel('Capture details', { exact: true }).selectOption('34');
   assert.equal(await page.locator('.odds-hint').count(), 1);
   await button('c5 black pawn, capture 86 percent').click();
@@ -173,11 +181,8 @@ try {
   await load('3r3k/8/8/8/3R4/2P5/1Q6/B6K b - - 0 1');
   await button('d8 black rook').click();
   await page.getByLabel('Capture details', { exact: true }).selectOption('27');
-  assert.match(await page.locator('.decision-panel').innerText(), /queen · b2/);
-  assert.match(
-    await page.locator('.decision-panel').innerText(),
-    /bishop · a1/,
-  );
+  assert.match(await page.locator('.decision-panel').innerText(), /b2 · 3\.00/);
+  assert.match(await page.locator('.decision-panel').innerText(), /a1 · 1\.73/);
   await settings();
   assert.match(await page.locator('.worked-formula').innerText(), /42.5%/);
   await closeSettings();
@@ -310,6 +315,32 @@ try {
     path: join(tmpdir(), 'chance-chess-navigation.png'),
     fullPage: true,
   });
+  // Show every attack contribution, including x-ray support that cannot capture.
+  await load('3r3k/3r4/8/8/3Q4/2P5/8/K7 w - - 0 1');
+  await button('d4 white queen').click();
+  assert.equal(await page.locator('.threat-list li').count(), 1);
+  assert.match(
+    await page.locator('.threat-capturer').innerText(),
+    /d7 · 3\.35/,
+  );
+  assert.match(
+    await page.locator('.threat-list .contributor').innerText(),
+    /d8 · 2\.24/,
+  );
+  assert.equal(await page.locator('.odds-hint').count(), 1);
+  for (const width of [1366, 390, 320]) {
+    await page.setViewportSize({ width, height: 844 });
+    assert.equal(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth > window.innerWidth,
+      ),
+      false,
+    );
+    await page.screenshot({
+      path: join(tmpdir(), `chance-chess-exposure-${width}.png`),
+      fullPage: true,
+    });
+  }
   assert.deepEqual(errors, []);
   console.log(
     'Browser smoke passed: fixed browser rules, standard New game, moves, navigation, undo, capture details, x-ray support, promotion, bot, persistence, import/export, clipboard fallback, mobile layout.',
