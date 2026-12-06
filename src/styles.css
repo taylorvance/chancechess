@@ -871,14 +871,6 @@ h3 {
   gap: 7px;
   color: #5d6a55;
 }
-.lab-settings .self-defense-option {
-  grid-column: 1 / -1;
-}
-.self-defense-option .check-label {
-  flex-direction: row;
-  font-size: 12px;
-  color: #23352b;
-}
 input:not([type='range'], [type='checkbox']),
 select {
   background: #fffef8;
@@ -890,16 +882,6 @@ select {
   height: 38px;
   color: #2b402d;
   font-size: 11px;
-}
-.scenario-description {
-  grid-column: 1/-1;
-  color: var(--muted);
-  font-size: 11px;
-  line-height: 1.6;
-  margin: 0;
-}
-.fen-field {
-  grid-column: 1/-1;
 }
 .lab-footnote {
   grid-column: 1/-1;
@@ -1162,13 +1144,6 @@ footer {
 }
 
 .math-workbench,
-.playtest-question {
-  min-width: 0;
-  border-top: 1px solid var(--line);
-  padding-top: 18px;
-  font-size: 13px;
-  line-height: 1.6;
-}
 .math-workbench h2 {
   font-size: 19px;
   margin: 0 0 10px;

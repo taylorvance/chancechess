@@ -48,21 +48,20 @@ complete the move or cancel without spending a turn. No sidebar scrolling needed
 Pieces use Font Awesome SVG icons from `react-icons/fa6`, shared across the board,
 promotion choices, and inspection panels; colors do not depend on platform fonts or emoji.
 
-Experiment settings offers a standard opening, five focused playtest positions, or a
-custom FEN. Open it with the Settings gear; New game stays in the main header. The core desktop UI
-sizes to the viewport. Start a new game to apply the starting position, seed, or probability
-settings. Player mode takes effect immediately. Strength uses weighted contributors
+New game always uses the standard opening. Open probability settings with the
+Settings gear; seed and probability changes apply on a new game, while player mode
+applies immediately. Use record/FEN import for custom positions.
+Strength uses weighted contributors
 with a self bonus: each piece contributes `value^α`, with the capturer and target
 receiving an additional `b × strength`. Defaults are α = 0.5, k = 2, king base
 value = 1, and b = 0.5. Set b = 0 to remove the bonus; α = 0 makes base weights equal.
-Fresh browser defaults enable target self-defense, separately from external defenders.
+Browser play always includes target self-defense, separately from external defenders.
 A lone pawn has 40% against an unsupported queen at α = ½ and k = 2.
-Toggle Target self-defense in settings and start a new game to compare.
-Fresh browser defaults also enable friendly x-ray support. Sliding influence passes
+Browser play also always includes friendly x-ray support. Sliding influence passes
 through a friend only when that piece also influences the same target. Doubled
 rooks support down a file; a pawn on that file blocks the battery. Enemies block it.
 Movement never passes through blockers. Every contribution follows the piece's
-own attack pattern. Settings can restore the old first-blocker baseline.
+own attack pattern.
 Controls use touch-sized targets on phones; move rolls and contributor names are visible without tooltips.
 Capture previews show the configured weighted contributors. En passant previews
 use the captured pawn's square. Arrow keys navigate board squares; Escape clears selection.
@@ -72,11 +71,8 @@ captures on the **current board** without changing play or consuming randomness.
 It shows the three stages (influence, strength, probability), piece weights,
 α/k presets, attack/defense ratio curves, and a worked formula with named contributors.
 Start a new game to apply settings. Set b in Experiment settings (default 0.5,
-range 0–2); supporting pieces retain their normal weights. Disabling self-defense
-removes the entire target contribution, including its bonus.
-Each starting position has an authored question and observation prompt shared
-with the harness. Choose a focused position and start a game to explore it;
-inspect retaliation after successful captures as well as the original odds.
+range 0–2); supporting pieces retain their normal weights. The CLI retains the
+self-defense/x-ray switches and authored positions for experiments.
 Reduced-motion preferences skip the attack animation. New game or replay navigation
 cancels a pending attack without adding a move.
 
@@ -107,7 +103,9 @@ and moves. Starting positions use standard FEN without new fields; this variant
 ignores check restrictions. FEN alone does not capture probability settings or roll
 history. All games and replays use the current engine. Rule changes may change
 outcomes or invalidate saved records; there are no legacy rule implementations.
-Both the record text dialog and Starting FEN field accept typed/pasted FEN;
+Browser restore and import always apply self-defense and x-ray support, even if
+a record was exported with those experiment switches off.
+The record text dialog accepts typed/pasted FEN;
 a FEN starts a fresh game using the current experiment settings.
 
 ## Agent harness

@@ -21,6 +21,7 @@ import {
   PROMOTIONS,
   rank,
   seedNumber,
+  START_FEN,
   squareName,
 } from './game/engine';
 import type {
@@ -30,10 +31,15 @@ import type {
   Odds,
   TurnResult,
 } from './game/engine';
-import { SCENARIOS } from './game/scenarios';
-import { createSession, parseSession, replay } from './game/session';
+import { createSession, replay } from './game/session';
 import type { Session } from './game/session';
-import { loadSavedPlay, Opponent, playStorage } from './game/persistence';
+import {
+  loadSavedPlay,
+  Opponent,
+  playStorage,
+  playConfig,
+  parsePlaySession,
+} from './game/persistence';
 import { MathWorkbench } from './MathWorkbench';
 import { PieceGlyph } from './PieceGlyph';
 import { pieceExposure } from './game/analysis';
@@ -208,12 +214,8 @@ export default function App() {
     restoredPlay.preferences.opponent,
   );
   const [flipped, setFlipped] = useState(restoredPlay.preferences.flipped);
-  const [scenario, setScenario] = useState(restoredPlay.preferences.scenario);
   const [seed, setSeed] = useState(restoredPlay.preferences.seed);
   const [config, setConfig] = useState<Config>(restoredPlay.preferences.config);
-  const [customFen, setCustomFen] = useState(
-    restoredPlay.preferences.customFen,
-  );
   const [error, setError] = useState('');
   const [recordText, setRecordText] = useState('');
   const [recordError, setRecordError] = useState('');
@@ -355,25 +357,13 @@ export default function App() {
           promotion,
           opponent,
           flipped,
-          scenario,
           seed,
           config,
-          customFen,
         },
       },
       'play',
     );
-  }, [
-    session,
-    cursor,
-    promotion,
-    opponent,
-    flipped,
-    scenario,
-    seed,
-    config,
-    customFen,
-  ]);
+  }, [session, cursor, promotion, opponent, flipped, seed, config]);
   useEffect(() => {
     if (!feedback) return;
     const timer = window.setTimeout(() => setFeedback(null), 2400);
@@ -427,11 +417,11 @@ export default function App() {
   function start() {
     setAttack(null);
     try {
-      const fen =
-        scenario === 'custom'
-          ? customFen
-          : SCENARIOS.find((s) => s.id === scenario)!.fen;
-      const next = createSession(fen, seed || 'vibe-1', config);
+      const next = createSession(
+        START_FEN,
+        seed || 'vibe-1',
+        playConfig(config),
+      );
       setSession(next);
       setConfig(next.config);
       setFeedback(null);
@@ -503,15 +493,13 @@ export default function App() {
       const trimmed = text.trim();
       const isFen = allowFen && !trimmed.startsWith('{');
       const next = isFen
-        ? createSession(trimmed, seed || 'vibe-1', config)
-        : parseSession(trimmed);
+        ? createSession(trimmed, seed || 'vibe-1', playConfig(config))
+        : parsePlaySession(trimmed);
       setSession(next);
       seek(0);
       setOpponent(Opponent.Local);
       setConfig(next.config);
       setSeed(next.seed);
-      setCustomFen(next.initialFen);
-      setScenario('custom');
       setError('');
       setRecordError('');
       setAnnouncement(
@@ -614,11 +602,10 @@ export default function App() {
                     </p>
                     <p>
                       Attackers add influence; defenders reduce your chance. The
-                      self-defense trial lets the target add its own strength.
-                      With x-ray support on, sliding influence passes through a
-                      friend only when it also supports the same target; enemies
-                      block it. Movement stays blocked. Kings have no special
-                      immunity.
+                      target adds its own strength. Sliding influence passes
+                      through a friend only when it also supports the same
+                      target; enemies block it. Movement stays blocked. Kings
+                      have no special immunity.
                     </p>
                     <p>
                       Castling may cross attacked squares. En passant uses
@@ -1168,8 +1155,8 @@ export default function App() {
           </div>
           <div className="lab-content">
             <p className="settings-note muted small">
-              Probability and position settings apply when you start a new game.
-              Players apply immediately.
+              Probability settings apply when you start a new game. Players
+              apply immediately.
             </p>{' '}
             <div className="settings-actions">
               <button className="primary-button" onClick={start}>
@@ -1194,49 +1181,6 @@ export default function App() {
               </p>
             )}
             <div className="lab-settings">
-              <label className="self-defense-option">
-                <span>Self-defense trial</span>
-                <span className="check-label">
-                  <input
-                    aria-label="Target self-defense"
-                    type="checkbox"
-                    checked={config.selfDefense}
-                    onChange={(e) =>
-                      setConfig({ ...config, selfDefense: e.target.checked })
-                    }
-                  />{' '}
-                  Target adds its strength
-                </span>
-              </label>
-              <label className="self-defense-option">
-                <span>Influence</span>
-                <span className="check-label">
-                  <input
-                    aria-label="X-ray support"
-                    type="checkbox"
-                    checked={config.xraySupport}
-                    onChange={(e) =>
-                      setConfig({ ...config, xraySupport: e.target.checked })
-                    }
-                  />{' '}
-                  Support through compatible friends
-                </span>
-              </label>
-              <label>
-                Starting position
-                <select
-                  aria-label="Starting position"
-                  value={scenario}
-                  onChange={(e) => setScenario(e.target.value)}
-                >
-                  {SCENARIOS.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name}
-                    </option>
-                  ))}
-                  <option value="custom">Custom FEN</option>
-                </select>
-              </label>
               <label>
                 Strength exponent α
                 <input
@@ -1322,35 +1266,6 @@ export default function App() {
                   </option>
                 </select>
               </label>
-
-              {scenario === 'custom' && (
-                <label className="fen-field">
-                  Starting FEN
-                  <input
-                    value={customFen}
-                    onChange={(e) => setCustomFen(e.target.value)}
-                    placeholder="Board, turn, castling rights, en passant…"
-                  />
-                </label>
-              )}
-              <p className="scenario-description">
-                {SCENARIOS.find((s) => s.id === scenario)?.description ??
-                  'Standard FEN notation; check restrictions are ignored.'}
-              </p>
-            </div>
-            <div className="playtest-question">
-              <strong>
-                {SCENARIOS.find((s) => s.id === scenario)?.question ??
-                  'What trade are you testing?'}
-              </strong>
-              <p>
-                {SCENARIOS.find((s) => s.id === scenario)?.watch ??
-                  'Use the same position and seed when comparing settings.'}
-              </p>
-              <p className="muted small">
-                This prompt describes the selected starting position. The
-                workbench below inspects the current board.
-              </p>
             </div>
             <MathWorkbench
               position={position}

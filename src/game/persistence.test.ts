@@ -34,8 +34,8 @@ describe('saved play', () => {
     const restored = loadSavedPlay(storage);
     expect(restored.session.config.attackMultiplier).toBe(1);
     expect(restored.preferences.config.attackMultiplier).toBe(1);
-    expect(restored.session.config.selfDefense).toBe(false);
-    expect(restored.preferences.config.xraySupport).toBe(false);
+    expect(restored.session.config.selfDefense).toBe(true);
+    expect(restored.preferences.config.xraySupport).toBe(true);
   });
   it('restores failed captures, exact random state, replay position, and preferences', () => {
     const storage = memoryStorage();
@@ -57,7 +57,16 @@ describe('saved play', () => {
     const restored = loadSavedPlay(storage);
     expect(restored.cursor).toBe(0);
     expect(restored.preferences).toEqual(saved.preferences);
-    expect(replay(restored.session)).toEqual(replay(saved.session));
+    expect(replay(restored.session)).toEqual(
+      replay({
+        ...saved.session,
+        config: {
+          ...saved.session.config,
+          selfDefense: true,
+          xraySupport: true,
+        },
+      }),
+    );
     expect(replay(restored.session).results[0].success).toBe(false);
   });
   it('clamps stale replay cursors without discarding the game', () => {

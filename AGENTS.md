@@ -30,7 +30,9 @@ Keep information visible without tooltips and phone controls at least 44px; pres
 Strength uses weighted contributors with a configurable self bonus; do not restore
 the removed model selector. Set b = 0 to remove the bonus and α = 0 for equal base
 weights. See SPEC.md for active rule trials, unresolved draw handling, and deferred
-PGN/Lichess work. Keep self-defense and x-ray support configurable for experiments.
+PGN/Lichess work. Browser play always uses self-defense and x-ray support, including restore/import.
+New game uses the standard opening; custom positions use FEN/record import.
+Keep the CLI experiment switches; do not restore browser toggles or position presets.
 
 X-ray support requires each intervening friendly piece to influence the same target;
 a pawn on a file blocks rear sliders, while an adjacent diagonal pawn can join a

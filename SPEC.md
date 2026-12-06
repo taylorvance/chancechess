@@ -20,8 +20,7 @@ better odds at the cost of exposing it to retaliation.
   movement still stops at blockers. Every contribution must follow that piece's
   own pattern; standing on a ray alone does not add strength. Friendly pieces on
   a reached square are defended. No splash initially.
-- Attackers combine to increase capture odds; defenders reduce them. The original
-  no-self-defense baseline remains available alongside a target-strength trial.
+- Attackers combine to increase capture odds; defenders reduce them. Browser play always uses target self-defense; the CLI retains switches for experiments.
 
 ## Starting Rules (Provisional)
 
@@ -88,8 +87,9 @@ k = 1 remains configurable. At k = 2, A:D ratios of 1:1, 2:1, and 1:2 give
 67%, 80%, and 50%. D = 0 guarantees a capture. The formula is agreed direction;
 its parameters and balance remain open to playtesting.
 
-Fresh browser defaults enable target self-defense and friendly x-ray support;
-saved games and preferences retain their configured variables. The harness opts
+Browser play always enables target self-defense and friendly x-ray support,
+including saved and imported records. New game always uses the standard opening;
+custom positions use FEN/record import. There are no browser toggles or position selector. The harness opts
 in with `--self-defense` and `--xray-support`. At α = ½ and k = 2, a lone pawn
 has 40% against an unsupported queen, including the self bonus on both participants.
 All games and replays use the current engine. Seeded replay is deterministic within
@@ -112,7 +112,7 @@ and P = kA / (kA + D) separately, without moving pieces or consuming randomness.
 contributions make the existing knobs inspectable; settings affect play only after
 starting a new game. Alternative curves remain discussion candidates, not rules.
 
-Browser and harness share five focused positions with questions, observation
+The harness provides five focused positions with questions, observation
 prompts, and legal capture probes: commitment, formation, exchange/retries, lone
 pawn versus queen, and defense through a friendly pawn. Harness `--inspect`
 reports these probes without bot policy; self-play remains separate. Observe

@@ -10,7 +10,6 @@ import {
 import type { Config } from './engine';
 import { createSession, parseSession } from './session';
 import type { Session } from './session';
-import { SCENARIOS } from './scenarios';
 
 export const Opponent = { Local: 'local', Bot: 'bot' } as const;
 export type Opponent = (typeof Opponent)[keyof typeof Opponent];
@@ -18,15 +17,23 @@ export interface Preferences {
   promotion: Kind;
   opponent: Opponent;
   flipped: boolean;
-  scenario: string;
   seed: string;
   config: Config;
-  customFen: string;
 }
 export interface SavedPlay {
   session: Session;
   cursor: number;
   preferences: Preferences;
+}
+// Browser play always uses the agreed rules; the CLI keeps experimental switches.
+export function playConfig(config: Config): Config {
+  return { ...config, selfDefense: true, xraySupport: true };
+}
+export function parsePlaySession(text: string): Session {
+  const data = JSON.parse(text);
+  return parseSession(
+    JSON.stringify({ ...data, config: playConfig(data?.config) }),
+  );
 }
 export const playStorage = createProjectStorage('chance-chess');
 const defaults = (): SavedPlay => ({
@@ -40,10 +47,8 @@ const defaults = (): SavedPlay => ({
     promotion: Kind.Queen,
     opponent: Opponent.Local,
     flipped: false,
-    scenario: 'opening',
     seed: 'vibe-1',
     config: { ...DEFAULT_CONFIG, selfDefense: true, xraySupport: true },
-    customFen: '',
   },
 });
 export function loadSavedPlay(
@@ -53,7 +58,7 @@ export function loadSavedPlay(
   try {
     const saved = storage.readJson<SavedPlay>('play');
     if (!saved) return fallback;
-    const session = parseSession(JSON.stringify(saved.session));
+    const session = parsePlaySession(JSON.stringify(saved.session));
     const cursor = Number.isInteger(saved.cursor)
       ? Math.max(0, Math.min(saved.cursor, session.moves.length))
       : session.moves.length;
@@ -64,13 +69,10 @@ export function loadSavedPlay(
       if (Object.values(Opponent).includes(p.opponent))
         preferences.opponent = p.opponent;
       if (typeof p.flipped === 'boolean') preferences.flipped = p.flipped;
-      if (p.scenario === 'custom' || SCENARIOS.some((s) => s.id === p.scenario))
-        preferences.scenario = p.scenario;
       if (typeof p.seed === 'string') preferences.seed = p.seed;
-      if (typeof p.customFen === 'string') preferences.customFen = p.customFen;
       try {
         validateConfig(p.config);
-        preferences.config = { ...p.config };
+        preferences.config = playConfig(p.config);
       } catch {
         /* Keep valid defaults for corrupt preferences. */
       }
