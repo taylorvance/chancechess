@@ -337,9 +337,7 @@ export default function App() {
   const displayedMove = attack?.result.move ?? inspectedMove ?? outcome?.move;
   const shownExposure = !preview && !pending ? exposure : null;
   const last = results.at(-1);
-  const previous = results.at(-2);
-  const recentMiss =
-    last?.success === false ? last : previous?.success === false ? previous : null;
+  const missedMove = last?.success === false ? last.move : null;
 
   function commit(move: Move) {
     const next = {
@@ -643,7 +641,7 @@ export default function App() {
                   const odds = destination
                     ? captureOdds(position, destination, session.config)
                     : null;
-                  const missedHere = recentMiss?.move.to === square;
+                  const missedHere = missedMove?.to === square;
                   const capturedHere =
                     feedback?.result.success && feedback.result.move.to === square;
                   const label = `${squareName(square)}${piece ? ` ${piece.color} ${piece.kind}` : ' empty'}${destination ? (odds ? `, capture ${Math.round(odds.probability * 100)} percent` : ', available move') : ''}`;
@@ -676,7 +674,7 @@ export default function App() {
                       aria-label={label}
                       aria-description={
                         missedHere
-                          ? `Capture attempt from ${squareName(recentMiss.move.from)} missed.`
+                          ? `Capture attempt from ${squareName(missedMove.from)} missed.`
                           : undefined
                       }
                       aria-pressed={selected === square}

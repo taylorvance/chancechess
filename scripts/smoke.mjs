@@ -211,11 +211,11 @@ try {
   assert.equal(await page.locator('.move-log li').count(), 1);
   assert.equal(await missBadge.count(), 1, 'reload restores the miss');
   await button('h8 black king').click();
+  assert.equal(await missBadge.count(), 1, 'selecting a reply keeps the miss');
   await button('h7 empty, available move').click();
-  assert.equal(await missBadge.count(), 1, 'miss stays through the reply');
-  await button('a1 white king').click();
-  await button('a2 empty, available move').click();
-  assert.equal(await missBadge.count(), 0, 'the attacker’s next turn clears the miss');
+  assert.equal(await missBadge.count(), 0, 'the reply clears the miss');
+  await button('Previous turn').click();
+  assert.equal(await missBadge.count(), 1, 'reviewing the missed turn restores the badge');
   await load(JSON.stringify(record));
   assert.equal(await missBadge.count(), 0);
   await button('Next turn').click();
