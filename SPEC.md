@@ -161,7 +161,8 @@ surfaced in this cursory search; this does not establish novelty.
 
 The first draft implements the provisional turn-based rules in a shared
 TypeScript engine, with a static React board and CLI evaluation harness. It
-supports local two-player play and an approximate Fairy-Stockfish opponent;
+defaults to White versus an approximate Fairy-Stockfish opponent, with local
+two-player play available and saved player preferences preserved;
 online play is outside this draft. Fairy-Stockfish uses king-capture rules and
 assumes successful captures; our shared rules engine resolves actual odds and rolls.
 Keep AI bounded to an external engine adapter, not custom search/evaluation work.

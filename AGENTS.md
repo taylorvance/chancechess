@@ -35,6 +35,7 @@ Strength uses weighted contributors with a configurable self bonus; do not resto
 the removed model selector. Set b = 0 to remove the bonus and α = 0 for equal base
 weights. See SPEC.md for active rule trials, unresolved draw handling, and deferred
 PGN/Lichess work. Browser play always uses self-defense and x-ray support, including restore/import.
+Fresh browsers default to White versus the bot; preserve saved player preferences.
 New game uses the standard opening; custom positions use FEN/record import.
 Keep the CLI experiment switches; do not restore browser toggles or position presets.
 

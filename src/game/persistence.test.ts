@@ -23,6 +23,7 @@ describe('saved play', () => {
   it('restores explicit experiment settings', () => {
     const storage = memoryStorage();
     const saved = loadSavedPlay(storage);
+    expect(saved.preferences.opponent).toBe(Opponent.Bot);
     expect(saved.session.config.selfDefense).toBe(true);
     expect(saved.session.config.attackMultiplier).toBe(2);
     expect(saved.preferences.config.attackMultiplier).toBe(2);
@@ -51,7 +52,7 @@ describe('saved play', () => {
       to: squareIndex('d5'),
     });
     saved.cursor = 0;
-    saved.preferences.opponent = Opponent.Bot;
+    saved.preferences.opponent = Opponent.Local;
     saved.preferences.flipped = true;
     storage.writeJson(saved, 'play');
     const restored = loadSavedPlay(storage);
@@ -93,7 +94,7 @@ describe('saved play', () => {
     );
     const restored = loadSavedPlay(storage);
     expect(restored.session.seed).toBe('keep-me');
-    expect(restored.preferences.opponent).toBe(Opponent.Local);
+    expect(restored.preferences.opponent).toBe(Opponent.Bot);
     expect(restored.preferences.flipped).toBe(false);
     expect(restored.preferences.config.attackMultiplier).toBe(2);
   });

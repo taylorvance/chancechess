@@ -45,7 +45,7 @@ const defaults = (): SavedPlay => ({
   cursor: 0,
   preferences: {
     promotion: Kind.Queen,
-    opponent: Opponent.Local,
+    opponent: Opponent.Bot,
     flipped: false,
     seed: 'vibe-1',
     config: { ...DEFAULT_CONFIG, selfDefense: true, xraySupport: true },

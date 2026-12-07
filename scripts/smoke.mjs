@@ -80,6 +80,13 @@ try {
     return JSON.parse(await readFile(await download.path(), 'utf8'));
   }
   await page.goto(url);
+  await settings();
+  assert.equal(
+    await page.getByLabel('Players', { exact: true }).inputValue(),
+    'bot',
+  );
+  await page.getByLabel('Players', { exact: true }).selectOption('local');
+  await closeSettings();
   assert.equal(await page.locator('.square').count(), 64);
   assert.equal(await page.locator('.decision-panel').count(), 0);
   assert.equal(await page.locator('.status-message').innerText(), '');

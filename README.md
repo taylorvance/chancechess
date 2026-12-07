@@ -3,8 +3,9 @@
 Experimental chess with probabilistic captures and overlapping influence.
 Formerly Vibe Chess; see [SPEC.md](SPEC.md) for the design, alternatives, and research.
 
-Playable React/TypeScript first draft. Local two-player play, an optional Fairy-Stockfish
-bot, capture previews, tunable probability settings, and seeded replay records.
+Playable React/TypeScript first draft. Play against Fairy-Stockfish by default,
+with local two-player play, capture previews, tunable probability settings, and
+seeded replay records.
 Spun out of [Idealog](../idealog/specs/vibe-chess.md); SPEC.md owns the evolving
 design, including its original gridless, real-time direction.
 
@@ -51,7 +52,8 @@ promotion choices, and inspection panels; colors do not depend on platform fonts
 
 New game always uses the standard opening. Open probability settings with the
 Settings gear; seed and probability changes apply on a new game, while player mode
-applies immediately. Use record/FEN import for custom positions.
+applies immediately. Fresh browsers default to you as White against the bot;
+saved player preferences are preserved. Use record/FEN import for custom positions.
 Strength uses weighted contributors
 with a self bonus: each piece contributes `value^α`, with the capturer and target
 receiving an additional `b × strength`. Defaults are α = 0.5, k = 2, king base
