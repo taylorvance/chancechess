@@ -174,8 +174,7 @@ builds do not fetch or compile an engine, and no hosting service worker is requi
 Browser play lazily loads a small single-threaded build, with no special hosting
 headers; the CLI uses the same engine. King base attack value provisionally defaults to 1.
 
-Games and preferences persist locally through tv-shared storage. Copy/paste and
-file transfer use JSON replay records with standard starting FEN, seed,
+Games and preferences persist locally through tv-shared storage. Copy and paste use compact JSON replay records with standard starting FEN, seed,
 settings, and moves; no PGN extension has been defined.
 
 Tune α, k, self bonus, self-defense, and x-ray support on the included small

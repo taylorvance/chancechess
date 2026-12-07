@@ -1,14 +1,18 @@
 import type { CSSProperties } from 'react';
 import {
   FaGear,
+  FaArrowsUpDown,
   FaBackwardStep,
   FaChevronLeft,
   FaChevronRight,
   FaForwardStep,
 } from 'react-icons/fa6';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { BrandBadge, useHotkeys, writeClipboardText } from '@taylorvance/tv-shared-web';
-import { ProjectStorageInspector } from '@taylorvance/tv-shared-web/storage-dev';
+import {
+  BrandBadge,
+  SourceBadge,
+  useHotkeys,
+} from '@taylorvance/tv-shared-web';
 import { chooseMove, stopBot } from './bot';
 import {
   DEFAULT_CONFIG,
@@ -197,16 +201,6 @@ function ExposureSummary({
     </div>
   );
 }
-function download(session: Session) {
-  const url = URL.createObjectURL(
-    new Blob([JSON.stringify(session, null, 2)], { type: 'application/json' }),
-  );
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = 'chance-chess-record.json';
-  link.click();
-  URL.revokeObjectURL(url);
-}
 export default function App() {
   const [restoredPlay] = useState(loadSavedPlay);
   const [session, setSession] = useState(restoredPlay.session);
@@ -249,7 +243,6 @@ export default function App() {
   const recordDialogRef = useRef<HTMLDialogElement>(null);
   const recordTextRef = useRef<HTMLTextAreaElement>(null);
   const [announcement, setAnnouncement] = useState('');
-  const inputRef = useRef<HTMLInputElement>(null);
   const squaresRef = useRef<(HTMLButtonElement | null)[]>([]);
   const promotionPickerRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -280,6 +273,7 @@ export default function App() {
     else if (cursor === 0) list.scrollTop = 0;
   }, [cursor, history.length]);
   const reviewing = cursor < session.moves.length;
+  const allMoves = useMemo(() => legalMoves(position), [position]);
   const botColor =
     opponent === Opponent.Local
       ? null
@@ -288,7 +282,10 @@ export default function App() {
         : Color.Black;
   const botTurn = position.turn === botColor && !position.winner && !reviewing;
   const botThinking =
-    (botTurn || botRequest?.position === position) && botFailure !== position;
+    !attack &&
+    allMoves.length > 0 &&
+    (botTurn || botRequest?.position === position) &&
+    botFailure !== position;
   const canMove =
     !position.winner &&
     !attack &&
@@ -306,7 +303,6 @@ export default function App() {
         : pieceExposure(position, selected, session.config),
     [position, selected, session.config],
   );
-  const allMoves = useMemo(() => legalMoves(position), [position]);
   const inspectedMove =
     pending ??
     moves.find(
@@ -323,11 +319,6 @@ export default function App() {
   const displayedMove = attack?.result.move ?? inspectedMove ?? outcome?.move;
   const shownExposure = !preview && !pending ? exposure : null;
   const last = results.at(-1);
-  const status = position.winner
-    ? `${position.winner === Color.White ? 'White' : 'Black'} wins`
-    : allMoves.length === 0
-      ? 'No legal moves'
-      : `${position.turn === Color.White ? 'White' : 'Black'} to move`;
 
   function commit(move: Move) {
     const next = {
@@ -530,12 +521,12 @@ export default function App() {
     seek(next.moves.length);
     setAnnouncement('Undone.');
   }
-  function loadRecord(text: string, allowFen = false): boolean {
+  function loadRecord(text: string): boolean {
     try {
       if (text.length > 2_000_000)
         throw new Error('Record must be smaller than 2 MB.');
       const trimmed = text.trim();
-      const isFen = allowFen && !trimmed.startsWith('{');
+      const isFen = !trimmed.startsWith('{');
       const next = isFen
         ? createSession(trimmed, seed || 'vibe-1', playConfig(config))
         : parsePlaySession(trimmed);
@@ -555,29 +546,14 @@ export default function App() {
       return false;
     }
   }
-  async function importRecord(file?: File) {
-    if (!file) return;
-    try {
-      if (file.size > 2_000_000)
-        throw new Error('Record must be smaller than 2 MB.');
-      loadRecord(await file.text());
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not read record.');
-    }
-  }
-  function openRecordText(text = '', select = false) {
-    setRecordText(text);
+  function openRecordDialog() {
+    setRecordText(JSON.stringify(session));
     setRecordError('');
     recordDialogRef.current?.showModal();
     requestAnimationFrame(() => {
       recordTextRef.current?.focus();
-      if (select) recordTextRef.current?.select();
+      recordTextRef.current?.select();
     });
-  }
-  async function copyRecord() {
-    const text = JSON.stringify(session, null, 2);
-    if (await writeClipboardText(text)) setAnnouncement('Game record copied.');
-    else openRecordText(text, true);
   }
   const orderedSquares = Array.from({ length: 64 }, (_, i) =>
     flipped
@@ -594,67 +570,50 @@ export default function App() {
         <button className="primary-button new-game-button" onClick={start}>
           New game
         </button>
-        <button
-          className="text-button settings-button"
-          aria-label="Settings"
-          onClick={() => settingsDialogRef.current?.showModal()}
-        >
-          <FaGear aria-hidden="true" focusable="false" />
-        </button>
+        <div className="header-actions">
+          <details className="rules">
+            <summary className="header-icon" aria-label="How to play">
+              <span aria-hidden="true">?</span>
+            </summary>
+            <div className="rules-content">
+              <p>Capture the king to win. Check is ignored.</p>
+              <p>
+                Captures use the shown odds. A miss spends your turn; both
+                pieces stay put.
+              </p>
+              <p>
+                Capture odds depend on the ratio of combined attacking
+                strength to combined defending strength. More attacking
+                strength raises the odds; more defending strength lowers
+                them. Pieces in a battery count too—for example, both
+                doubled rooks.
+              </p>
+              <p>
+                Castling may cross attacked squares. En passant counts
+                influence at the landing square, plus the captured pawn’s
+                self-defense.
+              </p>
+              <p>No draw rules yet.</p>
+              <p>
+                Bot assumes captures succeed.{' '}
+                <a href={`${import.meta.env.BASE_URL}engine/SOURCE.md`}>
+                  Fairy-Stockfish source &amp; license
+                </a>
+              </p>
+            </div>
+          </details>
+          <button
+            className="text-button header-icon"
+            aria-label="Settings"
+            onClick={() => settingsDialogRef.current?.showModal()}
+          >
+            <FaGear aria-hidden="true" focusable="false" />
+          </button>
+        </div>
       </header>
       <main>
         <div className="play-layout">
           <section className="board-section" aria-label="Game board">
-            <div className="board-heading">
-              <div className="turn-status">
-                <span className={`turn-dot ${position.turn}`} />
-                <h2>{status}</h2>
-                {!position.winner && (
-                  <span className="turn-number">TURN {cursor + 1}</span>
-                )}
-              </div>
-              <div className="board-heading-actions">
-                {' '}
-                <details className="rules">
-                  <summary>
-                    How to play <span aria-hidden="true">↗</span>
-                  </summary>
-                  <div className="rules-content">
-                    <p>Capture the king to win. Check is ignored.</p>
-                    <p>
-                      Captures use the shown odds. A miss spends your turn; both
-                      pieces stay put.
-                    </p>
-                    <p>
-                      Capture odds depend on the ratio of combined attacking
-                      strength to combined defending strength. More attacking
-                      strength raises the odds; more defending strength lowers
-                      them. Pieces in a battery count too—for example, both
-                      doubled rooks.
-                    </p>
-                    <p>
-                      Castling may cross attacked squares. En passant counts
-                      influence at the landing square, plus the captured pawn’s
-                      self-defense.
-                    </p>
-                    <p>No draw rules yet.</p>
-                    <p>
-                      Bot assumes captures succeed.{' '}
-                      <a href={`${import.meta.env.BASE_URL}engine/SOURCE.md`}>
-                        Fairy-Stockfish source &amp; license
-                      </a>
-                    </p>
-                  </div>
-                </details>{' '}
-                <button
-                  className="icon-button"
-                  onClick={() => setFlipped(!flipped)}
-                  aria-label="Flip board"
-                >
-                  ⇅
-                </button>
-              </div>
-            </div>
             <div className="board-frame">
               <div className="board" aria-label="Chess board">
                 {orderedSquares.map((square, i) => {
@@ -906,13 +865,18 @@ export default function App() {
               </button>
             </div>
             <div className="status-message" role="status" aria-live="polite">
-              {reviewing
-                ? `Reviewing ${cursor} / ${session.moves.length}`
-                : position.winner
-                  ? `${status} by king capture.`
-                  : botThinking
-                    ? 'Thinking…'
-                    : announcement}
+              {reviewing ? (
+                `Reviewing ${cursor} / ${session.moves.length}`
+              ) : position.winner ? (
+                `${position.winner === Color.White ? 'White' : 'Black'} wins by king capture.`
+              ) : botThinking ? (
+                <span className="bot-thinking">
+                  <span className="bot-spinner" aria-hidden="true" />
+                  Thinking…
+                </span>
+              ) : (
+                allMoves.length ? announcement : 'No legal moves'
+              )}
             </div>
             <section className="replay-bar" aria-label="Replay controls">
               <div
@@ -947,6 +911,12 @@ export default function App() {
                   onClick={() => seek(session.moves.length)}
                 >
                   <FaForwardStep aria-hidden="true" />
+                </button>
+                <button
+                  aria-label="Flip board"
+                  onClick={() => setFlipped(!flipped)}
+                >
+                  <FaArrowsUpDown aria-hidden="true" />
                 </button>
               </div>
               <span>
@@ -1148,36 +1118,9 @@ export default function App() {
               </section>
             )}
             <div className="record-actions">
-              <button
-                className="text-button"
-                onClick={() => {
-                  void copyRecord();
-                }}
-              >
-                Copy record
+              <button onClick={openRecordDialog}>
+                Game record
               </button>
-              <button className="text-button" onClick={() => openRecordText()}>
-                Paste / type record
-              </button>
-              <button className="text-button" onClick={() => download(session)}>
-                ↓ Export record
-              </button>
-              <button
-                className="text-button"
-                onClick={() => inputRef.current?.click()}
-              >
-                ↑ Import record
-              </button>
-              <input
-                ref={inputRef}
-                type="file"
-                accept=".json,application/json"
-                hidden
-                onChange={(e) => {
-                  void importRecord(e.target.files?.[0]);
-                  e.target.value = '';
-                }}
-              />
             </div>
           </aside>
         </div>
@@ -1293,13 +1236,19 @@ export default function App() {
             <MathWorkbench config={config} onConfig={setConfig} />
           </div>
           {import.meta.env.DEV && (
-            <details className="storage-tools">
-              <summary>Storage tools</summary>
-              <p className="muted small">
-                Reload after editing storage to load the changes.
-              </p>
-              <ProjectStorageInspector projectKey="chance-chess" />
-            </details>
+            <button
+              className="primary-button clear-storage-button"
+              onClick={() => {
+                if (
+                  window.confirm('Clear this browser’s saved game and preferences?')
+                ) {
+                  playStorage.clear();
+                  window.location.reload();
+                }
+              }}
+            >
+              Clear saved game and preferences
+            </button>
           )}
         </dialog>
         {error && (
@@ -1323,7 +1272,6 @@ export default function App() {
             Close ×
           </button>
         </div>
-        <p className="muted small">JSON record or FEN.</p>
         <label htmlFor="record-text" className="eyebrow">
           GAME RECORD (JSON) OR STARTING FEN
         </label>
@@ -1345,22 +1293,20 @@ export default function App() {
             className="primary-button"
             disabled={!recordText.trim()}
             onClick={() => {
-              if (loadRecord(recordText, true))
-                recordDialogRef.current?.close();
+              if (loadRecord(recordText)) recordDialogRef.current?.close();
             }}
           >
             Load record
           </button>
-          <button
-            className="text-button"
-            onClick={() => recordTextRef.current?.select()}
-          >
-            Select all
-          </button>
         </div>
       </dialog>
       <footer>
-        <BrandBadge unstyled className="brand-badge" label="tv programs" />
+        <SourceBadge
+          unstyled
+          className="source-badge"
+          href="https://github.com/taylorvance/chancechess"
+        />
+        <BrandBadge unstyled className="brand-badge" />
       </footer>
     </div>
   );

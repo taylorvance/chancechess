@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import { Buffer } from 'node:buffer';
 import console from 'node:console';
 import { readFile, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
@@ -65,21 +64,40 @@ try {
   const closeSettings = () => button('Close settings').click();
   const dialog = page.getByRole('dialog', { name: 'Game record', exact: true });
   async function load(text) {
-    await button('Paste / type record').click();
+    await button('Game record').click();
     await dialog.getByRole('textbox').fill(text);
     await dialog
       .getByRole('button', { name: 'Load record', exact: true })
       .click();
     await dialog.waitFor({ state: 'hidden' });
   }
-  async function exported() {
-    const [download] = await Promise.all([
-      page.waitForEvent('download'),
-      button('↓ Export record').click(),
-    ]);
-    return JSON.parse(await readFile(await download.path(), 'utf8'));
+  async function shownRecord() {
+    await button('Game record').click();
+    await page.waitForFunction(() => {
+      const field = document.getElementById('record-text');
+      return field.value && field.selectionStart === 0 &&
+        field.selectionEnd === field.value.length;
+    });
+    const raw = await dialog.getByRole('textbox').inputValue();
+    const record = JSON.parse(raw);
+    assert.equal(raw, JSON.stringify(record));
+    await button('Close game record').click();
+    return record;
   }
   await page.goto(url);
+  const footer = page.getByRole('contentinfo');
+  assert.equal(
+    await footer
+      .getByRole('link', { name: 'Source', exact: true })
+      .getAttribute('href'),
+    'https://github.com/taylorvance/chancechess',
+  );
+  assert.equal(
+    await footer
+      .getByRole('link', { name: 'tvprograms.tech', exact: true })
+      .getAttribute('href'),
+    'https://tvprograms.tech',
+  );
   assert.equal(
     await page.getByLabel('Players', { exact: true }).inputValue(),
     'bot',
@@ -154,7 +172,7 @@ try {
   await button('c5 black pawn, capture 86 percent').click();
   await page.locator('.attacking-piece').waitFor({ state: 'hidden' });
   assert.match(await page.locator('.move-log').innerText(), /missed/);
-  const record = await exported();
+  const record = await shownRecord();
   assert.equal(record.config.selfDefense, true);
   assert.equal(record.config.xraySupport, true);
   await writeFile(
@@ -165,38 +183,14 @@ try {
   assert.equal(await page.locator('.move-log li').count(), 1);
   await load(JSON.stringify(record));
   await button('Next turn').click();
-  assert.deepEqual(await exported(), record);
+  assert.deepEqual(await shownRecord(), record);
   await button('Previous turn').click();
   await button('Continue from here').click();
   assert.equal(await page.locator('.move-log li').count(), 0);
-  await page.locator('input[type=file]').setInputFiles({
-    name: 'record.json',
-    mimeType: 'application/json',
-    buffer: Buffer.from(JSON.stringify(record)),
-  });
+  await load(JSON.stringify(record));
   await button('Next turn').click();
   assert.equal(await page.locator('.move-log li').count(), 1);
-  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
-  await button('Copy record').click();
-  assert.deepEqual(
-    JSON.parse(await page.evaluate(() => navigator.clipboard.readText())),
-    record,
-  );
-  await page.evaluate(() =>
-    Object.defineProperty(navigator, 'clipboard', {
-      configurable: true,
-      value: {
-        writeText: async () => {
-          throw new Error('denied');
-        },
-      },
-    }),
-  );
-  await button('Copy record').click();
-  assert.deepEqual(
-    JSON.parse(await dialog.getByRole('textbox').inputValue()),
-    record,
-  );
+  await button('Game record').click();
   await dialog.getByRole('textbox').fill('invalid');
   await dialog
     .getByRole('button', { name: 'Load record', exact: true })
@@ -247,11 +241,11 @@ try {
   const players = page.getByLabel('Players', { exact: true });
   await button('New game').click();
   await button('Play for me').click();
-  await page.getByRole('heading', { name: 'Black to move' }).waitFor();
+  await page.locator('.move-log li').first().waitFor();
   assert.equal(await players.inputValue(), 'local');
   await button('New game').click();
   await players.selectOption('bot-white');
-  await page.getByRole('heading', { name: 'Black to move' }).waitFor();
+  await page.locator('.move-log li').first().waitFor();
   assert.equal(await page.locator('.move-log li').count(), 1);
   await page.reload();
   assert.equal(await players.inputValue(), 'bot-white');
@@ -272,7 +266,10 @@ try {
   await button('e2 white pawn').click();
   await button('e4 empty, available move').click();
   await page.waitForRequest('**/engine/fairy-stockfish.js');
+  const spinner = page.locator('.bot-spinner');
+  await spinner.waitFor({ state: 'visible' });
   await button('New game').click();
+  await spinner.waitFor({ state: 'hidden' });
   await delay(1000);
   assert.equal(await page.locator('.move-log li').count(), 0);
   await page.unroute('**/engine/fairy-stockfish.js');
@@ -286,12 +283,20 @@ try {
       config: { ...record.config, selfDefense: false, xraySupport: false },
     }),
   );
-  assert.equal((await exported()).config.selfDefense, true);
-  assert.equal((await exported()).config.xraySupport, true);
+  const imported = await shownRecord();
+  assert.equal(imported.config.selfDefense, true);
+  assert.equal(imported.config.xraySupport, true);
   await button('New game').click();
   await button('e2 white pawn').waitFor();
   for (const width of [390, 320]) {
     await page.setViewportSize({ width, height: 844 });
+    const titleBox = await page.locator('.wordmark').boundingBox();
+    const newGameBox = await button('New game').boundingBox();
+    assert.ok(
+      titleBox.height <= 44 && titleBox.x + titleBox.width <= newGameBox.x,
+    );
+    const headerActions = await page.locator('.header-actions').boundingBox();
+    assert.ok(Math.abs(newGameBox.x + newGameBox.width - headerActions.x) < 1);
     assert.equal(
       await page.evaluate(
         () => document.documentElement.scrollWidth > window.innerWidth,
@@ -310,6 +315,27 @@ try {
       assert.ok(box.width >= 44 && box.height >= 44);
     }
   }
+  const help = page.locator('header summary[aria-label="How to play"]');
+  assert.match(await help.innerText(), /^\?$/);
+  const helpBox = await help.boundingBox();
+  assert.ok(helpBox.width >= 44 && helpBox.height >= 44);
+  await help.click();
+  const rules = page.getByText('Capture the king to win. Check is ignored.');
+  await rules.waitFor();
+  const rulesBox = await page.locator('.rules-content').boundingBox();
+  assert.ok(rulesBox.x >= 0 && rulesBox.x + rulesBox.width <= 320);
+  await help.click();
+  await rules.waitFor({ state: 'hidden' });
+
+  const flip = page
+    .getByRole('region', { name: 'Replay controls' })
+    .getByRole('button', { name: 'Flip board' });
+  const firstSquare = page.locator('.square').first();
+  assert.match(await firstSquare.getAttribute('aria-label'), /^a8 /);
+  await flip.click();
+  assert.match(await firstSquare.getAttribute('aria-label'), /^h1 /);
+  await flip.click();
+
   await page.screenshot({
     path: join(tmpdir(), 'chance-chess-mobile.png'),
     fullPage: true,
@@ -340,7 +366,7 @@ try {
     ),
   };
   await page
-    .getByRole('button', { name: 'Paste / type record', exact: true })
+    .getByRole('button', { name: 'Game record', exact: true })
     .click();
   await dialog.getByRole('textbox').fill(JSON.stringify(navigationRecord));
   await dialog
@@ -416,7 +442,7 @@ try {
   }
   assert.deepEqual(errors, []);
   console.log(
-    'Browser smoke passed: fixed browser rules, standard New game, moves, navigation, undo, capture details, x-ray support, promotion, bot, persistence, import/export, clipboard fallback, mobile layout.',
+    'Browser smoke passed: fixed browser rules, standard New game, moves, navigation, undo, capture details, x-ray support, promotion, bot, persistence, record selection and paste, mobile layout.',
   );
 } finally {
   await browser?.close();

@@ -21,11 +21,14 @@ checkout can run `npm run dev` directly. No backend or environment secrets neede
 
 `npm run smoke` builds and checks the production app with Playwright under a
 Pages-style subpath, including mobile overflow, moves, capture previews,
-promotion, bot play, import/export, and replay. Install its browser once with
+promotion, bot play, copy/paste, and replay. Install its browser once with
 `npx playwright install chromium` if needed. It closes its temporary server and
-browser afterward; screenshots and an exported record go to the OS temp folder.
+browser afterward; screenshots and a copied record go to the OS temp folder.
 
 ## Play and inspect
+
+Open the rules with the question mark beside Settings. Flip the board alongside
+the replay arrows below it.
 
 Select a piece, then click a destination to move or attempt a capture immediately.
 Odds appear on capture targets. A compact hint at the bottom of the odds panel explains
@@ -82,14 +85,13 @@ through tv-shared's project-scoped storage. Refresh and development hot updates
 restore them. Selection, capture previews, dialogs, and capture flashes are temporary.
 Saved experiment settings retain their chosen multiplier; to try k = 2 in an existing browser,
 open the Settings gear, choose Restore probability defaults, and Apply and start new game.
-Development builds also include tv-shared Storage tools there for inspecting, exporting,
-editing, or clearing this project’s browser storage; reload after storage edits.
+In development builds, Settings can clear this project’s saved game and
+preferences and reload with defaults.
 Start new game explicitly to reset the board; clearing browser storage also removes
 the save. Saves are local to the browser and website origin.
 
-Use Copy record or Paste / type record beside the move history to transfer games
-without files; file import/export remains available. If clipboard access is blocked
-(such as plain HTTP on Devhost), Copy record opens selectable text for manual copy.
+Open Game record beside the move history to see the compact JSON. The text starts
+selected so you can copy it or paste another record over it.
 Import recomputes every turn using the current rules and seed, and lets you continue from a
 prior position. First/back/forward/latest buttons below the board step through history;
 Outside the board, form fields, and dialogs, ←/→ step through moves and
