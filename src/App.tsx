@@ -42,6 +42,7 @@ import {
 } from './game/persistence';
 import { MathWorkbench } from './MathWorkbench';
 import { PieceGlyph } from './PieceGlyph';
+import logo from './assets/logo.svg';
 import { pieceExposure } from './game/analysis';
 import type { PieceExposure } from './game/analysis';
 
@@ -598,10 +599,8 @@ export default function App() {
     <div className="app-shell">
       <header className="site-header">
         <a className="wordmark" href="./">
-          <span className="logo-mark" aria-hidden="true">
-            <PieceGlyph piece={{ kind: Kind.Knight, color: Color.Black }} />
-          </span>{' '}
-          chance chess
+          <img className="logo-mark" src={logo} alt="" width="44" height="44" />
+          Chance Chess
         </a>
         <button className="primary-button new-game-button" onClick={start}>
           New game

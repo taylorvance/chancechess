@@ -86,9 +86,11 @@ button {
   font-weight: 800;
 }
 .logo-mark {
-  font-family: serif;
-  font-size: 34px;
-  line-height: 1;
+  display: block;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  padding: 2px;
 }
 .eyebrow {
   font-size: 10px;
@@ -325,9 +327,6 @@ h3 {
 .piece.black {
   color: #263b2d;
   --piece-outline: #17271c;
-}
-.logo-mark .piece {
-  font-size: 34px;
 }
 .coordinate {
   font-size: 10px;
