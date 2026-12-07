@@ -337,6 +337,9 @@ export default function App() {
   const displayedMove = attack?.result.move ?? inspectedMove ?? outcome?.move;
   const shownExposure = !preview && !pending ? exposure : null;
   const last = results.at(-1);
+  const previous = results.at(-2);
+  const recentMiss =
+    last?.success === false ? last : previous?.success === false ? previous : null;
 
   function commit(move: Move) {
     const next = {
@@ -640,6 +643,9 @@ export default function App() {
                   const odds = destination
                     ? captureOdds(position, destination, session.config)
                     : null;
+                  const missedHere = recentMiss?.move.to === square;
+                  const capturedHere =
+                    feedback?.result.success && feedback.result.move.to === square;
                   const label = `${squareName(square)}${piece ? ` ${piece.color} ${piece.kind}` : ' empty'}${destination ? (odds ? `, capture ${Math.round(odds.probability * 100)} percent` : ', available move') : ''}`;
                   return (
                     <button
@@ -662,15 +668,17 @@ export default function App() {
                         last && [last.move.from, last.move.to].includes(square)
                           ? 'last-move'
                           : '',
-                        feedback?.result.move.to === square
-                          ? feedback.result.success
-                            ? 'capture-success'
-                            : 'capture-failure'
-                          : '',
+                        capturedHere ? 'capture-success' : '',
+                        missedHere ? 'capture-failure' : '',
                       ]
                         .filter(Boolean)
                         .join(' ')}
                       aria-label={label}
+                      aria-description={
+                        missedHere
+                          ? `Capture attempt from ${squareName(recentMiss.move.from)} missed.`
+                          : undefined
+                      }
                       aria-pressed={selected === square}
                       onClick={() => selectSquare(square)}
                       onKeyDown={(event) => {
@@ -709,13 +717,12 @@ export default function App() {
                         </span>
                       )}
                       {piece && <PieceGlyph piece={piece} />}
-                      {feedback?.result.move.to === square && (
+                      {(missedHere || capturedHere) && (
                         <span
-                          key={cursor}
                           className="capture-badge"
                           aria-hidden="true"
                         >
-                          {feedback.result.success ? '✓' : 'Miss'}
+                          {missedHere ? 'Miss' : '✓'}
                         </span>
                       )}
                       {destination &&

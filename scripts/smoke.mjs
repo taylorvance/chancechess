@@ -196,6 +196,10 @@ try {
   await button('c5 black pawn, capture 86 percent').click();
   await page.locator('.attacking-piece').waitFor({ state: 'hidden' });
   assert.match(await page.locator('.move-log').innerText(), /missed/);
+  const missBadge = page.locator('.capture-failure .capture-badge');
+  assert.equal(await missBadge.innerText(), 'Miss');
+  await page.locator('.probability.outcome-failure').waitFor({ state: 'hidden' });
+  assert.equal(await missBadge.count(), 1, 'miss outlasts the result flash');
   const record = await shownRecord();
   assert.equal(record.config.selfDefense, true);
   assert.equal(record.config.xraySupport, true);
@@ -205,8 +209,17 @@ try {
   );
   await page.reload();
   assert.equal(await page.locator('.move-log li').count(), 1);
+  assert.equal(await missBadge.count(), 1, 'reload restores the miss');
+  await button('h8 black king').click();
+  await button('h7 empty, available move').click();
+  assert.equal(await missBadge.count(), 1, 'miss stays through the reply');
+  await button('a1 white king').click();
+  await button('a2 empty, available move').click();
+  assert.equal(await missBadge.count(), 0, 'the attacker’s next turn clears the miss');
   await load(JSON.stringify(record));
+  assert.equal(await missBadge.count(), 0);
   await button('Next turn').click();
+  assert.equal(await missBadge.count(), 1, 'replay restores the miss');
   assert.deepEqual(await shownRecord(), record);
   await button('Previous turn').click();
   await button('Continue from here').click();

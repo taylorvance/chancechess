@@ -54,7 +54,8 @@ better odds at the cost of exposing it to retaliation.
   landing on d6; calculate influence at d6 and remove the pawn from d5 on success.
 - Captures use a brief piece attack animation: land on success, recoil on failure,
   then show the outcome. Reduced-motion preferences skip it; it changes no odds or
-  replay outcomes.
+  replay outcomes. Mark the latest miss on the attempted destination through the
+  opponent's reply, including after restore and during replay.
 - History navigation uses familiar first/back/forward/latest controls below the
   board, plus ←/→ to step and ↑/↓ or Home/End to jump to the start/latest position
   outside board squares, form fields, and dialogs.

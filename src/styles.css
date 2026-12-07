@@ -538,7 +538,7 @@ h3 {
 .square.capture-success {
   box-shadow: inset 0 0 0 4px #287446;
 }
-.square.capture-failure {
+.square.capture-failure:not(.selected, .pending) {
   box-shadow: inset 0 0 0 4px #b24737;
 }
 .capture-badge {

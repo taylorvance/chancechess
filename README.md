@@ -48,8 +48,9 @@ Selecting an enemy piece is inspection only unless it is an available capture
 destination for your already-selected piece.
 Failure spends the turn. Capture the king to win; check is ignored.
 Captures use a brief piece lunge that lands on success or recoils on failure,
-then results flash green/red on the target and odds panel, with the
-actual random sample and success threshold; they remain available in the move record.
+then briefly show the roll and success threshold in the odds panel.
+The latest Miss badge stays on the attempted destination through the reply.
+Board markers follow the replay position, and the move history keeps every outcome and roll.
 Castling, en passant, and promotion follow the provisional spec.
 Promotion choices appear on the board at the destination; choose a piece to
 complete the move or cancel without spending a turn. No sidebar scrolling needed.
@@ -85,7 +86,8 @@ cancels a pending attack without adding a move.
 
 The game, replay position, and preferences automatically save in this browser
 through tv-shared's project-scoped storage. Refresh and development hot updates
-restore them. Selection, capture previews, dialogs, and capture flashes are temporary.
+restore them, including recent Miss badges. Selection, capture previews, dialogs,
+and success flashes are temporary.
 Saved experiment settings retain their chosen multiplier; to try k = 2 in an existing browser,
 open the Settings gear, choose Restore probability defaults, and Apply and start new game.
 In development builds, Settings can clear this project’s saved game and
