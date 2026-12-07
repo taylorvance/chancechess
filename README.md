@@ -94,7 +94,8 @@ without files; file import/export remains available. If clipboard access is bloc
 (such as plain HTTP on Devhost), Copy record opens selectable text for manual copy.
 Import recomputes every turn using the current rules and seed, and lets you continue from a
 prior position. First/back/forward/latest buttons below the board step through history;
-←/→ and Home/End do the same outside the board and form fields. Arrow keys on the
+Outside the board, form fields, and dialogs, ←/→ step through moves and
+↑/↓ or Home/End jump to the start/latest position. Arrow keys on the
 board still move focus between squares. The chronological White/Black move list stays
 at the top of the sidebar during review and highlights the selected move. Moves
 use algebraic notation without check markers; failed captures retain their attempted notation and show “missed”

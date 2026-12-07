@@ -127,7 +127,16 @@ try {
   await button('Latest turn').click();
   await page.keyboard.press('ArrowLeft');
   assert.equal(await page.getByLabel('Replay turn').inputValue(), '0');
+  await page.keyboard.press('ArrowRight');
+  assert.equal(await page.getByLabel('Replay turn').inputValue(), '1');
+  await page.keyboard.press('ArrowUp');
+  assert.equal(await page.getByLabel('Replay turn').inputValue(), '0');
+  await page.keyboard.press('ArrowDown');
+  assert.equal(await page.getByLabel('Replay turn').inputValue(), '1');
+  await page.keyboard.press('Home');
+  assert.equal(await page.getByLabel('Replay turn').inputValue(), '0');
   await page.keyboard.press('End');
+  assert.equal(await page.getByLabel('Replay turn').inputValue(), '1');
   await button('↶ Undo').click();
   assert.equal(await page.locator('.move-log li').count(), 0);
 

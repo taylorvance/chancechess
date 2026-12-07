@@ -56,7 +56,8 @@ better odds at the cost of exposing it to retaliation.
   then show the outcome. Reduced-motion preferences skip it; it changes no odds or
   replay outcomes.
 - History navigation uses familiar first/back/forward/latest controls below the
-  board, plus ←/→ and Home/End shortcuts outside board squares and form fields.
+  board, plus ←/→ to step and ↑/↓ or Home/End to jump to the start/latest position
+  outside board squares, form fields, and dialogs.
   A chronological White/Black move list remains visible during review and marks
   the selected move. Use algebraic notation without check markers; display capture
   odds, success/miss, and actual rolls alongside it. Navigation preserves the full

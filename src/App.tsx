@@ -7,7 +7,7 @@ import {
   FaForwardStep,
 } from 'react-icons/fa6';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { BrandBadge, writeClipboardText } from '@taylorvance/tv-shared-web';
+import { BrandBadge, useHotkeys, writeClipboardText } from '@taylorvance/tv-shared-web';
 import { ProjectStorageInspector } from '@taylorvance/tv-shared-web/storage-dev';
 import { chooseMove, stopBot } from './bot';
 import {
@@ -497,37 +497,23 @@ export default function App() {
     setSelected(null);
     setPending(null);
   }
-  useEffect(() => {
-    function navigate(event: KeyboardEvent) {
-      const target = event.target;
-      if (
-        event.altKey ||
-        event.ctrlKey ||
-        event.metaKey ||
-        event.shiftKey ||
-        settingsDialogRef.current?.open ||
-        recordDialogRef.current?.open ||
-        (target instanceof Element &&
-          target.closest('input, select, textarea, [contenteditable], .board'))
-      )
-        return;
-      const next =
-        event.key === 'ArrowLeft'
-          ? cursor - 1
-          : event.key === 'ArrowRight'
-            ? cursor + 1
-            : event.key === 'Home'
-              ? 0
-              : event.key === 'End'
-                ? session.moves.length
-                : null;
-      if (next === null) return;
-      event.preventDefault();
-      seek(Math.max(0, Math.min(session.moves.length, next)));
-    }
-    window.addEventListener('keydown', navigate);
-    return () => window.removeEventListener('keydown', navigate);
-  }, [cursor, session.moves.length]);
+  useHotkeys(
+    [
+      { keys: 'left', callback: () => seek(Math.max(0, cursor - 1)) },
+      { keys: 'right', callback: () => seek(Math.min(session.moves.length, cursor + 1)) },
+      { keys: 'up, home', callback: () => seek(0) },
+      { keys: 'down, end', callback: () => seek(session.moves.length) },
+    ],
+    {
+      enabled: (event) =>
+        !settingsDialogRef.current?.open &&
+        !recordDialogRef.current?.open &&
+        !(event.target instanceof Element &&
+          event.target.closest('input, select, textarea, [contenteditable], .board')),
+      preventDefault: true,
+    },
+    [cursor, session.moves.length],
+  );
   function undo() {
     const count =
       opponent === Opponent.Bot && position.turn === Color.White && cursor >= 2
@@ -934,7 +920,7 @@ export default function App() {
                 value={cursor}
                 onChange={(e) => seek(Number(e.target.value))}
               />
-              <span className="navigation-hint">← → moves · Home / End</span>
+              <span className="navigation-hint">← → moves · ↑ ↓ start / latest</span>
               {reviewing && (
                 <button
                   className="text-button"
