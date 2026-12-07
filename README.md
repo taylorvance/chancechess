@@ -3,7 +3,7 @@
 Experimental chess with probabilistic captures and overlapping influence.
 Formerly Vibe Chess; see [SPEC.md](SPEC.md) for the design, alternatives, and research.
 
-Playable React/TypeScript first draft. Local two-player play, an optional simple
+Playable React/TypeScript first draft. Local two-player play, an optional chance-aware
 bot, capture previews, tunable probability settings, and seeded replay records.
 Spun out of [Idealog](../idealog/specs/vibe-chess.md); SPEC.md owns the evolving
 design, including its original gridless, real-time direction.
@@ -140,7 +140,11 @@ for the original attack multiplier. `--replay` also accepts browser exports unde
 `--help` lists options. JSON reports include wins, unresolved games, capture
 attempts, failures, casualties, material removed, and mean game length.
 
-The bot uses a small expected-capture/exposure heuristic with seeded tie breaks.
+The bot uses full two-ply expectiminimax: every legal move, both capture outcomes,
+and the opponent’s best reply with its capture outcomes. It scores expected material,
+king-capture wins/losses, and small activity/pawn-development bonuses. Policy
+randomness only breaks tied scores; search never reads future capture rolls.
+This remains a shallow opponent, not a strong engine or a balance verdict.
 Its choices can diverge between settings; shared seeds do not imply matched move
 histories. Capped and immobile games are **unresolved**, not adjudicated draws.
 Use curated positions and replay to investigate trades; self-play win rates alone

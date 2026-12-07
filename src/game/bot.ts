@@ -1,80 +1,101 @@
 import {
-  attacks,
-  captureOdds,
-  captureSquare,
   Color,
-  contributors,
   file,
   Kind,
   legalMoves,
-  opposite,
+  moveOutcomes,
   randomStep,
   rank,
   VALUES,
 } from './engine';
 import type { Config, Move, Position } from './engine';
 
-// A deliberately small heuristic opponent: expected captures, exposure, and activity.
-// It is a playtest baseline, not a claim about optimal strategy or variant balance.
-const value = (kind: Kind) => (kind === Kind.King ? 1000 : VALUES[kind]);
+const SEARCH_PLIES = 2;
+const WIN_VALUE = 1000;
+const TIE_EPSILON = 1e-9;
+
+// Static estimates remain provisional; terminal king captures dominate material.
+function evaluate(position: Position, color: Color): number {
+  if (position.winner)
+    return position.winner === color ? WIN_VALUE : -WIN_VALUE;
+  return position.board.reduce((score, piece, square) => {
+    if (!piece) return score;
+    const center =
+      7 - Math.abs(file(square) - 3.5) - Math.abs(rank(square) - 3.5);
+    const advancement =
+      piece.color === Color.White ? rank(square) : 7 - rank(square);
+    const activity = piece.kind === Kind.King ? 0 : center * 0.03;
+    const progress = piece.kind === Kind.Pawn ? advancement * 0.04 : 0;
+    const material = piece.kind === Kind.King ? 0 : VALUES[piece.kind];
+    return (
+      score +
+      (piece.color === color ? 1 : -1) * (material + activity + progress)
+    );
+  }, 0);
+}
+
+function moveValue(
+  position: Position,
+  move: Move,
+  config: Config,
+  color: Color,
+  plies: number,
+): number {
+  return moveOutcomes(position, move, config).reduce(
+    (score, outcome) =>
+      score +
+      outcome.probability * search(outcome.position, config, color, plies - 1),
+    0,
+  );
+}
+
+function search(
+  position: Position,
+  config: Config,
+  color: Color,
+  plies: number,
+): number {
+  if (plies === 0 || position.winner) return evaluate(position, color);
+  const moves = legalMoves(position);
+  // Immobility is unresolved, not an adjudicated draw or loss.
+  if (!moves.length) return evaluate(position, color);
+  const maximize = position.turn === color;
+  let best = maximize ? -Infinity : Infinity;
+  for (const move of moves) {
+    const score = moveValue(position, move, config, color, plies);
+    best = maximize ? Math.max(best, score) : Math.min(best, score);
+  }
+  return best;
+}
+
+// Full two-ply expectiminimax: our move, success/failure, and the opponent's
+// best reply with its success/failure. Never inspect future seeded rolls.
 export function chooseMove(
   position: Position,
   config: Config,
   policyState: number,
 ): { move: Move | null; policyState: number } {
-  let best: Move | null = null,
-    bestScore = -Infinity;
+  let best: Move | null = null;
+  let bestScore = -Infinity;
+  let bestTie = -Infinity;
   let state = policyState;
   for (const move of legalMoves(position)) {
-    const piece = position.board[move.from]!;
-    const target = captureSquare(position, move);
-    const probability = captureOdds(position, move, config)?.probability ?? 1;
-    const gain =
-      target === null ? 0 : value(position.board[target]!.kind) * probability;
-    const board = position.board.slice();
-    board[move.from] = null;
-    if (target !== null) board[target] = null;
-    board[move.to] = { ...piece, kind: move.promotion ?? piece.kind };
-    const hypothetical: Position = {
-      ...position,
-      board,
-      turn: opposite(position.turn),
-      enPassant: null,
-    };
-    let exposure = 0;
-    for (const from of contributors(
-      hypothetical,
-      move.to,
-      opposite(piece.color),
-    )) {
-      exposure = Math.max(
-        exposure,
-        captureOdds(hypothetical, { from, to: move.to }, config)!.probability *
-          value(move.promotion ?? piece.kind),
-      );
-    }
-    const center = (square: number) =>
-      7 - Math.abs(file(square) - 3.5) - Math.abs(rank(square) - 3.5);
-    const activity = (center(move.to) - center(move.from)) * 0.06;
-    const progress =
-      piece.kind === Kind.Pawn
-        ? (rank(move.to) - rank(move.from)) *
-          (piece.color === Color.White ? 0.04 : -0.04)
-        : 0;
-    const support =
-      attacks(hypothetical, move.to).filter(
-        (square) => board[square]?.color === piece.color,
-      ).length * 0.025;
-    const promotion = move.promotion ? value(move.promotion) - 1 : 0;
+    const score = moveValue(
+      position,
+      move,
+      config,
+      position.turn,
+      SEARCH_PLIES,
+    );
     const random = randomStep(state);
     state = random.state;
-    const score =
-      gain +
-      probability * (promotion - exposure + activity + progress + support) +
-      random.value * 0.08;
-    if (score > bestScore) {
-      bestScore = score;
+    if (
+      score > bestScore + TIE_EPSILON ||
+      (Math.abs(score - bestScore) <= TIE_EPSILON && random.value > bestTie)
+    ) {
       best = move;
+      bestScore = score;
+      bestTie = random.value;
     }
   }
   return { move: best, policyState: state };

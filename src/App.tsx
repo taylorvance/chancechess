@@ -1226,9 +1226,7 @@ export default function App() {
                   <option value={Opponent.Local}>
                     Two players · same device
                   </option>
-                  <option value={Opponent.Bot}>
-                    You (white) vs simple bot
-                  </option>
+                  <option value={Opponent.Bot}>You (white) vs bot</option>
                 </select>
               </label>
             </div>

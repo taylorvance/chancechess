@@ -16,7 +16,7 @@ The first draft is React/TypeScript with a pure rules engine in `src/game` share
 by the UI and `scripts/experiment.ts`. All games and replays use the current engine;
 do not retain old rule implementations, migrations, or record-version branches.
 Rule changes may change or invalidate saved records. Keep seeded replay deterministic
-within the current rules. Never infer final balance from the simple heuristic bot.
+within the current rules. Never infer final balance from the shallow chance-aware bot.
 
 Run `npm run verify` for lint, tests, and build; `npm run smoke` checks production
 browser behavior and subpath hosting. Use Devhost for persistent preview servers.

@@ -42,7 +42,7 @@ const { values: args } = parseArgs({
 });
 if (args.help) {
   console.log(
-    'Chance Chess experiment harness\n\nExplore weighted contributors with a configurable self bonus.\n\nnpm run experiment -- [--games 20] [--max-plies 120] [--seed experiment-1]\n  [--scenario all|opening|commitment|formation|exchange|self-defense|battery]\n  [--alpha 0.5] [--multiplier 2] [--king-value 1] [--self-bonus 0.5] [--self-defense] [--xray-support] [--json]\n  [--inspect]                       Inspect authored captures without bot play\n  [--record /tmp/chance-record.json]   Save the first run for browser replay\n  [--replay /tmp/chance-record.json]   Inspect a browser or harness record\n\nSimple heuristic self-play; capped/immobile runs are unresolved, not draws.',
+    'Chance Chess experiment harness\n\nExplore weighted contributors with a configurable self bonus.\n\nnpm run experiment -- [--games 20] [--max-plies 120] [--seed experiment-1]\n  [--scenario all|opening|commitment|formation|exchange|self-defense|battery]\n  [--alpha 0.5] [--multiplier 2] [--king-value 1] [--self-bonus 0.5] [--self-defense] [--xray-support] [--json]\n  [--inspect]                       Inspect authored captures without bot play\n  [--record /tmp/chance-record.json]   Save the first run for browser replay\n  [--replay /tmp/chance-record.json]   Inspect a browser or harness record\n\nTwo-ply chance-aware self-play; capped/immobile runs are unresolved, not draws.',
   );
 } else if (args.replay) {
   const session = parseSession(readFileSync(args.replay, 'utf8'));
@@ -158,7 +158,7 @@ if (args.help) {
     selfBonus: Number(args['self-bonus']),
     selfDefense: args['self-defense'],
     xraySupport: args['xray-support'],
-    policy: args.inspect ? 'authored-captures' : 'heuristic-v1',
+    policy: args.inspect ? 'authored-captures' : 'expectiminimax-2ply-v1',
     note: args.inspect
       ? 'Authored positions and captures; no RNG or bot moves. Odds alone do not establish trade quality or balance.'
       : 'Unresolved includes capped and immobile runs. Material uses ordinary values (king = 1).',
@@ -167,7 +167,7 @@ if (args.help) {
   if (args.json) console.log(JSON.stringify(report, null, 2));
   else {
     console.log(
-      `${args.inspect ? 'Authored capture inspection' : 'Heuristic self-play'} · seed ${args.seed} · cap ${maxPlies} plies\n${report.note}`,
+      `${args.inspect ? 'Authored capture inspection' : 'Chance-aware self-play'} · seed ${args.seed} · cap ${maxPlies} plies\n${report.note}`,
     );
     if (args.inspect) {
       for (const scenario of scenarios) {

@@ -466,13 +466,64 @@ export function applyMove(
   const odds = captureOdds(position, move, config);
   const random = odds ? randomStep(position.randomState) : null;
   const success = !odds || random!.value < odds.probability;
+  const next = resolveMove(position, move, odds, success);
+  next.randomState = random?.state ?? position.randomState;
+  return {
+    position: next,
+    result: {
+      move,
+      notation: moveNotation(position, move),
+      color: piece.color,
+      piece: piece.kind,
+      captured: odds ? position.board[odds.target]!.kind : null,
+      probability: odds?.probability ?? 1,
+      roll: random?.value ?? null,
+      success,
+    },
+  };
+}
+export interface MoveOutcome {
+  probability: number;
+  position: Position;
+}
+// Enumerate chance branches without sampling or advancing the game's RNG.
+export function moveOutcomes(
+  position: Position,
+  move: Move,
+  config: Config,
+): MoveOutcome[] {
+  validateConfig(config);
+  if (
+    !legalMoves(position, move.from).some((candidate) =>
+      sameMove(candidate, move),
+    )
+  )
+    throw new Error('Illegal move.');
+  const odds = captureOdds(position, move, config);
+  const probability = odds?.probability ?? 1;
+  const outcomes = [
+    { probability, position: resolveMove(position, move, odds, true) },
+  ];
+  if (probability < 1)
+    outcomes.push({
+      probability: 1 - probability,
+      position: resolveMove(position, move, odds, false),
+    });
+  return outcomes;
+}
+function resolveMove(
+  position: Position,
+  move: Move,
+  odds: Odds | null,
+  success: boolean,
+): Position {
+  const piece = position.board[move.from]!;
   const next: Position = {
     ...position,
     board: position.board.slice(),
     enPassant: null,
     ply: position.ply + 1,
     turn: opposite(position.turn),
-    randomState: random?.state ?? position.randomState,
   };
   const captured = odds ? position.board[odds.target]!.kind : null;
   if (success) {
@@ -503,20 +554,9 @@ export function applyMove(
         next.castling = next.castling.replace(right, '');
     }
   }
-  return {
-    position: next,
-    result: {
-      move,
-      notation: moveNotation(position, move),
-      color: piece.color,
-      piece: piece.kind,
-      captured,
-      probability: odds?.probability ?? 1,
-      roll: random?.value ?? null,
-      success,
-    },
-  };
+  return next;
 }
+
 const NOTATION: Record<Kind, string> = {
   pawn: '',
   knight: 'N',
