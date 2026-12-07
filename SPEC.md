@@ -108,13 +108,11 @@ support; so does a bishop on a file or a rook on a diagonal. Every intervening
 piece must itself influence the target through the remaining compatible chain.
 Enemy blockers still stop the ray; legal movement remains normally blocked.
 
-## Math Workbench and Authored Playtests
+## Odds Guide and Authored Playtests
 
-Experiment settings includes a live workbench for pending configuration against
-captures on the current board. Show influence membership, weighted strengths and direct-participant bonuses,
-and P = kA / (kA + D) separately, without moving pieces or consuming randomness. Piece weight tables, α/k presets, ratio curves, and named
-contributions make the existing knobs inspectable; settings affect play only after
-starting a new game. Alternative curves remain discussion candidates, not rules.
+Settings has a collapsed odds guide with the formula, piece weights,
+α/k presets, and probability curves for pending settings. Settings affect play
+after starting a new game.
 
 The harness provides five focused positions with questions, observation
 prompts, and legal capture probes: commitment, formation, exchange/retries, lone
@@ -164,9 +162,10 @@ surfaced in this cursory search; this does not establish novelty.
 
 The first draft implements the provisional turn-based rules in a shared
 TypeScript engine, with a static React board and CLI evaluation harness. It
-defaults to White versus an approximate Fairy-Stockfish opponent, with local
-two-player play available and saved player preferences preserved;
-online play is outside this draft. Fairy-Stockfish uses king-capture rules and
+defaults to White versus an approximate Fairy-Stockfish opponent. The selector
+below the board offers either color against the bot or local two-player play.
+Play for me delegates one turn. Player preferences persist. Online play is outside
+this draft. Fairy-Stockfish uses king-capture rules and
 assumes successful captures; our shared rules engine resolves actual odds and rolls.
 Keep AI bounded to an external engine adapter, not custom search/evaluation work.
 Playtesting finds the current bot enjoyable despite its capture assumptions.

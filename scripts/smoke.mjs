@@ -80,13 +80,11 @@ try {
     return JSON.parse(await readFile(await download.path(), 'utf8'));
   }
   await page.goto(url);
-  await settings();
   assert.equal(
     await page.getByLabel('Players', { exact: true }).inputValue(),
     'bot',
   );
   await page.getByLabel('Players', { exact: true }).selectOption('local');
-  await closeSettings();
   assert.equal(await page.locator('.square').count(), 64);
   assert.equal(await page.locator('.decision-panel').count(), 0);
   assert.equal(await page.locator('.status-message').innerText(), '');
@@ -214,7 +212,14 @@ try {
   assert.match(await page.locator('.decision-panel').innerText(), /b2 · 3\.00/);
   assert.match(await page.locator('.decision-panel').innerText(), /a1 · 1\.73/);
   await settings();
-  assert.match(await page.locator('.worked-formula').innerText(), /42.5%/);
+  const oddsGuide = page.locator('.math-workbench');
+  assert.equal(await oddsGuide.evaluate((guide) => guide.open), false);
+  await oddsGuide.getByText('How capture odds work').click();
+  await oddsGuide.getByRole('table').waitFor();
+  assert.doesNotMatch(
+    await oddsGuide.innerText(),
+    /Inspect a capture|experiments to consider/i,
+  );
   await closeSettings();
 
   await load('7k/P7/8/8/8/8/8/K7 w - - 0 1');
@@ -224,24 +229,37 @@ try {
   await button('a8 white knight').waitFor();
   await button('New game').click();
   await button('e2 white pawn').waitFor();
-  await settings();
   assert.deepEqual(
     engineRequests,
     [],
     'Engine must load only when asked to play',
   );
   await page.getByLabel('Players', { exact: true }).selectOption('bot');
-  await closeSettings();
   await button('e2 white pawn').click();
   await button('e4 empty, available move').click();
   await page.waitForFunction(
     () => document.querySelectorAll('.move-log li').length === 2,
   );
-  await settings();
   await page.getByLabel('Players', { exact: true }).selectOption('local');
-  await closeSettings();
 
   assert.ok(engineRequests.some((url) => url.endsWith('fairy-stockfish.wasm')));
+
+  const players = page.getByLabel('Players', { exact: true });
+  await button('New game').click();
+  await button('Play for me').click();
+  await page.getByRole('heading', { name: 'Black to move' }).waitFor();
+  assert.equal(await players.inputValue(), 'local');
+  await button('New game').click();
+  await players.selectOption('bot-white');
+  await page.getByRole('heading', { name: 'Black to move' }).waitFor();
+  assert.equal(await page.locator('.move-log li').count(), 1);
+  await page.reload();
+  assert.equal(await players.inputValue(), 'bot-white');
+  assert.match(
+    await page.locator('.square').first().getAttribute('aria-label'),
+    /^h1 /,
+  );
+  await players.selectOption('local');
 
   // Start over during a deliberately slow worker load; its reply must not commit.
   await page.reload();
@@ -250,9 +268,7 @@ try {
     await delay(700);
     await route.continue();
   });
-  await settings();
   await page.getByLabel('Players', { exact: true }).selectOption('bot');
-  await closeSettings();
   await button('e2 white pawn').click();
   await button('e4 empty, available move').click();
   await page.waitForRequest('**/engine/fairy-stockfish.js');
@@ -260,9 +276,7 @@ try {
   await delay(1000);
   assert.equal(await page.locator('.move-log li').count(), 0);
   await page.unroute('**/engine/fairy-stockfish.js');
-  await settings();
   await page.getByLabel('Players', { exact: true }).selectOption('local');
-  await closeSettings();
 
   // Imported flags cannot turn off browser rules; New game always opens normally.
   await load(
@@ -290,6 +304,7 @@ try {
       'Previous turn',
       'Next turn',
       'Latest turn',
+      'Play for me',
     ]) {
       const box = await button(name).boundingBox();
       assert.ok(box.width >= 44 && box.height >= 44);

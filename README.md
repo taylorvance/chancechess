@@ -51,9 +51,10 @@ Pieces use Font Awesome SVG icons from `react-icons/fa6`, shared across the boar
 promotion choices, and inspection panels; colors do not depend on platform fonts or emoji.
 
 New game always uses the standard opening. Open probability settings with the
-Settings gear; seed and probability changes apply on a new game, while player mode
-applies immediately. Fresh browsers default to you as White against the bot;
-saved player preferences are preserved. Use record/FEN import for custom positions.
+Settings gear. Seed and probability changes apply on a new game.
+Use the player selector below the board to play as White or Black against the bot,
+or to play locally. Changes apply immediately. Play for me delegates one turn.
+Fresh browsers default to you as White against the bot and preserve saved preferences. Use record/FEN import for custom positions.
 Strength uses weighted contributors
 with a self bonus: each piece contributes `value^α`, with the capturer and target
 receiving an additional `b × strength`. Defaults are α = 0.5, k = 2, king base
@@ -69,13 +70,10 @@ Controls use touch-sized targets on phones; move rolls and contributor names are
 Capture previews show the configured weighted contributors. En passant previews
 use the landing square for influence and the captured pawn for self-defense. Arrow keys navigate board squares; Escape clears selection.
 
-The math workbench inside Experiment settings previews pending settings against
-captures on the **current board** without changing play or consuming randomness.
-It shows the three stages (influence, strength, probability), piece weights,
-α/k presets, attack/defense ratio curves, and a worked formula with named contributors.
-Start a new game to apply settings. Set b in Experiment settings (default 0.5,
-range 0–2); supporting pieces retain their normal weights. The CLI retains the
-self-defense/x-ray switches and authored positions for experiments.
+The collapsed How capture odds work guide in Settings explains the formula and
+shows piece weights, α/k presets, and probability curves for pending settings.
+Start a new game to apply changes. The CLI retains the self-defense/x-ray
+switches and authored positions for experiments.
 Reduced-motion preferences skip the attack animation. New game or replay navigation
 cancels a pending attack without adding a move.
 

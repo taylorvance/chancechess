@@ -369,8 +369,16 @@ h3 {
   display: flex;
   align-items: center;
   justify-content: flex-end;
+  gap: 12px;
   margin-top: 16px;
   font-size: 12px;
+}
+.board-toolbar select {
+  width: auto;
+  margin-right: auto;
+}
+.board-toolbar button {
+  white-space: nowrap;
 }
 .check-label {
   display: flex;
@@ -875,22 +883,6 @@ select {
   color: #2b402d;
   font-size: 11px;
 }
-.lab-footnote {
-  grid-column: 1/-1;
-  border-top: 1px solid var(--line);
-  padding-top: 18px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 25px;
-  font-size: 10px;
-  color: var(--muted);
-  line-height: 1.6;
-}
-.lab-footnote .text-button {
-  flex-shrink: 0;
-  font-size: 11px;
-}
 .error {
   grid-column: 1/-1;
   color: #a43e2b;
@@ -1074,13 +1066,6 @@ footer {
   .lab-settings {
     gap: 15px;
   }
-  .lab-footnote {
-    display: block;
-  }
-  .lab-footnote > .text-button {
-    display: block;
-    margin-top: 10px;
-  }
   .probability {
     margin-bottom: 12px;
   }
@@ -1128,21 +1113,19 @@ footer {
   justify-content: flex-end;
 }
 
-.math-workbench,
-.math-workbench h2 {
-  font-size: 19px;
-  margin: 0 0 10px;
+.math-workbench {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+  font-size: 13px;
+}
+.math-workbench summary {
+  font-weight: 650;
+  align-content: center;
 }
 .math-workbench h3,
 .math-curve figcaption {
   font-size: 13px;
   font-weight: 650;
-}
-.math-stages {
-  padding-left: 22px;
-}
-.math-stages li + li {
-  margin-top: 10px;
 }
 .math-presets,
 .curve-legend {
@@ -1190,19 +1173,6 @@ footer {
 }
 .math-workbench tbody th {
   font-weight: 500;
-}
-.math-workbench tr[aria-current] {
-  background: #e8eddf;
-}
-.math-capture-label {
-  display: grid;
-  gap: 7px;
-  max-width: 360px;
-  margin-bottom: 14px;
-}
-.worked-formula {
-  font-variant-numeric: tabular-nums;
-  overflow-wrap: anywhere;
 }
 @media (max-width: 600px) {
   .math-columns {

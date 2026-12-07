@@ -280,11 +280,21 @@ export default function App() {
     else if (cursor === 0) list.scrollTop = 0;
   }, [cursor, history.length]);
   const reviewing = cursor < session.moves.length;
+  const botColor =
+    opponent === Opponent.Local
+      ? null
+      : opponent === Opponent.BotWhite
+        ? Color.White
+        : Color.Black;
+  const botTurn = position.turn === botColor && !position.winner && !reviewing;
+  const botThinking =
+    (botTurn || botRequest?.position === position) && botFailure !== position;
   const canMove =
     !position.winner &&
     !attack &&
     !reviewing &&
-    !(opponent === Opponent.Bot && position.turn === Color.Black);
+    !botTurn &&
+    !botThinking;
   const moves = useMemo(
     () => (selected === null || !canMove ? [] : legalMoves(position, selected)),
     [position, selected, canMove],
@@ -312,13 +322,6 @@ export default function App() {
   const outcome = !inspectedMove ? feedback?.result : null;
   const displayedMove = attack?.result.move ?? inspectedMove ?? outcome?.move;
   const shownExposure = !preview && !pending ? exposure : null;
-  const botTurn =
-    opponent === Opponent.Bot &&
-    position.turn === Color.Black &&
-    !position.winner &&
-    !reviewing;
-  const botThinking =
-    (botTurn || botRequest?.position === position) && botFailure !== position;
   const last = results.at(-1);
   const status = position.winner
     ? `${position.winner === Color.White ? 'White' : 'Black'} wins`
@@ -396,7 +399,6 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, [feedback]);
   useEffect(() => {
-    if (opponent === Opponent.Local) stopBot();
     return stopBot;
   }, [opponent]);
   useEffect(() => {
@@ -491,6 +493,7 @@ export default function App() {
     }
   }
   function seek(value: number) {
+    setBotRequest(null);
     setAttack(null);
     setFeedback(null);
     setCursor(value);
@@ -516,7 +519,7 @@ export default function App() {
   );
   function undo() {
     const count =
-      opponent === Opponent.Bot && position.turn === Color.White && cursor >= 2
+      botColor !== null && position.turn !== botColor && cursor >= 2
         ? 2
         : 1;
     const next = {
@@ -857,6 +860,43 @@ export default function App() {
               )}
             </div>
             <div className="board-toolbar">
+              <select
+                aria-label="Players"
+                value={opponent}
+                onChange={(e) => {
+                  const next = e.target.value as Opponent;
+                  setOpponent(next);
+                  if (next !== Opponent.Local)
+                    setFlipped(next === Opponent.BotWhite);
+                  setBotRequest(null);
+                  setBotFailure(null);
+                  setError('');
+                  setPending(null);
+                  setSelected(null);
+                }}
+              >
+                <option value={Opponent.BotBlack}>As White vs bot</option>
+                <option value={Opponent.BotWhite}>As Black vs bot</option>
+                <option value={Opponent.Local}>Two players</option>
+              </select>
+              <button
+                className="text-button"
+                disabled={
+                  !!position.winner ||
+                  reviewing ||
+                  botThinking ||
+                  !!attack ||
+                  !!pending ||
+                  !allMoves.length
+                }
+                onClick={() => {
+                  setBotFailure(null);
+                  setError('');
+                  setBotRequest({ position });
+                }}
+              >
+                Play for me
+              </button>
               <button
                 className="text-button"
                 disabled={cursor === 0 || reviewing}
@@ -1158,7 +1198,7 @@ export default function App() {
           </div>
           <div className="lab-content">
             <p className="settings-note muted small">
-              Probability changes apply to new games; player mode applies now.
+              Probability changes apply to new games.
             </p>{' '}
             <div className="settings-actions">
               <button className="primary-button" onClick={start}>
@@ -1249,52 +1289,8 @@ export default function App() {
                   maxLength={120}
                 />
               </label>
-              <label>
-                Players
-                <select
-                  aria-label="Players"
-                  value={opponent}
-                  onChange={(e) => {
-                    setOpponent(e.target.value as Opponent);
-                    setPending(null);
-                    setSelected(null);
-                  }}
-                >
-                  <option value={Opponent.Local}>
-                    Two players · same device
-                  </option>
-                  <option value={Opponent.Bot}>
-                    You (white) vs Fairy-Stockfish
-                  </option>
-                </select>
-              </label>
             </div>
-            <MathWorkbench
-              position={position}
-              config={config}
-              onConfig={setConfig}
-            />
-            <div className="lab-footnote">
-              <span>
-                b = 0 removes the self bonus; α = 0 gives equal base weights.
-              </span>
-              <button
-                className="text-button"
-                disabled={
-                  !!position.winner ||
-                  reviewing ||
-                  botThinking ||
-                  !!attack ||
-                  !allMoves.length
-                }
-                onClick={() => {
-                  setBotFailure(null);
-                  setBotRequest({ position });
-                }}
-              >
-                Let bot play this turn →
-              </button>
-            </div>
+            <MathWorkbench config={config} onConfig={setConfig} />
           </div>
           {import.meta.env.DEV && (
             <details className="storage-tools">

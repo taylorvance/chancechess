@@ -23,7 +23,7 @@ describe('saved play', () => {
   it('restores explicit experiment settings', () => {
     const storage = memoryStorage();
     const saved = loadSavedPlay(storage);
-    expect(saved.preferences.opponent).toBe(Opponent.Bot);
+    expect(saved.preferences.opponent).toBe(Opponent.BotBlack);
     expect(saved.session.config.selfDefense).toBe(true);
     expect(saved.session.config.attackMultiplier).toBe(2);
     expect(saved.preferences.config.attackMultiplier).toBe(2);
@@ -94,7 +94,7 @@ describe('saved play', () => {
     );
     const restored = loadSavedPlay(storage);
     expect(restored.session.seed).toBe('keep-me');
-    expect(restored.preferences.opponent).toBe(Opponent.Bot);
+    expect(restored.preferences.opponent).toBe(Opponent.BotBlack);
     expect(restored.preferences.flipped).toBe(false);
     expect(restored.preferences.config.attackMultiplier).toBe(2);
   });

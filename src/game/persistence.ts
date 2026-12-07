@@ -11,7 +11,7 @@ import type { Config } from './engine';
 import { createSession, parseSession } from './session';
 import type { Session } from './session';
 
-export const Opponent = { Local: 'local', Bot: 'bot' } as const;
+export const Opponent = { Local: 'local', BotBlack: 'bot', BotWhite: 'bot-white' } as const;
 export type Opponent = (typeof Opponent)[keyof typeof Opponent];
 export interface Preferences {
   promotion: Kind;
@@ -45,7 +45,7 @@ const defaults = (): SavedPlay => ({
   cursor: 0,
   preferences: {
     promotion: Kind.Queen,
-    opponent: Opponent.Bot,
+    opponent: Opponent.BotBlack,
     flipped: false,
     seed: 'vibe-1',
     config: { ...DEFAULT_CONFIG, selfDefense: true, xraySupport: true },
