@@ -9,7 +9,7 @@ import {
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { BrandBadge, writeClipboardText } from '@taylorvance/tv-shared-web';
 import { ProjectStorageInspector } from '@taylorvance/tv-shared-web/storage-dev';
-import { chooseMove } from './game/bot';
+import { chooseMove, stopBot } from './bot';
 import {
   DEFAULT_CONFIG,
   captureOdds,
@@ -20,12 +20,12 @@ import {
   moveLabel,
   PROMOTIONS,
   rank,
-  seedNumber,
   START_FEN,
   squareName,
 } from './game/engine';
 import type {
   Config,
+  Position,
   Contributor,
   Move,
   Odds,
@@ -223,6 +223,10 @@ export default function App() {
   const [seed, setSeed] = useState(restoredPlay.preferences.seed);
   const [config, setConfig] = useState<Config>(restoredPlay.preferences.config);
   const [error, setError] = useState('');
+  const [botRequest, setBotRequest] = useState<{ position: Position } | null>(
+    null,
+  );
+  const [botFailure, setBotFailure] = useState<Position | null>(null);
   const [recordText, setRecordText] = useState('');
   const [recordError, setRecordError] = useState('');
   const settingsDialogRef = useRef<HTMLDialogElement>(null);
@@ -297,6 +301,8 @@ export default function App() {
     position.turn === Color.Black &&
     !position.winner &&
     !reviewing;
+  const botThinking =
+    (botTurn || botRequest?.position === position) && botFailure !== position;
   const last = results.at(-1);
   const status = position.winner
     ? `${position.winner === Color.White ? 'White' : 'Black'} wins`
@@ -374,33 +380,62 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, [feedback]);
   useEffect(() => {
-    if (!botTurn || attack || allMoves.length === 0) return;
-    const timer = window.setTimeout(() => {
-      const choice = chooseMove(
-        position,
-        session.config,
-        seedNumber(`${session.seed}-bot-${cursor}`),
-      );
-      if (choice.move) {
-        const next = { ...session, moves: [...session.moves, choice.move] };
-        const result = replay(next).results.at(-1)!;
-        const odds = captureOdds(position, choice.move, session.config);
-        if (odds) {
-          setFeedback(null);
-          setAttack({ base: session, cursor, next, result, odds });
+    if (opponent === Opponent.Local) stopBot();
+    return stopBot;
+  }, [opponent]);
+  useEffect(() => {
+    if (
+      (!botTurn && botRequest?.position !== position) ||
+      attack ||
+      reviewing ||
+      allMoves.length === 0
+    )
+      return;
+    const controller = new AbortController();
+    const timer = window.setTimeout(async () => {
+      try {
+        const move = await chooseMove(position, controller.signal);
+        if (controller.signal.aborted) return;
+        if (move) {
+          const next = { ...session, moves: [...session.moves, move] };
+          const result = replay(next).results.at(-1)!;
+          const odds = captureOdds(position, move, session.config);
+          if (odds) {
+            setFeedback(null);
+            setAttack({ base: session, cursor, next, result, odds });
+            setSelected(null);
+            setPending(null);
+            return;
+          }
+          setSession(next);
+          setCursor(next.moves.length);
           setSelected(null);
           setPending(null);
-          return;
+          setAnnouncement(
+            `${result.color} ${result.piece}: ${moveLabel(result)}.`,
+          );
         }
-        setSession(next);
-        setCursor(next.moves.length);
-        setSelected(null);
-        setPending(null);
-        setAnnouncement(`Black ${result.piece}: ${moveLabel(result)}.`);
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          setBotFailure(position);
+          setError(error instanceof Error ? error.message : 'Bot unavailable.');
+        }
       }
-    }, 500);
-    return () => window.clearTimeout(timer);
-  }, [botTurn, allMoves.length, position, session, cursor, attack]);
+    }, 200);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [
+    botTurn,
+    botRequest,
+    reviewing,
+    allMoves.length,
+    position,
+    session,
+    cursor,
+    attack,
+  ]);
 
   function selectSquare(square: number) {
     if (attack) return;
@@ -539,14 +574,6 @@ export default function App() {
     if (await writeClipboardText(text)) setAnnouncement('Game record copied.');
     else openRecordText(text, true);
   }
-  function botStep() {
-    const choice = chooseMove(
-      position,
-      session.config,
-      seedNumber(`${session.seed}-bot-${cursor}`),
-    );
-    if (choice.move) commit(choice.move);
-  }
   const orderedSquares = Array.from({ length: 64 }, (_, i) =>
     flipped
       ? Math.floor(i / 8) * 8 + 7 - (i % 8)
@@ -604,6 +631,12 @@ export default function App() {
                       influence at the captured pawn’s square.
                     </p>
                     <p>No draw rules yet.</p>
+                    <p>
+                      Bot assumes captures succeed.{' '}
+                      <a href={`${import.meta.env.BASE_URL}engine/SOURCE.md`}>
+                        Fairy-Stockfish source &amp; license
+                      </a>
+                    </p>
                   </div>
                 </details>{' '}
                 <button
@@ -833,7 +866,7 @@ export default function App() {
                 ? `Reviewing ${cursor} / ${session.moves.length}`
                 : position.winner
                   ? `${status} by king capture.`
-                  : botTurn
+                  : botThinking
                     ? 'Thinking…'
                     : announcement}
             </div>
@@ -1226,7 +1259,9 @@ export default function App() {
                   <option value={Opponent.Local}>
                     Two players · same device
                   </option>
-                  <option value={Opponent.Bot}>You (white) vs bot</option>
+                  <option value={Opponent.Bot}>
+                    You (white) vs Fairy-Stockfish
+                  </option>
                 </select>
               </label>
             </div>
@@ -1244,11 +1279,14 @@ export default function App() {
                 disabled={
                   !!position.winner ||
                   reviewing ||
-                  botTurn ||
+                  botThinking ||
                   !!attack ||
                   !allMoves.length
                 }
-                onClick={botStep}
+                onClick={() => {
+                  setBotFailure(null);
+                  setBotRequest({ position });
+                }}
               >
                 Let bot play this turn →
               </button>

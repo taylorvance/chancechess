@@ -1,6 +1,6 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
-import { chooseMove } from '../src/game/bot';
+import { createBot } from './fairy-bot';
 import {
   applyMove,
   Color,
@@ -8,7 +8,6 @@ import {
   fromFen,
   squareName,
   captureOdds,
-  seedNumber,
   VALUES,
   validateConfig,
 } from '../src/game/engine';
@@ -42,7 +41,7 @@ const { values: args } = parseArgs({
 });
 if (args.help) {
   console.log(
-    'Chance Chess experiment harness\n\nExplore weighted contributors with a configurable self bonus.\n\nnpm run experiment -- [--games 20] [--max-plies 120] [--seed experiment-1]\n  [--scenario all|opening|commitment|formation|exchange|self-defense|battery]\n  [--alpha 0.5] [--multiplier 2] [--king-value 1] [--self-bonus 0.5] [--self-defense] [--xray-support] [--json]\n  [--inspect]                       Inspect authored captures without bot play\n  [--record /tmp/chance-record.json]   Save the first run for browser replay\n  [--replay /tmp/chance-record.json]   Inspect a browser or harness record\n\nTwo-ply chance-aware self-play; capped/immobile runs are unresolved, not draws.',
+    'Chance Chess experiment harness\n\nExplore weighted contributors with a configurable self bonus.\n\nnpm run experiment -- [--games 20] [--max-plies 120] [--seed experiment-1]\n  [--scenario all|opening|commitment|formation|exchange|self-defense|battery]\n  [--alpha 0.5] [--multiplier 2] [--king-value 1] [--self-bonus 0.5] [--self-defense] [--xray-support] [--json]\n  [--inspect]                       Inspect authored captures without bot play\n  [--record /tmp/chance-record.json]   Save the first run for browser replay\n  [--replay /tmp/chance-record.json]   Inspect a browser or harness record\n\nFairy-Stockfish self-play (assumes captures succeed); capped/immobile runs are unresolved, not draws.',
   );
 } else if (args.replay) {
   const session = parseSession(readFileSync(args.replay, 'utf8'));
@@ -66,84 +65,87 @@ if (args.help) {
   if (!scenarios.length) throw new Error(`Unknown scenario: ${args.scenario}`);
   const rows = [];
   let first: Session | undefined;
-  for (const scenario of scenarios) {
-    const config: Config = {
-      ...DEFAULT_CONFIG,
-      alpha: Number(args.alpha),
-      attackMultiplier: Number(args.multiplier),
-      kingValue: Number(args['king-value']),
-      selfBonus: Number(args['self-bonus']),
-      selfDefense: args['self-defense'],
-      xraySupport: args['xray-support'],
-    };
-    validateConfig(config);
-    if (args.inspect) {
-      const position = fromFen(scenario.fen);
-      for (const move of scenario.probes) {
-        const odds = captureOdds(position, move, config)!;
-        rows.push({
-          scenario: scenario.id,
-          capture: `${squareName(move.from)}–${squareName(move.to)}`,
-          attack: odds.attack,
-          defense: odds.defense,
-          probability: odds.probability,
-          explanation: captureExplanation(position, move, config),
-          question: scenario.question,
-          watch: scenario.watch,
-        });
-      }
-      continue;
-    }
-    let whiteWins = 0,
-      blackWins = 0,
-      attempts = 0,
-      failures = 0,
-      captures = 0,
-      plies = 0,
-      materialRemoved = 0;
-    for (let game = 0; game < games; game++) {
-      const session = createSession(
-        scenario.fen,
-        `${args.seed}-${game}`,
-        config,
-      );
-      let position = replay(session).position;
-      let policyState = seedNumber(`${session.seed}-policy`);
-      for (let ply = 0; ply < maxPlies && !position.winner; ply++) {
-        const choice = chooseMove(position, config, policyState);
-        policyState = choice.policyState;
-        if (!choice.move) break;
-        session.moves.push(choice.move);
-        const transition = applyMove(position, choice.move, config);
-        position = transition.position;
-        const result = transition.result;
-        plies++;
-        if (result.captured) {
-          attempts++;
-          if (result.success) {
-            captures++;
-            materialRemoved += VALUES[result.captured];
-          } else failures++;
+  const bot = args.inspect ? null : createBot();
+  try {
+    for (const scenario of scenarios) {
+      const config: Config = {
+        ...DEFAULT_CONFIG,
+        alpha: Number(args.alpha),
+        attackMultiplier: Number(args.multiplier),
+        kingValue: Number(args['king-value']),
+        selfBonus: Number(args['self-bonus']),
+        selfDefense: args['self-defense'],
+        xraySupport: args['xray-support'],
+      };
+      validateConfig(config);
+      if (args.inspect) {
+        const position = fromFen(scenario.fen);
+        for (const move of scenario.probes) {
+          const odds = captureOdds(position, move, config)!;
+          rows.push({
+            scenario: scenario.id,
+            capture: `${squareName(move.from)}–${squareName(move.to)}`,
+            attack: odds.attack,
+            defense: odds.defense,
+            probability: odds.probability,
+            explanation: captureExplanation(position, move, config),
+            question: scenario.question,
+            watch: scenario.watch,
+          });
         }
+        continue;
       }
-      if (position.winner === Color.White) whiteWins++;
-      if (position.winner === Color.Black) blackWins++;
-      first ??= session;
+      let whiteWins = 0,
+        blackWins = 0,
+        attempts = 0,
+        failures = 0,
+        captures = 0,
+        plies = 0,
+        materialRemoved = 0;
+      for (let game = 0; game < games; game++) {
+        const session = createSession(
+          scenario.fen,
+          `${args.seed}-${game}`,
+          config,
+        );
+        let position = replay(session).position;
+        for (let ply = 0; ply < maxPlies && !position.winner; ply++) {
+          const move = await bot!.chooseMove(position);
+          if (!move) break;
+          session.moves.push(move);
+          const transition = applyMove(position, move, config);
+          position = transition.position;
+          const result = transition.result;
+          plies++;
+          if (result.captured) {
+            attempts++;
+            if (result.success) {
+              captures++;
+              materialRemoved += VALUES[result.captured];
+            } else failures++;
+          }
+        }
+        if (position.winner === Color.White) whiteWins++;
+        if (position.winner === Color.Black) blackWins++;
+        first ??= session;
+      }
+      rows.push({
+        scenario: scenario.id,
+        games,
+        selfDefense: config.selfDefense,
+        xraySupport: config.xraySupport,
+        whiteWins,
+        blackWins,
+        unresolved: games - whiteWins - blackWins,
+        attempts,
+        failures,
+        captures,
+        meanPlies: +(plies / games).toFixed(1),
+        meanMaterialRemoved: +(materialRemoved / games).toFixed(2),
+      });
     }
-    rows.push({
-      scenario: scenario.id,
-      games,
-      selfDefense: config.selfDefense,
-      xraySupport: config.xraySupport,
-      whiteWins,
-      blackWins,
-      unresolved: games - whiteWins - blackWins,
-      attempts,
-      failures,
-      captures,
-      meanPlies: +(plies / games).toFixed(1),
-      meanMaterialRemoved: +(materialRemoved / games).toFixed(2),
-    });
+  } finally {
+    bot?.dispose();
   }
   if (args.inspect && args.record)
     throw new Error('--inspect does not play games; omit --record.');
@@ -158,7 +160,7 @@ if (args.help) {
     selfBonus: Number(args['self-bonus']),
     selfDefense: args['self-defense'],
     xraySupport: args['xray-support'],
-    policy: args.inspect ? 'authored-captures' : 'expectiminimax-2ply-v1',
+    policy: args.inspect ? 'authored-captures' : 'fairy-stockfish-classical',
     note: args.inspect
       ? 'Authored positions and captures; no RNG or bot moves. Odds alone do not establish trade quality or balance.'
       : 'Unresolved includes capped and immobile runs. Material uses ordinary values (king = 1).',
@@ -167,7 +169,7 @@ if (args.help) {
   if (args.json) console.log(JSON.stringify(report, null, 2));
   else {
     console.log(
-      `${args.inspect ? 'Authored capture inspection' : 'Chance-aware self-play'} · seed ${args.seed} · cap ${maxPlies} plies\n${report.note}`,
+      `${args.inspect ? 'Authored capture inspection' : 'Fairy-Stockfish self-play'} · seed ${args.seed} · cap ${maxPlies} plies\n${report.note}`,
     );
     if (args.inspect) {
       for (const scenario of scenarios) {

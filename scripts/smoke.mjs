@@ -4,9 +4,11 @@ import console from 'node:console';
 import { readFile, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
+import { setTimeout as delay } from 'node:timers/promises';
 import { dirname, extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath, URL } from 'node:url';
 import { chromium } from 'playwright';
+import { checkFairy } from './check-fairy.mjs';
 
 // A one-shot production check, mounted under a Pages-style subdirectory.
 // The temporary HTTP server and browser close before this command exits.
@@ -17,6 +19,7 @@ const types = {
   '.js': 'text/javascript',
   '.css': 'text/css',
   '.svg': 'image/svg+xml',
+  '.wasm': 'application/wasm',
 };
 const server = createServer(async (req, res) => {
   try {
@@ -50,8 +53,13 @@ try {
     viewport: { width: 1366, height: 768 },
   });
   const errors = [];
+  const engineRequests = [];
+  page.on('request', (request) => {
+    if (request.url().includes('/engine/')) engineRequests.push(request.url());
+  });
   page.on('pageerror', (error) => errors.push(error.message));
   const url = `http://127.0.0.1:${server.address().port}${base}`;
+  await checkFairy(browser, url);
   const button = (name) => page.getByRole('button', { name, exact: true });
   const settings = () => button('Settings').click();
   const closeSettings = () => button('Close settings').click();
@@ -201,6 +209,11 @@ try {
   await button('New game').click();
   await button('e2 white pawn').waitFor();
   await settings();
+  assert.deepEqual(
+    engineRequests,
+    [],
+    'Engine must load only when asked to play',
+  );
   await page.getByLabel('Players', { exact: true }).selectOption('bot');
   await closeSettings();
   await button('e2 white pawn').click();
@@ -208,6 +221,29 @@ try {
   await page.waitForFunction(
     () => document.querySelectorAll('.move-log li').length === 2,
   );
+  await settings();
+  await page.getByLabel('Players', { exact: true }).selectOption('local');
+  await closeSettings();
+
+  assert.ok(engineRequests.some((url) => url.endsWith('fairy-stockfish.wasm')));
+
+  // Start over during a deliberately slow worker load; its reply must not commit.
+  await page.reload();
+  await button('New game').click();
+  await page.route('**/engine/fairy-stockfish.js', async (route) => {
+    await delay(700);
+    await route.continue();
+  });
+  await settings();
+  await page.getByLabel('Players', { exact: true }).selectOption('bot');
+  await closeSettings();
+  await button('e2 white pawn').click();
+  await button('e4 empty, available move').click();
+  await page.waitForRequest('**/engine/fairy-stockfish.js');
+  await button('New game').click();
+  await delay(1000);
+  assert.equal(await page.locator('.move-log li').count(), 0);
+  await page.unroute('**/engine/fairy-stockfish.js');
   await settings();
   await page.getByLabel('Players', { exact: true }).selectOption('local');
   await closeSettings();

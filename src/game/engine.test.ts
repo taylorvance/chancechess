@@ -17,7 +17,6 @@ import {
   START_FEN,
 } from './engine';
 import type { Config, Move, Position } from './engine';
-import { chooseMove } from './bot';
 import { SCENARIOS } from './scenarios';
 import { createSession, parseSession, replay } from './session';
 
@@ -324,16 +323,6 @@ describe('records and harness', () => {
   ])('rejects invalid initial FEN %s', (fen) => {
     expect(() => fromFen(fen)).toThrow();
   });
-  it('uses separate deterministic random streams for policy and captures', () => {
-    const position = fromFen(SCENARIOS[1].fen, 'x');
-    const before = structuredClone(position);
-    const choice = chooseMove(position, DEFAULT_CONFIG, seedNumber('policy'));
-    expect(choice).toEqual(
-      chooseMove(position, DEFAULT_CONFIG, seedNumber('policy')),
-    );
-    expect(position).toEqual(before);
-    expect(legalMoves(position)).toContainEqual(choice.move);
-  });
   it('plays valid reproducible games across scenarios and bonus settings', () => {
     for (const scenario of SCENARIOS)
       for (const selfBonus of [0, 0.5, 1]) {
@@ -345,12 +334,14 @@ describe('records and harness', () => {
         let position = replay(session).position,
           policy = seedNumber('policy');
         for (let i = 0; i < 30 && !position.winner; i++) {
-          const choice = chooseMove(position, session.config, policy);
-          policy = choice.policyState;
-          if (!choice.move) break;
+          const moves = legalMoves(position);
+          if (!moves.length) break;
+          const random = randomStep(policy);
+          policy = random.state;
+          const move = moves[Math.floor(random.value * moves.length)];
           const beforeTurn = position.turn;
-          session.moves.push(choice.move);
-          position = applyMove(position, choice.move, session.config).position;
+          session.moves.push(move);
+          position = applyMove(position, move, session.config).position;
           expect(position.turn).toBe(opposite(beforeTurn));
           expect(
             position.board.filter((p) => p?.kind === Kind.King),

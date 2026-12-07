@@ -161,11 +161,12 @@ surfaced in this cursory search; this does not establish novelty.
 
 The first draft implements the provisional turn-based rules in a shared
 TypeScript engine, with a static React board and CLI evaluation harness. It
-supports local two-player play and a chance-aware opponent; online play is
-outside this draft. The bot searches its move and the opponent’s reply, weighting
-success/failure branches using the current odds and shared move resolution.
-Its material/activity evaluation remains provisional; search uses no future dice
-rolls. King base attack value provisionally defaults to 1.
+supports local two-player play and an approximate Fairy-Stockfish opponent;
+online play is outside this draft. Fairy-Stockfish uses king-capture rules and
+assumes successful captures; our shared rules engine resolves actual odds and rolls.
+Keep AI bounded to an external engine adapter, not custom search/evaluation work.
+Browser play lazily loads a small single-threaded build, with no special hosting
+headers; the CLI uses the same engine. King base attack value provisionally defaults to 1.
 
 Games and preferences persist locally through tv-shared storage. Copy/paste and
 file transfer use JSON replay records with standard starting FEN, seed,

@@ -3,7 +3,7 @@
 Experimental chess with probabilistic captures and overlapping influence.
 Formerly Vibe Chess; see [SPEC.md](SPEC.md) for the design, alternatives, and research.
 
-Playable React/TypeScript first draft. Local two-player play, an optional chance-aware
+Playable React/TypeScript first draft. Local two-player play, an optional Fairy-Stockfish
 bot, capture previews, tunable probability settings, and seeded replay records.
 Spun out of [Idealog](../idealog/specs/vibe-chess.md); SPEC.md owns the evolving
 design, including its original gridless, real-time direction.
@@ -140,13 +140,27 @@ for the original attack multiplier. `--replay` also accepts browser exports unde
 `--help` lists options. JSON reports include wins, unresolved games, capture
 attempts, failures, casualties, material removed, and mean game length.
 
-The bot uses full two-ply expectiminimax: every legal move, both capture outcomes,
-and the opponent’s best reply with its capture outcomes. It scores expected material,
-king-capture wins/losses, and small activity/pawn-development bonuses. Policy
-randomness only breaks tied scores; search never reads future capture rolls.
-This remains a shallow opponent, not a strong engine or a balance verdict.
-Its choices can diverge between settings; shared seeds do not imply matched move
-histories. Capped and immobile games are **unresolved**, not adjudicated draws.
+The browser and CLI use the same pinned Fairy-Stockfish classical engine, configured
+for king capture without check restrictions. It assumes captures succeed; the local
+rules engine alone resolves capture odds, failures, and wins. It replans from the
+actual board each turn. No custom search or probability-aware evaluation is maintained.
+The bot is an approximate playtest opponent, not evidence of final balance.
+
+Browser loading is lazy, on a single Web Worker: about 1.18 MB uncompressed
+(395 KB gzip), no neural network or special hosting headers. The build starts with
+64 MiB of WASM memory and uses an 8 MiB search hash. Each search stops at 5,000
+nodes or about 150 ms. Switching to local play releases the worker; changing
+games or navigating cancels a pending request;
+load/search failures are reported without substituting another bot. The CLI uses
+the same assets in a Node worker. See [source, license, hashes, and due diligence](public/engine/SOURCE.md).
+This is a third-party browser build with reviewed source changes, not an official
+release or independently reproduced binary. `npm run smoke` checks its pinned hashes,
+browser compatibility, lazy loading, cancellation and off-origin request behavior.
+
+Bot moves are not promised to repeat across runs/devices; capture outcomes and
+replay remain deterministic for a given seed and recorded move sequence. Shared
+seeds do not imply matched move histories between settings. Capped and immobile
+games are **unresolved**, not adjudicated draws.
 Use curated positions and replay to investigate trades; self-play win rates alone
 cannot establish balance or fun. Repetition/no-progress rules remain undecided.
 Weighted contributors with a self bonus is the selected strength formula; its

@@ -1,116 +1,82 @@
-import { describe, expect, it } from 'vitest';
-import { chooseMove } from './bot';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { createBot } from '../../scripts/fairy-bot';
+import { botFen, botMove } from './bot';
+import type { FairyBot } from './bot';
 import {
   applyMove,
-  Color,
   DEFAULT_CONFIG,
   fromFen,
-  Kind,
-  moveOutcomes,
-  seedNumber,
+  legalMoves,
   squareIndex as sq,
+  START_FEN,
 } from './engine';
 
-const config = { ...DEFAULT_CONFIG, selfDefense: true, xraySupport: true };
-const move = (from: string, to: string) => ({ from: sq(from), to: sq(to) });
-const policy = seedNumber('search-test');
-
-describe('chance-aware bot', () => {
-  it('escapes a king threat instead of gambling on a capture that may fail', () => {
-    const position = fromFen('7k/8/8/8/8/rR6/8/K7 w - -');
-    // With guaranteed captures Rxa3 saves the king and wins a rook.
-    expect(chooseMove(position, DEFAULT_CONFIG, policy).move).toEqual(
-      move('b3', 'a3'),
-    );
-    // With resistance, a miss leaves Black able to capture the king.
-    const choice = chooseMove(position, config, policy).move!;
-    expect(choice.from).toBe(sq('a1'));
-    expect([sq('b1'), sq('b2')]).toContain(choice.to);
-  });
-
-  it('takes a winning king capture over material', () => {
-    const position = fromFen('7k/8/8/8/8/8/7R/K6q w - -');
-    expect(chooseMove(position, config, policy).move).toEqual(move('h2', 'h8'));
-  });
-
-  it('does not peek at future dice or mutate the position', () => {
-    const position = fromFen('7k/8/8/8/8/rR6/8/K7 w - -');
-    const before = structuredClone(position);
-    const choice = chooseMove(position, config, policy);
-    expect(
-      chooseMove({ ...position, randomState: 987654321 }, config, policy),
-    ).toEqual(choice);
-    expect(chooseMove(position, config, policy)).toEqual(choice);
-    expect(position).toEqual(before);
-  });
-
-  it('returns no move after a win or in an immobile position', () => {
-    const position = fromFen('7k/8/8/8/8/8/8/K7 w - -');
-    expect(
-      chooseMove({ ...position, winner: Color.White }, config, policy).move,
-    ).toBeNull();
-    position.board = position.board.map((piece) =>
-      piece?.color === Color.White ? null : piece,
-    );
-    expect(chooseMove(position, config, policy)).toEqual({
-      move: null,
-      policyState: policy,
-    });
-  });
+let bot: FairyBot;
+beforeAll(() => {
+  bot = createBot();
 });
+afterAll(() => bot.dispose());
 
-describe('search outcomes share the live rules', () => {
+describe('Fairy-Stockfish adapter', () => {
+  it('serializes the actual board and rights without exposing random state', () => {
+    const fen = 'r3k2r/1P6/8/3pP3/8/2N1B3/8/R2QK2R w KQkq d6';
+    const position = fromFen(fen);
+    expect(botFen(position)).toBe(fen + ' 0 1');
+    expect(botFen({ ...position, randomState: 123, ply: 17 })).toBe(
+      fen + ' 0 9',
+    );
+    expect(botFen(fromFen(START_FEN))).toBe(START_FEN);
+  });
+
   it.each([
-    ['7k/8/8/8/8/8/p7/R3K3 w Q -', move('a1', 'a2')],
-    ['7k/8/8/3pP3/8/8/8/K7 w - d6', move('e5', 'd6')],
-    [
-      'r6k/1P6/8/8/8/8/8/K7 w - -',
-      { ...move('b7', 'a8'), promotion: Kind.Knight },
-    ],
-    ['7k/8/8/8/8/8/8/R3K2R w KQ -', move('e1', 'c1')],
-    ['7k/8/8/8/8/8/8/K6R w - -', move('h1', 'h8')],
-    ['7k/8/8/8/8/8/4P3/K7 w - -', move('e2', 'e4')],
-  ])('matches sampled play for %s', (fen, candidate) => {
+    ['7k/8/8/8/8/8/8/K6R w - -', ['h1h8']],
+    ['8/8/8/8/8/8/4k3/4K3 w - -', ['e1e2']],
+    ['r7/8/8/8/8/8/8/K6k w - -', ['a1b1', 'a1b2']],
+  ])('plays legally with capturable kings in %s', async (fen, expected) => {
     const position = fromFen(fen);
     const before = structuredClone(position);
-    const outcomes = moveOutcomes(position, candidate, config);
-    expect(
-      outcomes.reduce((sum, outcome) => sum + outcome.probability, 0),
-    ).toBeCloseTo(1);
-    const seen = new Set<boolean>();
-    for (let seed = 0; seed < 100; seed++) {
-      const live = applyMove(
-        { ...position, randomState: seed },
-        candidate,
-        config,
-      );
-      seen.add(live.result.success);
-      const branch = outcomes[live.result.success ? 0 : 1];
-      expect(branch.position.randomState).toBe(position.randomState);
-      expect({ ...live.position, randomState: position.randomState }).toEqual(
-        branch.position,
-      );
-    }
-    expect(seen.size).toBe(outcomes.length);
+    const move = await bot.chooseMove(position);
+    expect(move).not.toBeNull();
+    expect(expected).toContain(botMove(move!));
     expect(position).toEqual(before);
   });
 
-  it('a failed attempt spends the turn, expires en passant, and preserves move rights', () => {
-    const position = fromFen('7k/8/8/3pP3/8/8/8/R3K3 w Q d6');
-    const failure = moveOutcomes(position, move('e5', 'd6'), config)[1]
-      .position;
-    expect(failure).toEqual({
-      ...position,
-      turn: Color.Black,
-      ply: 1,
-      enPassant: null,
-    });
+  it('maps engine promotion choices to local moves', async () => {
+    const position = fromFen('7k/P7/8/8/8/8/8/K7 w - -');
+    const move = await bot.chooseMove(position);
+    expect(legalMoves(position)).toContainEqual(move);
+    expect(botMove(move!)).toMatch(/^a7a8[qrbn]$/);
   });
 
-  it('rejects illegal search moves', () => {
-    const position = fromFen('7k/8/8/8/8/8/8/K7 w - -');
-    expect(() => moveOutcomes(position, move('a1', 'a8'), config)).toThrow(
-      'Illegal move',
+  it('replans from the actual board after a miss without advancing capture randomness', async () => {
+    const position = fromFen('7k/8/8/8/8/8/8/K6R w - -');
+    const config = {
+      ...DEFAULT_CONFIG,
+      selfDefense: true,
+      attackMultiplier: 0.01,
+    };
+    const missed = applyMove(
+      position,
+      { from: sq('h1'), to: sq('h8') },
+      config,
     );
+    expect(missed.result.success).toBe(false);
+    const before = structuredClone(missed.position);
+    const move = await bot.chooseMove(missed.position);
+    expect(legalMoves(missed.position)).toContainEqual(move);
+    expect(missed.position).toEqual(before);
+  });
+
+  it('returns null after a king capture', async () => {
+    const position = fromFen('7k/8/8/8/8/8/8/K6R w - -');
+    const won = applyMove(position, { from: sq('h1'), to: sq('h8') }).position;
+    expect(await bot.chooseMove(won)).toBeNull();
+  });
+
+  it('rejects a pending search when disposed', async () => {
+    const other = createBot();
+    const pending = other.chooseMove(fromFen(START_FEN));
+    other.dispose();
+    await expect(pending).rejects.toThrow('Bot stopped');
   });
 });

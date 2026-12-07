@@ -1,102 +1,140 @@
-import {
-  Color,
-  file,
-  Kind,
-  legalMoves,
-  moveOutcomes,
-  randomStep,
-  rank,
-  VALUES,
-} from './engine';
-import type { Config, Move, Position } from './engine';
+import { Color, legalMoves, squareName } from './engine';
+import type { Move, Position } from './engine';
 
-const SEARCH_PLIES = 2;
-const WIN_VALUE = 1000;
-const TIE_EPSILON = 1e-9;
+export const BOT_VARIANT = `[chance:chess]
+king = -
+commoner = k
+castlingKingPiece = k
+extinctionValue = loss
+extinctionPieceTypes = k
+nMoveRule = 0
+nFoldRule = 0
+`;
+export const BOT_SEARCH = 'go nodes 5000 movetime 150';
+const LETTERS = {
+  pawn: 'p',
+  knight: 'n',
+  bishop: 'b',
+  rook: 'r',
+  queen: 'q',
+  king: 'k',
+} as const;
 
-// Static estimates remain provisional; terminal king captures dominate material.
-function evaluate(position: Position, color: Color): number {
-  if (position.winner)
-    return position.winner === color ? WIN_VALUE : -WIN_VALUE;
-  return position.board.reduce((score, piece, square) => {
-    if (!piece) return score;
-    const center =
-      7 - Math.abs(file(square) - 3.5) - Math.abs(rank(square) - 3.5);
-    const advancement =
-      piece.color === Color.White ? rank(square) : 7 - rank(square);
-    const activity = piece.kind === Kind.King ? 0 : center * 0.03;
-    const progress = piece.kind === Kind.Pawn ? advancement * 0.04 : 0;
-    const material = piece.kind === Kind.King ? 0 : VALUES[piece.kind];
-    return (
-      score +
-      (piece.color === color ? 1 : -1) * (material + activity + progress)
-    );
-  }, 0);
+export function botFen(position: Position): string {
+  const rows: string[] = [];
+  for (let rank = 7; rank >= 0; rank--) {
+    let row = '',
+      empty = 0;
+    for (let file = 0; file < 8; file++) {
+      const piece = position.board[rank * 8 + file];
+      if (!piece) {
+        empty++;
+        continue;
+      }
+      if (empty) {
+        row += empty;
+        empty = 0;
+      }
+      const letter = LETTERS[piece.kind];
+      row += piece.color === Color.White ? letter.toUpperCase() : letter;
+    }
+    rows.push(row + (empty || ''));
+  }
+  return `${rows.join('/')} ${position.turn === Color.White ? 'w' : 'b'} ${position.castling || '-'} ${position.enPassant === null ? '-' : squareName(position.enPassant)} 0 ${Math.floor(position.ply / 2) + 1}`;
 }
-
-function moveValue(
-  position: Position,
-  move: Move,
-  config: Config,
-  color: Color,
-  plies: number,
-): number {
-  return moveOutcomes(position, move, config).reduce(
-    (score, outcome) =>
-      score +
-      outcome.probability * search(outcome.position, config, color, plies - 1),
-    0,
+export function botMove(move: Move): string {
+  return (
+    squareName(move.from) +
+    squareName(move.to) +
+    (move.promotion ? LETTERS[move.promotion] : '')
   );
 }
-
-function search(
-  position: Position,
-  config: Config,
-  color: Color,
-  plies: number,
-): number {
-  if (plies === 0 || position.winner) return evaluate(position, color);
-  const moves = legalMoves(position);
-  // Immobility is unresolved, not an adjudicated draw or loss.
-  if (!moves.length) return evaluate(position, color);
-  const maximize = position.turn === color;
-  let best = maximize ? -Infinity : Infinity;
-  for (const move of moves) {
-    const score = moveValue(position, move, config, color, plies);
-    best = maximize ? Math.max(best, score) : Math.min(best, score);
-  }
-  return best;
+export interface BotPort {
+  send(message: string | { variants: string }): void;
+  listen(onLine: (line: string) => void, onError: (error: Error) => void): void;
+  terminate(): void;
 }
 
-// Full two-ply expectiminimax: our move, success/failure, and the opponent's
-// best reply with its success/failure. Never inspect future seeded rolls.
-export function chooseMove(
-  position: Position,
-  config: Config,
-  policyState: number,
-): { move: Move | null; policyState: number } {
-  let best: Move | null = null;
-  let bestScore = -Infinity;
-  let bestTie = -Infinity;
-  let state = policyState;
-  for (const move of legalMoves(position)) {
-    const score = moveValue(
-      position,
-      move,
-      config,
-      position.turn,
-      SEARCH_PLIES,
+// The external engine suggests moves; the local engine owns legality and dice.
+export class FairyBot {
+  private readonly ready: Promise<string>;
+  private pending: {
+    prefix: string;
+    resolve: (line: string) => void;
+    reject: (error: Error) => void;
+  } | null = null;
+  private closed = false;
+
+  constructor(private readonly port: BotPort) {
+    port.listen(
+      (line) => {
+        if (this.pending && line.startsWith(this.pending.prefix)) {
+          const { resolve } = this.pending;
+          this.pending = null;
+          resolve(line);
+        }
+      },
+      (error) => this.dispose(error),
     );
-    const random = randomStep(state);
-    state = random.state;
-    if (
-      score > bestScore + TIE_EPSILON ||
-      (Math.abs(score - bestScore) <= TIE_EPSILON && random.value > bestTie)
-    ) {
-      best = move;
-      bestScore = score;
-      bestTie = random.value;
-    }
+    this.ready = this.command('uci', 'uciok').then(() => {
+      port.send({ variants: BOT_VARIANT });
+      port.send('setoption name UCI_Variant value chance');
+      port.send('setoption name Hash value 8');
+      return this.command('isready', 'readyok');
+    });
+    // Disposal can happen before the first caller awaits initialization.
+    void this.ready.catch(() => undefined);
   }
-  return { move: best, policyState: state };
+
+  private command(message: string, prefix: string): Promise<string> {
+    if (this.closed) return Promise.reject(new Error('Bot stopped.'));
+    if (this.pending)
+      return Promise.reject(new Error('Bot is already thinking.'));
+    return new Promise<string>((resolve, reject) => {
+      const timer = setTimeout(
+        () => this.dispose(new Error('Bot timed out.')),
+        10000,
+      );
+      this.pending = {
+        prefix,
+        resolve: (line) => {
+          clearTimeout(timer);
+          resolve(line);
+        },
+        reject: (error) => {
+          clearTimeout(timer);
+          reject(error);
+        },
+      };
+      try {
+        this.port.send(message);
+      } catch (error) {
+        this.dispose(error instanceof Error ? error : new Error('Bot failed.'));
+      }
+    });
+  }
+
+  async chooseMove(position: Position): Promise<Move | null> {
+    const moves = legalMoves(position);
+    if (!moves.length) return null;
+    await this.ready;
+    this.port.send('position fen ' + botFen(position));
+    // Restrict the root to local legal moves, including promotion choices.
+    const result = await this.command(
+      `${BOT_SEARCH} searchmoves ${moves.map(botMove).join(' ')}`,
+      'bestmove ',
+    );
+    const text = result.split(/\s+/)[1];
+    const move = moves.find((candidate) => botMove(candidate) === text);
+    if (!move) throw new Error(`Bot returned an unavailable move: ${text}`);
+    return move;
+  }
+
+  dispose(error = new Error('Bot stopped.')): void {
+    if (this.closed) return;
+    this.closed = true;
+    this.port.terminate();
+    this.pending?.reject(error);
+    this.pending = null;
+  }
 }
