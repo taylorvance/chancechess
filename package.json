@@ -28,7 +28,7 @@
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react-swc": "^4.2.2",
     "eslint": "^9.39.1",
-    "playwright": "^1.58.2",
+    "playwright": "^1.65.2",
     "prettier": "^3.6.2",
     "tsx": "^4.21.0",
     "typescript": "~5.9.3",
