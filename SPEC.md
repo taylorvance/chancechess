@@ -168,6 +168,9 @@ two-player play available and saved player preferences preserved;
 online play is outside this draft. Fairy-Stockfish uses king-capture rules and
 assumes successful captures; our shared rules engine resolves actual odds and rolls.
 Keep AI bounded to an external engine adapter, not custom search/evaluation work.
+Playtesting finds the current bot enjoyable despite its capture assumptions.
+Keep the committed single-threaded build with explicit, scripted updates; ordinary
+builds do not fetch or compile an engine, and no hosting service worker is required.
 Browser play lazily loads a small single-threaded build, with no special hosting
 headers; the CLI uses the same engine. King base attack value provisionally defaults to 1.
 

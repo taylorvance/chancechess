@@ -1,0 +1,8 @@
+{
+  "revision": "2090da95d08bc8c48e16114616e1b2a83a9570e4",
+  "sha256": {
+    "fairy-stockfish.js": "23f02a72b208b92ee494e949ad75b272d0bd270dd70d86398be4bac441f595be",
+    "fairy-stockfish.wasm": "486ed322595b87289d30b247f1588e6bdaaf8c76d073e1bb0091ce3017e77f32",
+    "LICENSE": "0b383d5a63da644f628d99c33976ea6487ed89aaa59f0b3257992deac1171e6b"
+  }
+}

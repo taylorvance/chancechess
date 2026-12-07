@@ -12,7 +12,8 @@
     "preview": "vite preview --host 0.0.0.0",
     "verify": "npm run lint && npm test && npm run build",
     "experiment": "tsx scripts/experiment.ts",
-    "smoke": "npm run build && node scripts/smoke.mjs"
+    "smoke": "npm run build && node scripts/smoke.mjs",
+    "engine:update": "node scripts/update-engine.mjs"
   },
   "dependencies": {
     "@taylorvance/tv-shared-web": "^0.8.0",

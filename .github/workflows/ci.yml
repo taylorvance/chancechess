@@ -12,4 +12,6 @@ jobs:
       node-version: '22'
       lint-command: npm run lint
       test-command: npm test
-      build-command: npm run build
+      build-command: |
+        npx playwright install --with-deps chromium
+        npm run smoke

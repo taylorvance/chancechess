@@ -6,5 +6,8 @@ export default defineConfig({
   base: './',
   plugins: [react()],
   server: { allowedHosts: ['tvmini', '.localhost'] },
-  test: { environment: 'node', include: ['src/**/*.test.ts'] },
+  test: {
+    environment: 'node',
+    include: ['src/**/*.test.ts', 'scripts/**/*.test.mjs'],
+  },
 });

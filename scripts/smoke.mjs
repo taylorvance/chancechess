@@ -13,7 +13,7 @@ import { checkFairy } from './check-fairy.mjs';
 // A one-shot production check, mounted under a Pages-style subdirectory.
 // The temporary HTTP server and browser close before this command exits.
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../dist');
-const base = '/vibe-chess/';
+const base = '/chancechess/';
 const types = {
   '.html': 'text/html',
   '.js': 'text/javascript',

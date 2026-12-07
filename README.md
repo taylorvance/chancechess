@@ -159,6 +159,14 @@ This is a third-party browser build with reviewed source changes, not an officia
 release or independently reproduced binary. `npm run smoke` checks its pinned hashes,
 browser compatibility, lazy loading, cancellation and off-origin request behavior.
 
+Engine assets stay committed, so normal installs/builds need no engine download or
+compiler. `npm run engine:update -- <full-commit-sha>` fetches a specific packaging
+revision and updates the files, integrity pin, and source links. Omitting the SHA
+restores the current pin with hash verification. Updates still require source review
+and `npm run verify` / `npm run smoke`; see the engine's SOURCE.md for the checklist.
+The existing bot is enjoyable in playtesting despite assuming captures succeed;
+probability-aware search is not needed for this draft.
+
 Bot moves are not promised to repeat across runs/devices; capture outcomes and
 replay remain deterministic for a given seed and recorded move sequence. Shared
 seeds do not imply matched move histories between settings. Capped and immobile
@@ -173,6 +181,7 @@ parameters remain tunable.
 `npm run build` produces a standalone `dist/` with relative assets, suitable for a
 custom domain or a repository subdirectory. No client-side router is required.
 The CI and manually triggered Deploy workflows use `tv-shared` reusable workflows
-at `v1`. Enable GitHub Actions as the Pages source and run Deploy when ready;
+at `v1`. CI installs Chromium and runs the production browser smoke checks in
+addition to lint and tests. Enable GitHub Actions as the Pages source and run Deploy when ready;
 nothing is published by local development. For a separate website repository,
 copy the contents of `dist/` into its chosen subdirectory instead.

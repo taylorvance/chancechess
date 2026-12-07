@@ -2,30 +2,14 @@
 import { URL } from 'node:url';
 import console from 'node:console';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
-import { createHash } from 'node:crypto';
+import { checkEngineAssets, readEnginePin } from './engine-assets.mjs';
 
 // Use a separate origin-local page with no user storage and deny off-origin traffic.
 export async function checkFairy(browser, url) {
-  for (const [name, hash] of [
-    [
-      'fairy-stockfish.js',
-      '23f02a72b208b92ee494e949ad75b272d0bd270dd70d86398be4bac441f595be',
-    ],
-    [
-      'fairy-stockfish.wasm',
-      '486ed322595b87289d30b247f1588e6bdaaf8c76d073e1bb0091ce3017e77f32',
-    ],
-  ]) {
-    const bytes = await readFile(
-      new URL('../dist/engine/' + name, import.meta.url),
-    );
-    assert.equal(
-      createHash('sha256').update(bytes).digest('hex'),
-      hash,
-      'Unreviewed engine bytes: ' + name,
-    );
-  }
+  await checkEngineAssets(
+    new URL('../dist/engine/', import.meta.url),
+    await readEnginePin(),
+  );
   const page = await browser.newPage();
   const external = [];
   await page.route('**/*', (route) => {
