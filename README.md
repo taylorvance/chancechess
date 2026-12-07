@@ -180,8 +180,9 @@ parameters remain tunable.
 
 `npm run build` produces a standalone `dist/` with relative assets, suitable for a
 custom domain or a repository subdirectory. No client-side router is required.
-The CI and manually triggered Deploy workflows use `tv-shared` reusable workflows
+The CI and Deploy workflows use `tv-shared` reusable workflows
 at `v1`. CI installs Chromium and runs the production browser smoke checks in
-addition to lint and tests. Enable GitHub Actions as the Pages source and run Deploy when ready;
+addition to lint and tests. Deploy runs on pushes to `main` or manually. Enable
+GitHub Actions as the Pages source;
 nothing is published by local development. For a separate website repository,
 copy the contents of `dist/` into its chosen subdirectory instead.
