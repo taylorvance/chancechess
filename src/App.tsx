@@ -9,6 +9,7 @@ import {
   FaChevronLeft,
   FaChevronRight,
   FaForwardStep,
+  FaTriangleExclamation,
 } from 'react-icons/fa6';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -336,6 +337,17 @@ export default function App() {
   const outcome = !inspectedMove ? feedback?.result : null;
   const displayedMove = attack?.result.move ?? inspectedMove ?? outcome?.move;
   const shownExposure = !preview && !pending ? exposure : null;
+  const kingExposure = useMemo(() => {
+    if (selected !== null || position.winner) return null;
+    const kingSquare = position.board.findIndex(
+      (piece) => piece?.kind === Kind.King && piece.color === position.turn,
+    );
+    return kingSquare < 0
+      ? null
+      : pieceExposure(position, kingSquare, session.config);
+  }, [selected, position, session.config]);
+  const boardExposure = attack || pending ? null : (exposure ?? kingExposure);
+  const mainThreat = boardExposure?.attackers[0];
   const last = results.at(-1);
   const missedMove = last?.success === false ? last.move : null;
 
@@ -601,6 +613,12 @@ export default function App() {
                 pieces stay put.
               </p>
               <p>
+                Blue brackets mark captures you can try. An amber warning shows
+                the strongest incoming capture in the current position, with a
+                dashed outline on the attacker. With no selection, it flags an
+                exposed king for the side to move.
+              </p>
+              <p>
                 Capture odds depend on the ratio of combined attacking
                 strength to combined defending strength. More attacking
                 strength raises the odds; more defending strength lowers
@@ -641,10 +659,29 @@ export default function App() {
                   const odds = destination
                     ? captureOdds(position, destination, session.config)
                     : null;
+                  const capturePercent = odds
+                    ? Math.round(odds.probability * 100)
+                    : null;
+                  const incoming =
+                    boardExposure?.square === square ? mainThreat : undefined;
+                  const boardPercent = incoming
+                    ? Math.round(incoming.probability * 100)
+                    : capturePercent;
+                  const threatSource = mainThreat?.square === square;
                   const missedHere = missedMove?.to === square;
                   const capturedHere =
                     feedback?.result.success && feedback.result.move.to === square;
-                  const label = `${squareName(square)}${piece ? ` ${piece.color} ${piece.kind}` : ' empty'}${destination ? (odds ? `, capture ${Math.round(odds.probability * 100)} percent` : ', available move') : ''}`;
+                  const label = `${squareName(square)}${piece ? ` ${piece.color} ${piece.kind}` : ' empty'}${destination ? (capturePercent !== null ? `, capture ${capturePercent} percent` : ', available move') : ''}`;
+                  const description = [
+                    missedHere &&
+                      `Capture attempt from ${squareName(missedMove.from)} missed.`,
+                    incoming &&
+                      `Incoming capture: ${boardPercent} percent from ${incoming.piece.color} ${incoming.piece.kind} on ${squareName(incoming.square)}.`,
+                    threatSource && boardExposure &&
+                      `Strongest threat to ${squareName(boardExposure.square)}.`,
+                  ]
+                    .filter(Boolean)
+                    .join(' ');
                   return (
                     <button
                       key={square}
@@ -668,15 +705,13 @@ export default function App() {
                           : '',
                         capturedHere ? 'capture-success' : '',
                         missedHere ? 'capture-failure' : '',
+                        odds ? 'capture-target' : '',
+                        threatSource ? 'threat-source' : '',
                       ]
                         .filter(Boolean)
                         .join(' ')}
                       aria-label={label}
-                      aria-description={
-                        missedHere
-                          ? `Capture attempt from ${squareName(missedMove.from)} missed.`
-                          : undefined
-                      }
+                      aria-description={description || undefined}
                       aria-pressed={selected === square}
                       onClick={() => selectSquare(square)}
                       onKeyDown={(event) => {
@@ -723,14 +758,20 @@ export default function App() {
                           {missedHere ? 'Miss' : '✓'}
                         </span>
                       )}
-                      {destination &&
-                        (odds ? (
-                          <span className="odds-tag">
-                            {Math.round(odds.probability * 100)}%
+                      {boardPercent !== null ? (
+                        <span
+                          className={`board-odds ${incoming ? 'incoming-odds' : 'capture-odds'}`}
+                          aria-hidden="true"
+                        >
+                          {incoming && <FaTriangleExclamation />}
+                          <span>
+                            {boardPercent}
+                            <small>%</small>
                           </span>
-                        ) : (
-                          <span className="move-dot" />
-                        ))}
+                        </span>
+                      ) : destination ? (
+                        <span className="move-dot" />
+                      ) : null}
                     </button>
                   );
                 })}
@@ -1018,17 +1059,15 @@ export default function App() {
             </section>
             {(pending || preview || shownExposure) && (
               <section className="decision-panel">
-                <p className="eyebrow">
-                  {pending
-                    ? 'CHOOSE PROMOTION'
-                    : outcome
-                      ? 'CAPTURE RESULT'
-                      : preview
-                        ? 'CAPTURE PREVIEW'
-                        : shownExposure
-                          ? 'PIECE EXPOSURE'
-                          : 'YOUR NEXT MOVE'}
-                </p>
+                {(pending || preview) && (
+                  <p className="eyebrow">
+                    {pending
+                      ? 'CHOOSE PROMOTION'
+                      : outcome
+                        ? 'CAPTURE RESULT'
+                        : 'CAPTURE PREVIEW'}
+                  </p>
+                )}
                 <h2>
                   {displayedMove && (preview || pending)
                     ? `${squareName(displayedMove.from)} ${preview ? '×' : '→'} ${squareName(displayedMove.to)}`
@@ -1126,10 +1165,16 @@ export default function App() {
                     <OddsHint config={session.config} odds={preview} />
                   </>
                 ) : shownExposure ? (
-                  <ExposureSummary
-                    summary={shownExposure}
-                    config={session.config}
-                  />
+                  <details
+                    className="exposure-details"
+                    key={shownExposure.square}
+                  >
+                    <summary>Piece exposure</summary>
+                    <ExposureSummary
+                      summary={shownExposure}
+                      config={session.config}
+                    />
+                  </details>
                 ) : null}
               </section>
             )}

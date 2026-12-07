@@ -180,8 +180,22 @@ try {
   await button('↶ Undo').click();
   assert.equal(await page.locator('.move-log li').count(), 0);
 
+  await load('r6k/8/8/8/8/8/8/K7 w - - 0 1');
+  assert.match(
+    await button('a1 white king').getAttribute('aria-description'),
+    /Incoming capture: 82 percent from black rook on a8/,
+  );
+  assert.equal(await page.locator('.capture-target').count(), 0);
+
   await load('7k/8/8/2p5/3Q4/8/8/K7 w - - 0 1');
   await button('d4 white queen').click();
+  assert.equal(await page.locator('.incoming-odds').innerText(), '40%');
+  const pawn = button('c5 black pawn, capture 86 percent');
+  assert.equal(await pawn.locator('.capture-odds').innerText(), '86%');
+  assert.match(await pawn.getAttribute('class'), /threat-source/);
+  const exposureDetails = page.locator('.exposure-details');
+  assert.equal(await exposureDetails.evaluate((details) => details.open), false);
+  await exposureDetails.locator('summary').click();
   assert.match(await page.locator('.exposure-score').innerText(), /40%/);
   assert.match(
     await page.locator('.threat-capturer').innerText(),
@@ -454,6 +468,12 @@ try {
   // Show every attack contribution, including x-ray support that cannot capture.
   await load('3r3k/3r4/8/8/3Q4/2P5/8/K7 w - - 0 1');
   await button('d4 white queen').click();
+  assert.equal(await page.locator('.threat-source').count(), 1);
+  assert.match(
+    await page.locator('.threat-source').getAttribute('aria-label'),
+    /^d7 black rook/,
+  );
+  await exposureDetails.locator('summary').click();
   assert.equal(await page.locator('.threat-list li').count(), 1);
   assert.match(
     await page.locator('.threat-capturer').innerText(),
@@ -464,6 +484,7 @@ try {
     /d8 · 2\.24/,
   );
   assert.equal(await page.locator('.odds-hint').count(), 1);
+  await exposureDetails.locator('summary').click();
   for (const width of [1366, 390, 320]) {
     await page.setViewportSize({ width, height: 844 });
     assert.equal(
@@ -472,6 +493,13 @@ try {
       ),
       false,
     );
+    assert.ok(await page.locator('.board-odds').evaluateAll((badges) =>
+      badges.every((badge) => {
+        const pill = badge.getBoundingClientRect();
+        const square = badge.closest('.square').getBoundingClientRect();
+        return pill.left >= square.left && pill.right <= square.right;
+      }),
+    ));
     await page.screenshot({
       path: join(tmpdir(), `chance-chess-exposure-${width}.png`),
       fullPage: true,

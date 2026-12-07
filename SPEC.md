@@ -35,12 +35,15 @@ better odds at the cost of exposing it to retaliation.
   even when moving would expose their king.
 - Selecting either side's pieces shows current enemy capturers and their individual
   odds and self strength (including bonus), supporting contributions, plus defenders
-  in the inspection panel. Use compact icon/square/strength labels without contributor markers on the
-  board; this is a position inspection, not a forecast after moving.
+  in the collapsed Piece exposure panel. On the board, mark the strongest current
+  threat with an amber percentage on the selected piece and a dashed outline on
+  the capturer. With no selection, show the same cue only for an exposed king of
+  the side to move. This describes the current position, not a forecast after moving.
 - Clicking a capture destination commits the attempt without a confirmation
-  prompt. Show odds on available targets; a touch-friendly Capture details selector
-  shows contributors before commitment. Keep
-  contributor markers off the board, including during attack animations.
+  prompt. Use blue corner brackets and percentages for available captures. A
+  touch-friendly Capture details selector shows contributors before commitment.
+  Keep supporting pieces and defenders in the panel and hide threat cues during
+  attack animations and promotion choice.
 - Use touch-sized controls on phones and expose contributor names without tooltips.
 - Keep promotion with piece choice in an on-board popup; choosing a piece commits
   the move, while cancellation spends no turn. Castling requires an unmoved king/rook and

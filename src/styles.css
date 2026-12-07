@@ -287,6 +287,17 @@ h3 {
   gap: 6px;
   margin: 12px 0;
 }
+.exposure-details > summary {
+  align-content: center;
+  cursor: pointer;
+  min-height: 32px;
+  color: var(--secondary-text);
+  font-size: 13px;
+  font-weight: 650;
+}
+.exposure-details[open] .exposure-summary {
+  margin-top: 10px;
+}
 .exposure-score {
   display: flex;
   align-items: center;
@@ -394,19 +405,84 @@ h3 {
   border-radius: 50%;
   background: #163a6340;
 }
-.odds-tag {
+.capture-target::before {
+  content: '';
+  position: absolute;
+  z-index: 2;
+  inset: 3px 3px auto auto;
+  width: 21%;
+  aspect-ratio: 1;
+  border-top: 2px solid #255889;
+  border-right: 2px solid #255889;
+  border-top-right-radius: 3px;
+  pointer-events: none;
+}
+.threat-source::after {
+  content: '';
+  position: absolute;
+  z-index: 2;
+  inset: 2px;
+  border: 2px dashed #8b420c;
+  border-radius: 4px;
+  pointer-events: none;
+}
+.board-odds {
   position: absolute;
   z-index: 3;
-  bottom: 4px;
-  right: 5px;
+  bottom: 2px;
+  left: 2px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  border: 1px solid;
+  border-radius: 4px;
+  padding: 2px 3px;
   line-height: 1;
-  background: #1d4068;
-  color: #f2f8ff;
-  padding: 4px 5px;
-  border-radius: 3px;
-  font-size: 10px;
-  font-weight: 650;
-  box-shadow: 0 1px 4px #0002;
+  font-size: clamp(10px, 2.2cqi, 13px);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.board-odds small {
+  margin-left: 1px;
+  font-size: 0.8em;
+}
+.capture-odds {
+  background: #f0f7ff;
+  border-color: #255889;
+  color: #15395d;
+}
+.incoming-odds {
+  background: #fff2d8;
+  border-color: #a25719;
+  color: #703407;
+}
+.incoming-odds svg {
+  width: 0.8em;
+  height: 0.8em;
+}
+@container (max-width: 360px) {
+  .square:has(.board-odds) > .piece {
+    align-self: flex-start;
+    margin-top: 2px;
+    font-size: 8cqi;
+  }
+  .board-odds {
+    gap: 1px;
+    padding-inline: 2px;
+  }
+  .board-odds small {
+    margin-left: 0;
+  }
+}
+@container (max-width: 300px) {
+  .board-odds {
+    font-size: 9px;
+  }
+  .square:has(.board-odds) .file-label {
+    bottom: 17px;
+    right: 2px;
+  }
 }
 .board-toolbar {
   display: flex;
@@ -1117,12 +1193,6 @@ footer {
   .board-toolbar {
     margin-top: 13px;
   }
-  .odds-tag {
-    font-size: 9px;
-    padding: 3px;
-    bottom: 3px;
-    right: 3px;
-  }
   .status-message {
     margin-top: 12px;
     min-height: 47px;
@@ -1157,8 +1227,10 @@ footer {
   }
   .wordmark {
     gap: 3px;
+    font-size: clamp(17px, 5.35vw, 21px);
   }
   .site-header .new-game-button {
+    flex-shrink: 0;
     padding-inline: 6px;
     white-space: nowrap;
   }

@@ -34,16 +34,14 @@ Appearance in Settings cycles through System, Light, and Dark. It defaults to
 System. Changes apply immediately and are saved in this browser.
 
 Select a piece, then click a destination to move or attempt a capture immediately.
-Odds appear on capture targets. A compact hint at the bottom of the odds panel explains
-piece weights, the capture formula, and its actual A/D/k values.
-In Piece exposure, the worked numbers identify the highest-chance attacker. Select Capture details in the side panel to see
-a target’s contributors before attacking.
-Select either side's pieces to inspect current exposure: enemy capturers with
-individual capture odds, the highest chance, and friendly defenders. Compact icon/square
-labels show each contribution, including the capturer's self bonus and its supporting pieces.
-Contributor markers stay off the board, including during attacks. Exposure inspection
-assumes the opponent moves in the current position, with no lookahead; it does
-not predict danger after moving.
+Blue corner brackets and percentages mark available captures. An amber percentage
+marks the strongest incoming capture against the selected piece, with a dashed
+outline on its attacker. With no selection, the warning appears only for an
+exposed king of the side to move. The warning uses the current position.
+Expand Piece exposure to see all enemy capturers and friendly defenders, or use
+Capture details to inspect an available target before attacking. A compact hint
+explains piece weights, the capture formula, and its actual A/D/k values. In Piece
+exposure, the worked numbers use the highest-chance attacker.
 Selecting an enemy piece is inspection only unless it is an available capture
 destination for your already-selected piece.
 Failure spends the turn. Capture the king to win; check is ignored.
