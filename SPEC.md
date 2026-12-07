@@ -21,6 +21,8 @@ better odds at the cost of exposing it to retaliation.
   own pattern; standing on a ray alone does not add strength. Friendly pieces on
   a reached square are defended. No splash initially.
 - Attackers combine to increase capture odds; defenders reduce them. Browser play always uses target self-defense; the CLI retains switches for experiments.
+- How to play explains that capture odds depend on the ratio of combined attacking
+  to defending strength, including batteries, with doubled rooks as the example.
 
 ## Starting Rules (Provisional)
 

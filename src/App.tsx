@@ -638,8 +638,11 @@ export default function App() {
                       pieces stay put.
                     </p>
                     <p>
-                      Sliding support passes through friends only when each
-                      supports the same target. Enemies block it.
+                      Capture odds depend on the ratio of combined attacking
+                      strength to combined defending strength. More attacking
+                      strength raises the odds; more defending strength lowers
+                      them. Pieces in a battery count too—for example, both
+                      doubled rooks.
                     </p>
                     <p>
                       Castling may cross attacked squares. En passant counts
