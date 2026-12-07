@@ -363,7 +363,9 @@ h3 {
 }
 .piece.white {
   color: #f8fcff;
-  --piece-outline: #405672;
+  --piece-outline: #263b55;
+  stroke-width: 28;
+  overflow: visible;
 }
 .piece.black {
   color: #172841;
