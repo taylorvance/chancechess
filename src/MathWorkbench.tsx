@@ -24,7 +24,12 @@ export function MathWorkbench({
   const curves = [...new Set([0.5, 1, 2, config.attackMultiplier])].sort(
     (a, b) => a - b,
   );
-  const colors = ['#9a563b', '#436b49', '#536dac', '#865a92'];
+  const colors = [
+    'var(--curve-one)',
+    'var(--curve-two)',
+    'var(--curve-three)',
+    'var(--curve-four)',
+  ];
   return (
     <details className="math-workbench">
       <summary>How capture odds work</summary>
@@ -110,7 +115,7 @@ export function MathWorkbench({
                       x2="340"
                       y1={180 - p * 150}
                       y2={180 - p * 150}
-                      stroke="#d8ddce"
+                      stroke="var(--field-border)"
                     />
                     <text x="34" y={184 - p * 150} textAnchor="end">
                       {p * 100}%

@@ -30,6 +30,9 @@ browser afterward; screenshots and a copied record go to the OS temp folder.
 Open the rules with the question mark beside Settings. Flip the board alongside
 the replay arrows below it.
 
+Appearance in Settings cycles through System, Light, and Dark. It defaults to
+System. Changes apply immediately and are saved in this browser.
+
 Select a piece, then click a destination to move or attempt a capture immediately.
 Odds appear on capture targets. A compact hint at the bottom of the odds panel explains
 piece weights, the capture formula, and its actual A/D/k values.

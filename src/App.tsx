@@ -1,6 +1,9 @@
 import type { CSSProperties } from 'react';
 import {
   FaGear,
+  FaCircleHalfStroke,
+  FaMoon,
+  FaSun,
   FaArrowsUpDown,
   FaBackwardStep,
   FaChevronLeft,
@@ -12,7 +15,9 @@ import {
   BrandBadge,
   SourceBadge,
   useHotkeys,
+  useThemePreference,
 } from '@taylorvance/tv-shared-web';
+import type { ThemePreference } from '@taylorvance/tv-shared-web/theme';
 import { chooseMove, stopBot } from './bot';
 import {
   DEFAULT_CONFIG,
@@ -49,6 +54,15 @@ import { PieceGlyph } from './PieceGlyph';
 import logo from './assets/logo.svg';
 import { pieceExposure } from './game/analysis';
 import type { PieceExposure } from './game/analysis';
+
+const themes = {
+  system: { label: 'System', icon: FaCircleHalfStroke, next: 'light' },
+  light: { label: 'Light', icon: FaSun, next: 'dark' },
+  dark: { label: 'Dark', icon: FaMoon, next: 'system' },
+} as const satisfies Record<
+  ThemePreference,
+  { label: string; icon: typeof FaSun; next: ThemePreference }
+>;
 
 function ContributorList({
   title,
@@ -202,6 +216,10 @@ function ExposureSummary({
   );
 }
 export default function App() {
+  const { themePreference, setThemePreference } = useThemePreference(playStorage, {
+    applyToDocument: true,
+  });
+  const { label: themeLabel, icon: ThemeIcon } = themes[themePreference];
   const [restoredPlay] = useState(loadSavedPlay);
   const [session, setSession] = useState(restoredPlay.session);
   const [cursor, setCursor] = useState(restoredPlay.cursor);
@@ -1140,6 +1158,20 @@ export default function App() {
             </button>
           </div>
           <div className="lab-content">
+            <div className="theme-setting">
+              <span>Appearance</span>
+              <button
+                type="button"
+                className="theme-cycle-button"
+                aria-label={`Appearance: ${themeLabel}. Change theme.`}
+                onClick={() =>
+                  setThemePreference((current) => themes[current].next)
+                }
+              >
+                <ThemeIcon aria-hidden="true" focusable="false" />
+                {themeLabel}
+              </button>
+            </div>
             <p className="settings-note muted small">
               Probability changes apply to new games.
             </p>{' '}

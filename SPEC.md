@@ -114,6 +114,9 @@ Settings has a collapsed odds guide with the formula, piece weights,
 α/k presets, and probability curves for pending settings. Settings affect play
 after starting a new game.
 
+Appearance follows the system by default. Light and Dark overrides apply
+immediately and persist locally through tv-shared.
+
 The harness provides five focused positions with questions, observation
 prompts, and legal capture probes: commitment, formation, exchange/retries, lone
 pawn versus queen, and defense through a friendly pawn. Harness `--inspect`

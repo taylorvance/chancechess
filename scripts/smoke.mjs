@@ -85,6 +85,30 @@ try {
     return record;
   }
   await page.goto(url);
+  const appearance = (theme) => button(`Appearance: ${theme}. Change theme.`);
+  const waitForTheme = (theme) =>
+    page.waitForFunction(
+      (expected) =>
+        document.defaultView.getComputedStyle(document.documentElement)
+          .colorScheme === expected,
+      theme,
+    );
+  await page.emulateMedia({ colorScheme: 'light' });
+  await waitForTheme('light');
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await waitForTheme('dark');
+  await settings();
+  await appearance('System').click();
+  await waitForTheme('light');
+  await appearance('Light').click();
+  await page.emulateMedia({ colorScheme: 'light' });
+  await waitForTheme('dark');
+  await page.reload();
+  await waitForTheme('dark');
+  await settings();
+  await appearance('Dark').click();
+  await waitForTheme('light');
+  await closeSettings();
   const footer = page.getByRole('contentinfo');
   assert.equal(
     await footer
