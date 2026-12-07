@@ -554,9 +554,12 @@ export function moveNotation(position: Position, move: Move): string {
   }
   return `${NOTATION[piece.kind]}${origin}${capture ? 'x' : ''}${squareName(move.to)}${move.promotion ? `=${NOTATION[move.promotion]}` : ''}`;
 }
-export function moveLabel(result: TurnResult): string {
+export function moveLabel(
+  result: TurnResult,
+  { showOdds = true } = {},
+): string {
   const move = `${squareName(result.move.from)}${result.captured ? ' × ' : ' → '}${squareName(result.move.to)}${result.move.promotion ? ` = ${result.move.promotion}` : ''}`;
-  return result.captured
-    ? `${move} · ${Math.round(result.probability * 100)}% · ${result.success ? 'captured' : 'missed'}`
-    : move;
+  if (!result.captured) return move;
+  const odds = showOdds ? ` · ${Math.round(result.probability * 100)}%` : '';
+  return `${move}${odds} · ${result.success ? 'captured' : 'missed'}`;
 }

@@ -1001,7 +1001,7 @@ export default function App() {
                       <button
                         className={`history-move ${result.color}`}
                         aria-current={cursor === i + 1 ? 'step' : undefined}
-                        aria-label={`${i + 1}. ${moveLabel(result)}`}
+                        aria-label={`${i + 1}. ${moveLabel(result, { showOdds: false })}`}
                         onClick={() => seek(i + 1)}
                       >
                         <span>{result.notation}</span>
@@ -1009,14 +1009,7 @@ export default function App() {
                           <small
                             className={`move-outcome ${result.success ? 'success' : 'miss'}`}
                           >
-                            {Math.round(result.probability * 100)}% ·{' '}
                             {result.success ? 'captured' : 'missed'}
-                          </small>
-                        )}
-                        {result.roll !== null && (
-                          <small className="move-roll">
-                            Roll {(result.roll * 100).toFixed(2)}; needs &lt;{' '}
-                            {(result.probability * 100).toFixed(2)}
                           </small>
                         )}
                       </button>

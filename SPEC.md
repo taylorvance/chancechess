@@ -41,7 +41,7 @@ better odds at the cost of exposing it to retaliation.
   prompt. Show odds on available targets; a touch-friendly Capture details selector
   shows contributors before commitment. Keep
   contributor markers off the board, including during attack animations.
-- Use touch-sized controls on phones and expose move rolls and contributor names without tooltips.
+- Use touch-sized controls on phones and expose contributor names without tooltips.
 - Keep promotion with piece choice in an on-board popup; choosing a piece commits
   the move, while cancellation spends no turn. Castling requires an unmoved king/rook and
   a clear path; attacked squares do not prohibit it.
@@ -60,8 +60,8 @@ better odds at the cost of exposing it to retaliation.
   board, plus ←/→ to step and ↑/↓ or Home/End to jump to the start/latest position
   outside board squares, form fields, and dialogs.
   A chronological White/Black move list remains visible during review and marks
-  the selected move. Use algebraic notation without check markers; display capture
-  odds, success/miss, and actual rolls alongside it. Navigation preserves the full
+  the selected move. Use algebraic notation without check markers and label capture
+  attempts “captured” or “missed.” Navigation preserves the full
   record and randomness; Continue from here explicitly discards later turns.
 - Draw handling remains open: repetition and a no-progress limit need to account
   for failed captures and distinguish identical boards with different move rights.

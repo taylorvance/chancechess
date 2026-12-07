@@ -195,7 +195,7 @@ try {
   assert.equal(await page.locator('.odds-hint').count(), 1);
   await button('c5 black pawn, capture 86 percent').click();
   await page.locator('.attacking-piece').waitFor({ state: 'hidden' });
-  assert.match(await page.locator('.move-log').innerText(), /missed/);
+  assert.match(await button('1. d4 × c5 · missed').innerText(), /^Qxc5\s+missed$/);
   const missBadge = page.locator('.capture-failure .capture-badge');
   assert.equal(await missBadge.innerText(), 'Miss');
   await page.locator('.probability.outcome-failure').waitFor({ state: 'hidden' });

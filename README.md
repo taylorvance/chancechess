@@ -50,7 +50,7 @@ Failure spends the turn. Capture the king to win; check is ignored.
 Captures use a brief piece lunge that lands on success or recoils on failure,
 then briefly show the roll and success threshold in the odds panel.
 The latest Miss badge stays on the attempted destination through the reply.
-Board markers follow the replay position, and the move history keeps every outcome and roll.
+Board markers follow the replay position, and the move history keeps every outcome.
 Castling, en passant, and promotion follow the provisional spec.
 Promotion choices appear on the board at the destination; choose a piece to
 complete the move or cancel without spending a turn. No sidebar scrolling needed.
@@ -73,7 +73,7 @@ through a friend only when that piece also influences the same target. Doubled
 rooks support down a file; a pawn on that file blocks the battery. Enemies block it.
 Movement never passes through blockers. Every contribution follows the piece's
 own attack pattern.
-Controls use touch-sized targets on phones; move rolls and contributor names are visible without tooltips.
+Controls use touch-sized targets on phones, and contributor names are visible without tooltips.
 Capture previews show the configured weighted contributors. En passant previews
 use the landing square for influence and the captured pawn for self-defense. Arrow keys navigate board squares; Escape clears selection.
 
@@ -103,8 +103,8 @@ Outside the board, form fields, and dialogs, ←/→ step through moves and
 ↑/↓ or Home/End jump to the start/latest position. Arrow keys on the
 board still move focus between squares. The chronological White/Black move list stays
 at the top of the sidebar during review and highlights the selected move. Moves
-use algebraic notation without check markers; failed captures retain their attempted notation and show “missed”
-with the odds and roll. Continue from here explicitly replaces later history.
+use algebraic notation without check markers. Capture attempts show “captured” or
+“missed.” Continue from here explicitly replaces later history.
 Undo restores the random state, so retrying reproduces its roll.
 
 Records are JSON, **not PGN**: initial FEN, seed, probability configuration,
