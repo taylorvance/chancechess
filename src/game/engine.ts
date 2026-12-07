@@ -63,6 +63,7 @@ export interface Odds {
   attackers: Contributor[];
   defenders: Contributor[];
   selfDefense: Contributor | null;
+  // Captured piece square; influence is evaluated at the move destination.
   target: number;
 }
 export interface TurnResult {
@@ -326,7 +327,7 @@ export function captureOdds(
   const capturer = position.board[move.from];
   if (target === null || !capturer) return null;
   const attacking = new Set([
-    ...contributors(position, target, capturer.color, config.xraySupport),
+    ...contributors(position, move.to, capturer.color, config.xraySupport),
     move.from,
   ]);
   const attackers = [...attacking].map((square) => ({
@@ -338,7 +339,7 @@ export function captureOdds(
   }));
   const defenders = contributors(
     position,
-    target,
+    move.to,
     opposite(capturer.color),
     config.xraySupport,
   ).map((square) => ({

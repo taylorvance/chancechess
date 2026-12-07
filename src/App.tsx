@@ -153,6 +153,12 @@ function ExposureSummary({
                 </span>
                 <strong>{Math.round(attacker.probability * 100)}%</strong>
               </div>
+              {attacker.destination !== summary.square && (
+                <ContributorList
+                  title={`DEFENDERS AT ${squareName(attacker.destination)}`}
+                  pieces={attacker.defenders}
+                />
+              )}
               {attacker.supporters.length > 0 && (
                 <ContributorList title="SUPPORT" pieces={attacker.supporters} />
               )}
@@ -162,7 +168,16 @@ function ExposureSummary({
       ) : (
         <p className="muted small">None</p>
       )}
-      <ContributorList title="DEFENDERS" pieces={summary.defenders} />
+      <ContributorList
+        title={
+          summary.attackers.some(
+            (attacker) => attacker.destination !== summary.square,
+          )
+            ? `DEFENDERS AT ${squareName(summary.square)}`
+            : 'DEFENDERS'
+        }
+        pieces={summary.defenders}
+      />
       {summary.selfDefense && (
         <ContributorList
           title="TARGET SELF-DEFENSE"
@@ -628,7 +643,8 @@ export default function App() {
                     </p>
                     <p>
                       Castling may cross attacked squares. En passant counts
-                      influence at the captured pawn’s square.
+                      influence at the landing square, plus the captured pawn’s
+                      self-defense.
                     </p>
                     <p>No draw rules yet.</p>
                     <p>
@@ -1086,7 +1102,7 @@ export default function App() {
                     {(outcome || preview.target !== displayedMove!.to) && (
                       <p className="muted small">
                         {preview.target !== displayedMove!.to
-                          ? `En passant at ${squareName(preview.target)}. `
+                          ? `En passant at ${squareName(displayedMove!.to)}; captures ${squareName(preview.target)}. `
                           : ''}
                         {outcome
                           ? `Roll ${(outcome.roll! * 100).toFixed(2)}; need < ${(outcome.probability * 100).toFixed(2)}.`

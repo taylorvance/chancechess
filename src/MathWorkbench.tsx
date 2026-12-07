@@ -56,8 +56,8 @@ export function MathWorkbench({
           <strong>Who contributes?</strong> The capturer and friends attacking
           the target add to A. Enemy defenders add to D. X-ray support passes
           through a friend only when it also influences the same target. It
-          never changes legal movement. En passant uses the captured pawn’s
-          square.
+          never changes legal movement. En passant uses the landing square for
+          influence and the captured pawn for self-defense.
         </li>
         <li>
           <strong>How much?</strong> Each contributor adds strength s = value

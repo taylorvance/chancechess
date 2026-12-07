@@ -67,7 +67,7 @@ Movement never passes through blockers. Every contribution follows the piece's
 own attack pattern.
 Controls use touch-sized targets on phones; move rolls and contributor names are visible without tooltips.
 Capture previews show the configured weighted contributors. En passant previews
-use the captured pawn's square. Arrow keys navigate board squares; Escape clears selection.
+use the landing square for influence and the captured pawn for self-defense. Arrow keys navigate board squares; Escape clears selection.
 
 The math workbench inside Experiment settings previews pending settings against
 captures on the **current board** without changing play or consuming randomness.

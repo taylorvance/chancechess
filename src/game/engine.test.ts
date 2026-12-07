@@ -218,13 +218,13 @@ describe('special moves', () => {
     expect(position.enPassant).toBeNull();
   });
   it.each([true, false])(
-    'uses the captured pawn square for en passant; success=%s',
+    'uses landing-square influence for en passant; success=%s',
     (success) => {
-      const position = fromFen('7k/8/2p5/3pP3/8/8/8/K2R4 w - d6 0 1');
+      const position = fromFen('7k/2p5/2p5/3pP3/8/8/8/K2R4 w - d6 0 1');
       const capture = move('e5', 'd6');
       const odds = captureOdds(position, capture, DEFAULT_CONFIG)!;
       expect(odds.target).toBe(sq('d5'));
-      expect(odds.attack).toBeCloseTo(Math.sqrt(5) + 1.5);
+      expect(odds.attack).toBe(1.5);
       expect(odds.defense).toBe(1);
       expect(odds.attackers.map((p) => p.square)).toContain(sq('e5'));
       const { position: after } = applyMove(
@@ -239,6 +239,44 @@ describe('special moves', () => {
       } else expect(after.board).toEqual(position.board);
     },
   );
+  it.each([
+    ['7k/2p5/2p5/3pP3/8/8/8/K2R4 w - d6 0 1', 'e5', 'd6', 'd5', 'c7'],
+    ['k2r4/8/8/8/3Pp3/2P5/2P5/7K b - d3 0 1', 'e4', 'd3', 'd4', 'c2'],
+  ])(
+    'uses interception support for either color: %s',
+    (fen, from, to, target, defender) => {
+      const position = fromFen(fen);
+      const odds = captureOdds(position, move(from, to), {
+        ...DEFAULT_CONFIG,
+        selfDefense: true,
+        xraySupport: true,
+      })!;
+      expect(odds.target).toBe(sq(target));
+      expect(odds.attackers.map((p) => p.square)).toEqual([sq(from)]);
+      expect(odds.defenders.map((p) => p.square)).toEqual([sq(defender)]);
+      expect(odds.selfDefense?.square).toBe(sq(target));
+      expect(odds.attack).toBe(1.5);
+      expect(odds.defense).toBe(2.5);
+      expect(odds.probability).toBeCloseTo(3 / 5.5);
+    },
+  );
+  it('counts support attacking the en passant landing square', () => {
+    const position = fromFen('7k/8/8/3pP3/2P5/8/8/K7 w - d6 0 1');
+    const unsupported = captureOdds(
+      position,
+      move('e5', 'd6'),
+      DEFAULT_CONFIG,
+    )!;
+    position.board[sq('c4')] = null;
+    position.board[sq('c5')] = { kind: Kind.Pawn, color: Color.White };
+    const supported = captureOdds(position, move('e5', 'd6'), DEFAULT_CONFIG)!;
+    expect(unsupported.attackers.map((p) => p.square)).toEqual([sq('e5')]);
+    expect(supported.attackers.map((p) => p.square)).toEqual([
+      sq('c5'),
+      sq('e5'),
+    ]);
+    expect(supported.attack).toBe(unsupported.attack + 1);
+  });
   it('offers all four promotion choices and requires an explicit choice', () => {
     const position = fromFen('7k/P7/8/8/8/8/8/K7 w - - 0 1');
     expect(legalMoves(position, sq('a7')).map((m) => m.promotion)).toEqual(

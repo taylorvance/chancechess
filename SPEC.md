@@ -45,11 +45,11 @@ better odds at the cost of exposing it to retaliation.
   a clear path; attacked squares do not prohibit it.
 - Keep New game in the main controls. The playable view has no hero, promotional
   taglines, or draft badge; settings live in a gear-opened modal.
-- En passant uses odds at the captured pawn's square, counting the capturing
-  pawn as an attacker plus normal influence from other pieces. Success removes
-  the target and moves the attacker diagonally; failure spends the turn and
-  expires the opportunity. Example: e5 takes d5 en passant by landing on d6;
-  calculate support and defense at d5, not d6.
+- En passant calculates supporting attack and external defense at the landing
+  square; the captured pawn still contributes its own self-defense and bonus.
+  Success removes the target and moves the attacker diagonally; failure spends
+  the turn and expires the opportunity. Example: e5 takes d5 en passant by
+  landing on d6; calculate influence at d6 and remove the pawn from d5 on success.
 - Captures use a brief piece attack animation: land on success, recoil on failure,
   then show the outcome. Reduced-motion preferences skip it; it changes no odds or
   replay outcomes.

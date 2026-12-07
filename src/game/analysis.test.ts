@@ -71,6 +71,20 @@ describe('piece exposure', () => {
       [],
     );
   });
+  it('keeps interception defenders separate from defenders of the pawn square', () => {
+    const position = fromFen('7k/2p5/2p5/3pP3/8/8/8/K2R4 w - d6 0 1');
+    const summary = pieceExposure(position, sq('d5'), {
+      ...DEFAULT_CONFIG,
+      selfDefense: true,
+      xraySupport: true,
+    })!;
+    expect(summary.defenders.map((p) => p.square)).toEqual([sq('c6')]);
+    const interception = summary.attackers.find((p) => p.square === sq('e5'))!;
+    expect(interception.defenders.map((p) => p.square)).toEqual([sq('c7')]);
+    expect(interception.supporters).toEqual([]);
+    expect(interception.defense).toBe(2.5);
+    expect(summary.selfDefense?.square).toBe(sq('d5'));
+  });
   it('does not count four promotion choices as four attackers', () => {
     const summary = pieceExposure(
       fromFen('7k/8/8/8/8/8/p7/1R5K w - - 0 1'),
