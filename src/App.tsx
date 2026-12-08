@@ -530,13 +530,16 @@ export default function App() {
     ],
     {
       enabled: (event) =>
+        !pending &&
         !settingsDialogRef.current?.open &&
         !recordDialogRef.current?.open &&
-        event.target instanceof Element &&
-        !!event.target.closest('.replay-bar, .move-log'),
+        (event.key === 'ArrowLeft' ||
+          event.key === 'ArrowRight' ||
+          (event.target instanceof Element &&
+            !!event.target.closest('.replay-bar, .move-log'))),
       preventDefault: true,
     },
-    [cursor, session.moves.length],
+    [cursor, session.moves.length, pending],
   );
   function undo() {
     const count =
@@ -718,24 +721,6 @@ export default function App() {
                       aria-pressed={selected === square}
                       onClick={() => selectSquare(square)}
                       onKeyDown={(event) => {
-                        const offsets: Record<string, number> = {
-                          ArrowLeft: -1,
-                          ArrowRight: 1,
-                          ArrowUp: -8,
-                          ArrowDown: 8,
-                        };
-                        const offset = offsets[event.key];
-                        if (offset !== undefined) {
-                          event.preventDefault();
-                          const next = i + offset;
-                          if (
-                            next >= 0 &&
-                            next < 64 &&
-                            (Math.abs(offset) === 8 ||
-                              Math.floor(i / 8) === Math.floor(next / 8))
-                          )
-                            squaresRef.current[orderedSquares[next]]?.focus();
-                        }
                         if (event.key === 'Escape') {
                           setSelected(null);
                           setPending(null);

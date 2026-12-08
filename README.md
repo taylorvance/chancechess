@@ -71,7 +71,7 @@ Movement never passes through blockers. Every contribution follows the piece's
 own attack pattern.
 Controls use touch-sized targets on phones, and contributor names are visible without tooltips.
 Capture previews show the configured weighted contributors. En passant previews
-use the landing square for influence and the captured pawn for self-defense. Arrow keys navigate board squares; Escape clears selection.
+use the landing square for influence and the captured pawn for self-defense. Escape clears selection.
 
 The collapsed How capture odds work guide in Settings explains the formula and
 shows piece weights, α/k presets, and probability curves for pending settings.
@@ -95,9 +95,8 @@ Open Game record beside the move history to see the compact JSON. The text start
 selected so you can copy it or paste another record over it.
 Import recomputes every turn using the current rules and seed, and lets you continue from a
 prior position. First/back/forward/latest buttons below the board step through history;
-With focus on the move list or replay controls, ←/→ step through moves and
-↑/↓ or Home/End jump to the start/latest position. Arrow keys on the
-board still move focus between squares. The chronological White/Black move list stays
+Use ←/→ to step through moves, including after clicking the board. With focus on
+the move list or replay controls, ↑/↓ or Home/End jump to the start/latest position. The chronological White/Black move list stays
 at the top of the sidebar during review and highlights the selected move. Moves
 use algebraic notation without check markers. Capture attempts show “captured” or
 “missed.” Continue from here explicitly replaces later history.

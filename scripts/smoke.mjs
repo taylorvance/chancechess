@@ -167,9 +167,11 @@ try {
   assert.equal(await page.locator('.board-turn, .active-turn').count(), 0);
   assert.equal(await page.locator('.move-log li').count(), 1);
   await button('Latest turn').click();
-  await button('e4 white pawn').focus();
+  await button('e4 white pawn').click();
   await page.keyboard.press('ArrowLeft');
-  assert.equal(await page.locator('.board-frame.reviewing').count(), 0);
+  assert.equal(await page.getByLabel('Replay position').innerText(), '0 / 1');
+  await page.keyboard.press('ArrowRight');
+  assert.equal(await page.getByLabel('Replay position').innerText(), '1 / 1');
   await button('Flip board').focus();
   await page.keyboard.press('ArrowLeft');
   assert.equal(await page.getByLabel('Replay position').innerText(), '0 / 1');
