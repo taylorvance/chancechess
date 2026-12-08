@@ -170,8 +170,7 @@ JSON remains the local save and CLI experiment format.
 
 ## Deferred Ideas
 
-- Investigate a Lichess variant or fork once the rules settle; hosting,
-  probabilistic resolution, and compatibility with its rules engine need a feasibility check.
+- Lichess integration is deferred. See the [feasibility findings and revisit criteria](.declog.md#2026-12-08-defer-lichess-integration).
 - **AOE / splash:** weaker influence spills into neighboring squares; strength
   and blocker behavior unresolved.
 - **Automatic losses under influence:** resolve without declared captures;
