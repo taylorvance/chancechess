@@ -17,9 +17,9 @@ describe('piece exposure', () => {
       sq('c5'),
     ]);
     expect(summary.attackers.map((p) => p.probability)).toEqual([
-      (4.5 + Math.sqrt(3) + 1) / (4.5 + Math.sqrt(3) + 2 + Math.sqrt(5)),
-      (4 + 1.5 * Math.sqrt(3)) / (5 + 1.5 * Math.sqrt(3) + Math.sqrt(5)),
-      (4.5 + Math.sqrt(3)) / (5.5 + Math.sqrt(3) + Math.sqrt(5)),
+      (7.5 + Math.sqrt(3) + 1) / (7.5 + Math.sqrt(3) + 2 + Math.sqrt(5)),
+      (4 + 2.5 * Math.sqrt(3)) / (5 + 2.5 * Math.sqrt(3) + Math.sqrt(5)),
+      (5.5 + Math.sqrt(3)) / (6.5 + Math.sqrt(3) + Math.sqrt(5)),
     ]);
     expect(summary.defenders.map((p) => p.square)).toEqual([
       sq('d1'),
@@ -27,7 +27,7 @@ describe('piece exposure', () => {
     ]);
     expect(summary.highestChance).toBe(summary.attackers[0].probability);
     const queen = summary.attackers[0];
-    expect(queen.strength).toBe(4.5);
+    expect(queen.strength).toBe(7.5);
     expect(queen.supporters.map((p) => p.square)).toEqual([sq('c5'), sq('f5')]);
     expect(
       queen.strength + queen.supporters.reduce((sum, p) => sum + p.strength, 0),
@@ -82,7 +82,7 @@ describe('piece exposure', () => {
     const interception = summary.attackers.find((p) => p.square === sq('e5'))!;
     expect(interception.defenders.map((p) => p.square)).toEqual([sq('c7')]);
     expect(interception.supporters).toEqual([]);
-    expect(interception.defense).toBe(2.5);
+    expect(interception.defense).toBe(3.5);
     expect(summary.selfDefense?.square).toBe(sq('d5'));
   });
   it('does not count four promotion choices as four attackers', () => {

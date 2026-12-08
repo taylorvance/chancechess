@@ -39,10 +39,7 @@
   --miss-text: #9a483a;
   --error-text: #a43e2b;
   --error-surface: #f7e8dd;
-  --curve-one: #9a563b;
   --curve-two: #246e82;
-  --curve-three: #536dac;
-  --curve-four: #865a92;
 }
 :root[data-theme='dark'] {
   color-scheme: dark;
@@ -77,10 +74,7 @@
   --miss-text: #f4aa9a;
   --error-text: #ffb7a6;
   --error-surface: #482b26;
-  --curve-one: #ecab8d;
   --curve-two: #83cedb;
-  --curve-three: #a5baf0;
-  --curve-four: #d8a9e5;
 }
 :root[data-theme='dark'] .logo-mark {
   filter: brightness(0) invert(0.92);
@@ -455,6 +449,8 @@ h3 {
 }
 @container (max-width: 300px) {
   .board-odds {
+    left: 1px;
+    padding-inline: 1px;
     font-size: 9px;
   }
   .square:has(.board-odds) .file-label {
@@ -947,12 +943,6 @@ h3 {
   z-index: 1;
   padding: 12px 0;
 }
-.settings-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 16px;
-}
 .header-actions {
   position: relative;
   display: flex;
@@ -975,11 +965,6 @@ h3 {
   gap: 20px 35px;
   padding-top: 24px;
 }
-.lab-settings {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 17px 14px;
-}
 .theme-setting {
   display: flex;
   align-items: center;
@@ -998,7 +983,8 @@ h3 {
   background: var(--surface);
   color: var(--field-text);
 }
-.lab-settings label {
+.seed-setting {
+  max-width: 240px;
   font-size: 10px;
   font-weight: 550;
   display: flex;
@@ -1103,9 +1089,6 @@ footer {
     grid-template-columns: 1fr;
     gap: 20px;
   }
-  .lab-settings {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
   .piece {
     font-size: clamp(25px, 4.8vw, 50px);
   }
@@ -1165,9 +1148,6 @@ footer {
     grid-template-columns: 1fr;
     gap: 17px;
   }
-  .lab-settings {
-    gap: 15px;
-  }
   .probability {
     margin-bottom: 12px;
   }
@@ -1213,9 +1193,6 @@ footer {
   padding: 10px 14px;
   margin-left: auto;
 }
-.settings-note {
-  margin: 0;
-}
 .math-workbench {
   border-top: 1px solid var(--line);
   padding-top: 12px;
@@ -1229,16 +1206,6 @@ footer {
 .math-curve figcaption {
   font-size: 13px;
   font-weight: 650;
-}
-.math-presets,
-.curve-legend {
-  display: flex;
-  gap: 10px 18px;
-  flex-wrap: wrap;
-  align-items: center;
-}
-.math-presets .text-button {
-  font-size: 12px;
 }
 .math-columns {
   display: grid;
@@ -1256,9 +1223,6 @@ footer {
 .math-curve svg text {
   font: 11px sans-serif;
   fill: var(--label);
-}
-.curve-legend {
-  font-size: 11px;
 }
 .math-table-wrap {
   overflow-x: auto;

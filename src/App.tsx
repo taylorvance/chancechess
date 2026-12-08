@@ -21,7 +21,6 @@ import {
 import type { ThemePreference } from '@taylorvance/tv-shared-web/theme';
 import { chooseMove, stopBot } from './bot';
 import {
-  DEFAULT_CONFIG,
   captureOdds,
   Color,
   file,
@@ -48,7 +47,7 @@ import {
   loadSavedPlay,
   Opponent,
   playStorage,
-  playConfig,
+  DEFAULT_PLAY_CONFIG,
   parsePlaySession,
 } from './game/persistence';
 import { MathWorkbench } from './MathWorkbench';
@@ -252,7 +251,6 @@ export default function App() {
   );
   const [flipped, setFlipped] = useState(restoredPlay.preferences.flipped);
   const [seed, setSeed] = useState(restoredPlay.preferences.seed);
-  const [config, setConfig] = useState<Config>(restoredPlay.preferences.config);
   const [error, setError] = useState('');
   const [botRequest, setBotRequest] = useState<{ position: Position } | null>(
     null,
@@ -414,12 +412,11 @@ export default function App() {
           opponent,
           flipped,
           seed,
-          config,
         },
       },
       'play',
     );
-  }, [session, cursor, promotion, opponent, flipped, seed, config]);
+  }, [session, cursor, promotion, opponent, flipped, seed]);
   useEffect(() => {
     if (!feedback) return;
     const timer = window.setTimeout(() => setFeedback(null), 2400);
@@ -498,10 +495,9 @@ export default function App() {
       const next = createSession(
         START_FEN,
         seed || 'vibe-1',
-        playConfig(config),
+        DEFAULT_PLAY_CONFIG,
       );
       setSession(next);
-      setConfig(next.config);
       setFeedback(null);
       setCursor(0);
       setSelected(null);
@@ -561,12 +557,11 @@ export default function App() {
       const trimmed = text.trim();
       const isFen = !trimmed.startsWith('{');
       const next = isFen
-        ? createSession(trimmed, seed || 'vibe-1', playConfig(config))
+        ? createSession(trimmed, seed || 'vibe-1', DEFAULT_PLAY_CONFIG)
         : parsePlaySession(trimmed);
       setSession(next);
       seek(0);
       setOpponent(Opponent.Local);
-      setConfig(next.config);
       setSeed(next.seed);
       setError('');
       setRecordError('');
@@ -1202,100 +1197,15 @@ export default function App() {
                 {themeLabel}
               </button>
             </div>
-            <p className="settings-note muted small">
-              Probability changes apply to new games.
-            </p>{' '}
-            <div className="settings-actions">
-              <button className="primary-button" onClick={start}>
-                Apply and start new game
-              </button>
-              <button
-                className="text-button"
-                onClick={() =>
-                  setConfig({
-                    ...DEFAULT_CONFIG,
-                    selfDefense: true,
-                    xraySupport: true,
-                  })
-                }
-              >
-                Restore probability defaults
-              </button>
-            </div>
-            {error && (
-              <p className="error" role="alert">
-                {error}
-              </p>
-            )}
-            <div className="lab-settings">
-              <label>
-                Strength exponent α
-                <input
-                  type="number"
-                  min="0"
-                  max="2"
-                  step="0.1"
-                  value={config.alpha}
-                  onChange={(e) =>
-                    setConfig({ ...config, alpha: Number(e.target.value) })
-                  }
-                />
-              </label>
-              <label>
-                Attack multiplier k
-                <input
-                  type="number"
-                  min="0.1"
-                  max="10"
-                  step="0.1"
-                  value={config.attackMultiplier}
-                  onChange={(e) =>
-                    setConfig({
-                      ...config,
-                      attackMultiplier: Number(e.target.value),
-                    })
-                  }
-                />
-              </label>
-              <label>
-                Self bonus b
-                <input
-                  type="number"
-                  min="0"
-                  max="2"
-                  step="0.1"
-                  value={config.selfBonus}
-                  onChange={(e) =>
-                    setConfig({
-                      ...config,
-                      selfBonus: Number(e.target.value),
-                    })
-                  }
-                />
-              </label>
-              <label>
-                King base value
-                <input
-                  type="number"
-                  min="0.1"
-                  max="100"
-                  step="0.5"
-                  value={config.kingValue}
-                  onChange={(e) =>
-                    setConfig({ ...config, kingValue: Number(e.target.value) })
-                  }
-                />
-              </label>
-              <label>
-                Random seed
-                <input
-                  value={seed}
-                  onChange={(e) => setSeed(e.target.value)}
-                  maxLength={120}
-                />
-              </label>
-            </div>
-            <MathWorkbench config={config} onConfig={setConfig} />
+            <label className="seed-setting">
+              Random seed for next game
+              <input
+                value={seed}
+                onChange={(e) => setSeed(e.target.value)}
+                maxLength={120}
+              />
+            </label>
+            <MathWorkbench config={session.config} />
           </div>
           {import.meta.env.DEV && (
             <button

@@ -28,7 +28,7 @@ const { values: args } = parseArgs({
       type: 'string',
       default: String(DEFAULT_CONFIG.attackMultiplier),
     },
-    'self-bonus': { type: 'string', default: '0.5' },
+    'self-bonus': { type: 'string', default: String(DEFAULT_CONFIG.selfBonus) },
     'king-value': { type: 'string', default: '1' },
     'self-defense': { type: 'boolean', default: false },
     'xray-support': { type: 'boolean', default: false },
@@ -41,7 +41,7 @@ const { values: args } = parseArgs({
 });
 if (args.help) {
   console.log(
-    'Chance Chess experiment harness\n\nExplore weighted contributors with a configurable self bonus.\n\nnpm run experiment -- [--games 20] [--max-plies 120] [--seed experiment-1]\n  [--scenario all|opening|commitment|formation|exchange|self-defense|battery]\n  [--alpha 0.5] [--multiplier 2] [--king-value 1] [--self-bonus 0.5] [--self-defense] [--xray-support] [--json]\n  [--inspect]                       Inspect authored captures without bot play\n  [--record /tmp/chance-record.json]   Save the first run for browser replay\n  [--replay /tmp/chance-record.json]   Inspect a browser or harness record\n\nFairy-Stockfish self-play (assumes captures succeed); capped/immobile runs are unresolved, not draws.',
+    'Chance Chess experiment harness\n\nExplore weighted contributors with a configurable self bonus.\n\nnpm run experiment -- [--games 20] [--max-plies 120] [--seed experiment-1]\n  [--scenario all|opening|commitment|formation|exchange|self-defense|battery]\n  [--alpha 0.5] [--multiplier 2] [--king-value 1] [--self-bonus 1.5] [--self-defense] [--xray-support] [--json]\n  [--inspect]                       Inspect authored captures without bot play\n  [--record /tmp/chance-record.json]   Save the first run for browser replay\n  [--replay /tmp/chance-record.json]   Inspect a browser or harness record\n\nFairy-Stockfish self-play (assumes captures succeed); capped/immobile runs are unresolved, not draws.',
   );
 } else if (args.replay) {
   const session = parseSession(readFileSync(args.replay, 'utf8'));

@@ -224,7 +224,7 @@ describe('special moves', () => {
       const capture = move('e5', 'd6');
       const odds = captureOdds(position, capture, DEFAULT_CONFIG)!;
       expect(odds.target).toBe(sq('d5'));
-      expect(odds.attack).toBe(1.5);
+      expect(odds.attack).toBe(2.5);
       expect(odds.defense).toBe(1);
       expect(odds.attackers.map((p) => p.square)).toContain(sq('e5'));
       const { position: after } = applyMove(
@@ -255,9 +255,9 @@ describe('special moves', () => {
       expect(odds.attackers.map((p) => p.square)).toEqual([sq(from)]);
       expect(odds.defenders.map((p) => p.square)).toEqual([sq(defender)]);
       expect(odds.selfDefense?.square).toBe(sq(target));
-      expect(odds.attack).toBe(1.5);
-      expect(odds.defense).toBe(2.5);
-      expect(odds.probability).toBeCloseTo(3 / 5.5);
+      expect(odds.attack).toBe(2.5);
+      expect(odds.defense).toBe(3.5);
+      expect(odds.probability).toBeCloseTo(5 / 8.5);
     },
   );
   it('counts support attacking the en passant landing square', () => {

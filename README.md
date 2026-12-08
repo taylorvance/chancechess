@@ -4,7 +4,7 @@ Experimental chess with probabilistic captures and overlapping influence.
 Formerly Vibe Chess; see [SPEC.md](SPEC.md) for the design, alternatives, and research.
 
 Playable React/TypeScript first draft. Play against Fairy-Stockfish by default,
-with local two-player play, capture previews, tunable probability settings, and
+with local two-player play, capture previews, a CLI probability harness, and
 seeded replay records.
 Spun out of [Idealog](../idealog/specs/vibe-chess.md); SPEC.md owns the evolving
 design, including its original gridless, real-time direction.
@@ -53,15 +53,15 @@ complete the move or cancel without spending a turn. No sidebar scrolling needed
 Pieces use Font Awesome SVG icons from `react-icons/fa6`, shared across the board,
 promotion choices, and inspection panels; colors do not depend on platform fonts or emoji.
 
-New game always uses the standard opening. Open probability settings with the
-Settings gear. Seed and probability changes apply on a new game.
+New game always uses the standard opening and standard probability weights.
+The random seed in Settings applies when starting a game or loading a FEN.
 Use the player selector below the board to play as White or Black against the bot,
 or to play locally. Changes apply immediately. Play for me delegates one turn.
 Fresh browsers default to you as White against the bot and preserve saved preferences. Use record/FEN import for custom positions.
 Strength uses weighted contributors
 with a self bonus: each piece contributes `value^α`, with the capturer and target
 receiving an additional `b × strength`. Defaults are α = 0.5, k = 2, king base
-value = 1, and b = 0.5. Set b = 0 to remove the bonus; α = 0 makes base weights equal.
+value = 1, and b = 1.5. In the CLI, b = 0 removes the bonus and α = 0 makes base weights equal.
 Browser play always includes target self-defense, separately from external defenders.
 A lone pawn has 40% against an unsupported queen at α = ½ and k = 2.
 Browser play also always includes friendly x-ray support. Sliding influence passes
@@ -74,9 +74,9 @@ Capture previews show the configured weighted contributors. En passant previews
 use the landing square for influence and the captured pawn for self-defense. Escape clears selection.
 
 The collapsed How capture odds work guide in Settings explains the formula and
-shows piece weights, α/k presets, and probability curves for pending settings.
-Start a new game to apply changes. The CLI retains the self-defense/x-ray
-switches and authored positions for experiments.
+shows the current game’s piece weights and probability curve.
+The CLI retains tuning flags, self-defense and x-ray switches, and authored
+positions for experiments.
 Reduced-motion preferences skip the attack animation. New game or replay navigation
 cancels a pending attack without adding a move.
 
@@ -84,8 +84,6 @@ The game, replay position, and preferences automatically save in this browser
 through tv-shared's project-scoped storage. Refresh and development hot updates
 restore them, including the Miss badge for a displayed missed turn. Selection, capture previews, dialogs,
 and success flashes are temporary.
-Saved experiment settings retain their chosen multiplier; to try k = 2 in an existing browser,
-open the Settings gear, choose Restore probability defaults, and Apply and start new game.
 In development builds, Settings can clear this project’s saved game and
 preferences and reload with defaults.
 Start new game explicitly to reset the board; clearing browser storage also removes
@@ -110,7 +108,8 @@ outcomes or invalidate saved records; there are no legacy rule implementations.
 Browser restore and import always apply self-defense and x-ray support, even if
 a record was exported with those experiment switches off.
 The record text dialog accepts typed/pasted FEN;
-a FEN starts a fresh game using the current experiment settings.
+a FEN starts a fresh game with the standard weights. Saved and imported JSON
+records keep their recorded weights.
 
 ## Agent harness
 
@@ -135,7 +134,7 @@ and x-ray batteries. Prompts are hypotheses to test, not balance conclusions.
 
 Each selected scenario runs with the configured strength variables. Flags
 `--alpha`, `--multiplier`, and `--king-value` vary the curve. `--self-bonus` sets
-the direct participants’ bonus (default 0.5, range 0–2). `--record` saves the first
+the direct participants’ bonus (default 1.5, range 0–2). `--record` saves the first
 simulated game for browser import. `--self-defense` adds target strength;
 `--xray-support` enables compatible support chains. Omit both for the
 no-self-defense/no-x-ray configuration, still at k = 2. Use `--multiplier 1`

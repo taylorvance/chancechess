@@ -38,6 +38,25 @@ describe('friendly x-ray support', () => {
         .highestChance,
     ).toBe(0.5);
   });
+  it('counts only pawns that attack the capture square, even with x-ray support', () => {
+    const browserRules = {
+      ...DEFAULT_CONFIG,
+      selfDefense: true,
+      xraySupport: true,
+    };
+    const move = { from: sq('e4'), to: sq('d5') };
+    const rearPawns = fromFen('7k/8/8/3q4/4P3/3P1P2/8/K7 w - - 0 1');
+    const directSupport = fromFen('7k/8/8/3q4/2P1P3/3P1P2/8/K7 w - - 0 1');
+    const rearOdds = captureOdds(rearPawns, move, browserRules)!;
+    const supportedOdds = captureOdds(directSupport, move, browserRules)!;
+    expect(rearOdds.attackers.map(({ square }) => square)).toEqual([sq('e4')]);
+    expect(rearOdds.probability).toBeCloseTo(0.4);
+    expect(supportedOdds.attackers.map(({ square }) => square)).toEqual([
+      sq('c4'),
+      sq('e4'),
+    ]);
+    expect(supportedOdds.probability).toBeCloseTo(7 / 14.5);
+  });
   it('blocks every rear slider when a later piece breaks the support chain', () => {
     const position = fromFen('7k/3p4/8/3P4/8/3R4/8/K2R4 w - - 0 1');
     expect(contributors(position, sq('d7'), Color.White, true)).toEqual([]);

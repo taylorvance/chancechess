@@ -31,10 +31,11 @@ Piece exposure must work on tap with one compact weights/formula hint at the bot
 Keep play copy minimal: no routine selection/move instructions, idle inspection card, or repeated rules outside How to play.
 Keep information visible without tooltips and phone controls at least 44px; preserve the board’s square grid.
 
-Strength uses weighted contributors with a configurable self bonus; do not restore
-the removed model selector. Set b = 0 to remove the bonus and α = 0 for equal base
-weights. See SPEC.md for active rule trials, unresolved draw handling, and deferred
-PGN/Lichess work. Browser play always uses self-defense and x-ray support, including restore/import.
+Strength uses weighted contributors with a self bonus. New browser games and FEN
+imports use standard weights (α = 0.5, k = 2, king value = 1, b = 1.5). Keep weight
+tuning in the CLI and preserve recorded weights for JSON replays. See SPEC.md for
+active rule trials, unresolved draw handling, and deferred PGN/Lichess work.
+Browser play always uses self-defense and x-ray support, including restore/import.
 Fresh browsers default to White versus the bot; preserve saved player preferences.
 New game uses the standard opening; custom positions use FEN/record import.
 Keep the CLI experiment switches; do not restore browser toggles or position presets.

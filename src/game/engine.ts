@@ -21,7 +21,7 @@ export const DEFAULT_CONFIG: Config = {
   alpha: 0.5,
   attackMultiplier: 2,
   kingValue: 1,
-  selfBonus: 0.5,
+  selfBonus: 1.5,
   selfDefense: false,
   xraySupport: false,
 };

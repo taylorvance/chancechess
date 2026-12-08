@@ -148,12 +148,12 @@ try {
     'Target self-defense',
     'X-ray support',
     'Strength model',
+    'Strength exponent α',
+    'Attack multiplier k',
+    'Self bonus b',
+    'King base value',
   ])
     assert.equal(await page.getByLabel(name, { exact: true }).count(), 0);
-  assert.equal(
-    await page.getByLabel('Self bonus b', { exact: true }).inputValue(),
-    '0.5',
-  );
   await closeSettings();
   await button('e2 white pawn').click();
   await button('e4 empty, available move').click();
@@ -213,11 +213,11 @@ try {
   assert.match(await page.locator('.exposure-score').innerText(), /40%/);
   assert.match(
     await page.locator('.threat-capturer').innerText(),
-    /c5 · 1\.50/,
+    /c5 · 2\.50/,
   );
   assert.match(
     await page.locator('.exposure-summary .contributor').innerText(),
-    /d4 · 4\.50/,
+    /d4 · 7\.50/,
   );
   await page.getByLabel('Capture details', { exact: true }).selectOption('34');
   assert.equal(await page.locator('.odds-hint').count(), 1);
@@ -277,6 +277,7 @@ try {
   assert.equal(await oddsGuide.evaluate((guide) => guide.open), false);
   await oddsGuide.getByText('How capture odds work').click();
   await oddsGuide.getByRole('table').waitFor();
+  assert.equal(await oddsGuide.getByRole('button').count(), 0);
   assert.doesNotMatch(
     await oddsGuide.innerText(),
     /Inspect a capture|experiments to consider/i,
@@ -355,14 +356,16 @@ try {
     JSON.stringify({
       ...record,
       moves: [],
-      config: { ...record.config, selfDefense: false, xraySupport: false },
+      config: { ...record.config, selfBonus: 0.5, selfDefense: false, xraySupport: false },
     }),
   );
   const imported = await shownRecord();
   assert.equal(imported.config.selfDefense, true);
   assert.equal(imported.config.xraySupport, true);
+  assert.equal(imported.config.selfBonus, 0.5);
   await button('New game').click();
   await button('e2 white pawn').waitFor();
+  assert.equal((await shownRecord()).config.selfBonus, 1.5);
   for (const width of [390, 320]) {
     await page.setViewportSize({ width, height: 844 });
     const titleBox = await page.locator('.wordmark').boundingBox();
@@ -416,12 +419,11 @@ try {
     fullPage: true,
   });
   await settings();
-  await page
-    .getByRole('button', { name: 'Restore probability defaults', exact: true })
-    .click();
-  await page
-    .getByRole('button', { name: 'Apply and start new game', exact: true })
-    .click();
+  const settingsDialog = page.getByRole('dialog', { name: 'Settings' });
+  assert.equal(await settingsDialog.getByRole('spinbutton').count(), 0);
+  assert.equal(await settingsDialog.getByLabel('Random seed for next game').count(), 1);
+  assert.equal(await settingsDialog.getByRole('button', { name: /Apply and start|Restore probability/ }).count(), 0);
+  await closeSettings();
   assert.equal(await page.getByLabel('Show influence').count(), 0);
   assert.equal(await page.locator('.influence-count').count(), 0);
   // Keep the complete record while navigating a longer history, including
@@ -496,7 +498,7 @@ try {
   assert.equal(await page.locator('.threat-list li').count(), 1);
   assert.match(
     await page.locator('.threat-capturer').innerText(),
-    /d7 · 3\.35/,
+    /d7 · 5\.59/,
   );
   assert.match(
     await page.locator('.threat-list .contributor').innerText(),
@@ -510,7 +512,7 @@ try {
     await queen.click();
     const rookBefore = await button('d7 black rook').locator('.piece').boundingBox();
     await queen.click();
-    const rookAfter = await button('d7 black rook, capture 62 percent').locator('.piece').boundingBox();
+    const rookAfter = await button('d7 black rook, capture 66 percent').locator('.piece').boundingBox();
     assert.deepEqual(rookAfter, rookBefore, 'capture odds keep the piece in place');
     assert.equal(
       await page.evaluate(
@@ -525,7 +527,7 @@ try {
         return pill.left >= square.left && pill.right <= square.right;
       }),
     ));
-    assert.match(await page.locator('.board-readout').innerText(), /Threat if Black moved\s+Rxd4 · 67%/);
+    assert.match(await page.locator('.board-readout').innerText(), /Threat if Black moved\s+Rxd4 · 65%/);
     await page.screenshot({
       path: join(tmpdir(), `chance-chess-threats-${width}.png`),
       fullPage: true,

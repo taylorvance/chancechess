@@ -20,23 +20,23 @@ function memoryStorage() {
   });
 }
 describe('saved play', () => {
-  it('restores explicit experiment settings', () => {
+  it('restores recorded weights while enforcing browser rule flags', () => {
     const storage = memoryStorage();
     const saved = loadSavedPlay(storage);
     expect(saved.preferences.opponent).toBe(Opponent.BotBlack);
     expect(saved.session.config.selfDefense).toBe(true);
     expect(saved.session.config.attackMultiplier).toBe(2);
-    expect(saved.preferences.config.attackMultiplier).toBe(2);
+    expect(saved.session.config.selfBonus).toBe(1.5);
     saved.session.config.attackMultiplier = 1;
-    saved.preferences.config.attackMultiplier = 1;
+    saved.session.config.selfBonus = 0.5;
     saved.session.config.selfDefense = false;
-    saved.preferences.config.xraySupport = false;
+    saved.session.config.xraySupport = false;
     storage.writeJson(saved, 'play');
     const restored = loadSavedPlay(storage);
     expect(restored.session.config.attackMultiplier).toBe(1);
-    expect(restored.preferences.config.attackMultiplier).toBe(1);
+    expect(restored.session.config.selfBonus).toBe(0.5);
     expect(restored.session.config.selfDefense).toBe(true);
-    expect(restored.preferences.config.xraySupport).toBe(true);
+    expect(restored.session.config.xraySupport).toBe(true);
   });
   it('restores failed captures, exact random state, replay position, and preferences', () => {
     const storage = memoryStorage();
@@ -85,7 +85,6 @@ describe('saved play', () => {
       {
         ...saved,
         preferences: {
-          config: { attackMultiplier: 0 },
           opponent: 'unknown',
           flipped: 'yes',
         },
@@ -96,7 +95,6 @@ describe('saved play', () => {
     expect(restored.session.seed).toBe('keep-me');
     expect(restored.preferences.opponent).toBe(Opponent.BotBlack);
     expect(restored.preferences.flipped).toBe(false);
-    expect(restored.preferences.config.attackMultiplier).toBe(2);
   });
   it('starts safely when saved data is corrupt or storage is unavailable', () => {
     const storage = memoryStorage();

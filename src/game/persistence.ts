@@ -1,24 +1,21 @@
 import { createProjectStorage } from '@taylorvance/tv-shared-web';
 import type { ProjectStorage } from '@taylorvance/tv-shared-web';
-import {
-  DEFAULT_CONFIG,
-  Kind,
-  PROMOTIONS,
-  START_FEN,
-  validateConfig,
-} from './engine';
+import { DEFAULT_CONFIG, Kind, PROMOTIONS, START_FEN } from './engine';
 import type { Config } from './engine';
 import { createSession, parseSession } from './session';
 import type { Session } from './session';
 
-export const Opponent = { Local: 'local', BotBlack: 'bot', BotWhite: 'bot-white' } as const;
+export const Opponent = {
+  Local: 'local',
+  BotBlack: 'bot',
+  BotWhite: 'bot-white',
+} as const;
 export type Opponent = (typeof Opponent)[keyof typeof Opponent];
 export interface Preferences {
   promotion: Kind;
   opponent: Opponent;
   flipped: boolean;
   seed: string;
-  config: Config;
 }
 export interface SavedPlay {
   session: Session;
@@ -26,9 +23,10 @@ export interface SavedPlay {
   preferences: Preferences;
 }
 // Browser play always uses the agreed rules; the CLI keeps experimental switches.
-export function playConfig(config: Config): Config {
+function playConfig(config: Config): Config {
   return { ...config, selfDefense: true, xraySupport: true };
 }
+export const DEFAULT_PLAY_CONFIG = playConfig(DEFAULT_CONFIG);
 export function parsePlaySession(text: string): Session {
   const data = JSON.parse(text);
   return parseSession(
@@ -37,18 +35,13 @@ export function parsePlaySession(text: string): Session {
 }
 export const playStorage = createProjectStorage('chance-chess');
 const defaults = (): SavedPlay => ({
-  session: createSession(START_FEN, 'vibe-1', {
-    ...DEFAULT_CONFIG,
-    selfDefense: true,
-    xraySupport: true,
-  }),
+  session: createSession(START_FEN, 'vibe-1', DEFAULT_PLAY_CONFIG),
   cursor: 0,
   preferences: {
     promotion: Kind.Queen,
     opponent: Opponent.BotBlack,
     flipped: false,
     seed: 'vibe-1',
-    config: { ...DEFAULT_CONFIG, selfDefense: true, xraySupport: true },
   },
 });
 export function loadSavedPlay(
@@ -70,12 +63,6 @@ export function loadSavedPlay(
         preferences.opponent = p.opponent;
       if (typeof p.flipped === 'boolean') preferences.flipped = p.flipped;
       if (typeof p.seed === 'string') preferences.seed = p.seed;
-      try {
-        validateConfig(p.config);
-        preferences.config = playConfig(p.config);
-      } catch {
-        /* Keep valid defaults for corrupt preferences. */
-      }
     }
     return { session, cursor, preferences };
   } catch {

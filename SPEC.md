@@ -77,7 +77,7 @@ better odds at the cost of exposing it to retaliation.
   scope of the restriction, reset condition, and behavior when no alternative exists
   remain unresolved. No retry restriction is implemented.
 
-## Probability Settings
+## Capture Odds
 
 Use weighted contributors with a configurable self bonus. Piece strength is
 **s = value^α**: α = 0 makes base weights equal; α = ½ gives pawn 1,
@@ -86,7 +86,7 @@ knight/bishop ≈1.7, rook ≈2.2, queen 3. King base value defaults provisional
 **A = sum of attacking strengths + b × capturer strength.**
 **D = sum of external defending strengths + (1 + b) × target strength**, with
 that entire target term omitted when self-defense is off. Supporting pieces
-receive no bonus. Default b = 0.5 (range 0–2); b = 0 removes the direct-participant
+receive no bonus. Default b = 1.5 (range 0–2); b = 0 removes the direct-participant
 bonus without selecting another mode. The former equal and capturer-only modes
 are removed; α = 0 and b = 0 still allow equal contributions via variables.
 
@@ -114,9 +114,10 @@ Enemy blockers still stop the ray; legal movement remains normally blocked.
 
 ## Odds Guide and Authored Playtests
 
-Settings has a collapsed odds guide with the formula, piece weights,
-α/k presets, and probability curves for pending settings. Settings affect play
-after starting a new game.
+Settings has a collapsed, read-only guide with the formula, piece weights, and
+probability curve for the current game. New games and FEN imports use the standard
+weights. JSON records retain their recorded weights under the current engine.
+The CLI is the tuning surface for experiments.
 
 Appearance follows the system by default. Light and Dark overrides apply
 immediately and persist locally through tv-shared.
