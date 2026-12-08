@@ -275,6 +275,16 @@ try {
     .getByRole('button', { name: 'Close game record', exact: true })
     .click();
 
+  // Seedless records take the capture outcome as written, even if it differs
+  // from the roll produced by the current seed.
+  const seedless = record.replace(/^\[Seed .*\]\n/m, '').replace('Qxc5~', 'Qxc5');
+  await load(seedless);
+  await button('Next turn').click();
+  await button('c5 white queen').waitFor();
+  await page.reload();
+  await button('c5 white queen').waitFor();
+  assert.equal(await shownRecord(), seedless);
+
   await load('3r3k/8/8/8/3R4/2P5/1Q6/B6K b - - 0 1');
   await button('d8 black rook').click();
   await page.getByLabel('Capture details', { exact: true }).selectOption('27');

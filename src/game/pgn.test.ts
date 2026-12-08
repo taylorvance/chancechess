@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { Kind, START_FEN, squareIndex } from './engine';
+import { applyMove, Kind, START_FEN, squareIndex } from './engine';
 import { DEFAULT_PLAY_CONFIG } from './persistence';
 import { formatPgn, parsePgn } from './pgn';
-import { createSession, replay } from './session';
+import { createSession, parseSession, replay } from './session';
 
 describe('Chance Chess PGN', () => {
   it('uses fixed defaults and elides the standard starting position', () => {
@@ -33,6 +33,35 @@ describe('Chance Chess PGN', () => {
     );
     expect(() => parsePgn(pgn.replace('Qxc5~', 'Qa8'))).toThrow(
       /Qa8.*illegal/i,
+    );
+  });
+
+  it('preserves seedless hits and misses and starts the continuation RNG fresh', () => {
+    const pgn =
+      '[Variant "Chance Chess"]\n\n1. e4 d5 2. exd5~ dxe4 3. Nc3 e3 *';
+    const session = parsePgn(pgn, 'chosen');
+    const { position, results } = replay(session);
+    expect(
+      results.slice(2, 4).map(({ success, roll }) => ({ success, roll })),
+    ).toEqual([
+      { success: false, roll: null },
+      { success: true, roll: null },
+    ]);
+    expect(position.randomState).toBe(
+      replay(createSession(START_FEN, 'chosen')).position.randomState,
+    );
+    expect(position.board[squareIndex('e3')]?.kind).toBe(Kind.Pawn);
+    expect(formatPgn(session)).toBe(pgn);
+    const next = { from: squareIndex('f2'), to: squareIndex('e3') };
+    session.moves.push(next);
+    const continued = replay(parseSession(JSON.stringify(session)));
+    const live = applyMove(position, next, session.config);
+    expect(continued.position).toEqual(live.position);
+    expect(continued.results.at(-1)).toEqual(live.result);
+    expect(live.result.roll).not.toBeNull();
+    expect(formatPgn(session)).not.toContain('[Seed');
+    expect(() => parsePgn(pgn.replace('e4', 'e4~'), 'chosen')).toThrow(
+      /e4~.*capture/i,
     );
   });
 

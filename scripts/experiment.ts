@@ -12,6 +12,7 @@ import {
   validateConfig,
 } from '../src/game/engine';
 import { captureExplanation } from '../src/game/workbench';
+import { parsePgn } from '../src/game/pgn';
 import { SCENARIOS } from '../src/game/scenarios';
 import { createSession, parseSession, replay } from '../src/game/session';
 import type { Config } from '../src/game/engine';
@@ -41,10 +42,13 @@ const { values: args } = parseArgs({
 });
 if (args.help) {
   console.log(
-    'Chance Chess experiment harness\n\nExplore weighted contributors with a configurable self bonus.\n\nnpm run experiment -- [--games 20] [--max-plies 120] [--seed experiment-1]\n  [--scenario all|opening|commitment|formation|exchange|self-defense|battery]\n  [--alpha 0.5] [--multiplier 2] [--king-value 1] [--self-bonus 1.5] [--self-defense] [--xray-support] [--json]\n  [--inspect]                       Inspect authored captures without bot play\n  [--record /tmp/chance-record.json]   Save the first run for browser replay\n  [--replay /tmp/chance-record.json]   Inspect a browser or harness record\n\nFairy-Stockfish self-play (assumes captures succeed); capped/immobile runs are unresolved, not draws.',
+    'Chance Chess experiment harness\n\nExplore weighted contributors with a configurable self bonus.\n\nnpm run experiment -- [--games 20] [--max-plies 120] [--seed experiment-1]\n  [--scenario all|opening|commitment|formation|exchange|self-defense|battery]\n  [--alpha 0.5] [--multiplier 2] [--king-value 1] [--self-bonus 1.5] [--self-defense] [--xray-support] [--json]\n  [--inspect]                       Inspect authored captures without bot play\n  [--record /tmp/chance-record.json]   Save the first run for browser replay\n  [--replay /tmp/chance-record.json]   Inspect a PGN or JSON record\n\nFairy-Stockfish self-play (assumes captures succeed); capped/immobile runs are unresolved, not draws.',
   );
 } else if (args.replay) {
-  const session = parseSession(readFileSync(args.replay, 'utf8'));
+  const text = readFileSync(args.replay, 'utf8').trim();
+  const session = text.startsWith('[')
+    ? parsePgn(text, args.seed)
+    : parseSession(text);
   console.log(JSON.stringify({ session, ...replay(session) }, null, 2));
 } else {
   const games = Number(args.games),

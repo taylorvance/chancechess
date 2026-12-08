@@ -143,8 +143,8 @@ an inherently bad trade. Test before assuming defense is overpowered.
 ## Chance Chess PGN
 
 The browser shares games as a PGN dialect with one tag per line and a blank line
-before the moves. The format covers a single main line of play. Tag values are JSON-escaped quoted strings. Required
-tags are `[Variant "Chance Chess"]` and `[Seed "..."]`. The standard opening is
+before the moves. The format covers a single main line of play. Tag values are
+JSON-escaped quoted strings. `[Variant "Chance Chess"]` is required. The standard opening is
 implicit. For a custom start, include `[SetUp "1"]` and `[FEN "..."]`.
 
 The fixed file defaults are `Alpha` 0.5, `AttackMultiplier` 2, `KingValue` 1,
@@ -158,15 +158,17 @@ after king capture, or `*` for an unresolved game. For example:
 
 ```pgn
 [Variant "Chance Chess"]
-[Seed "example"]
 
 1. e4 d5 2. exd5~ *
 ```
 
-Import applies moves with the current rules and verifies each outcome against the
-notation. Changes to move legality, odds, or RNG can invalidate a record. Rolls
-are recomputed, so an RNG change can change a roll even if the outcome matches.
-JSON remains the local save and CLI experiment format.
+The optional `Seed` tag makes import regenerate rolls and verify the recorded
+outcomes. With no seed tag, the recorded outcomes are authoritative and past
+rolls are unknown. Past captures consume no randomness from the continuation
+seed. The browser takes that seed from Settings. Import checks move legality and
+the final result in both modes. Exports omit the seed if any capture outcome
+was imported without a roll. JSON remains the local save and CLI experiment
+format.
 
 ## Deferred Ideas
 

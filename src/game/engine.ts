@@ -455,6 +455,7 @@ export function applyMove(
   position: Position,
   move: Move,
   config: Config = DEFAULT_CONFIG,
+  recordedCapture?: boolean,
 ): Transition {
   validateConfig(config);
   if (
@@ -465,8 +466,12 @@ export function applyMove(
     throw new Error('Illegal move.');
   const piece = position.board[move.from]!;
   const odds = captureOdds(position, move, config);
-  const random = odds ? randomStep(position.randomState) : null;
-  const success = !odds || random!.value < odds.probability;
+  if (!odds && recordedCapture !== undefined)
+    throw new Error('A recorded capture outcome requires a capture attempt.');
+  const random = odds && recordedCapture === undefined
+    ? randomStep(position.randomState)
+    : null;
+  const success = recordedCapture ?? (!odds || random!.value < odds.probability);
   const next: Position = {
     ...position,
     board: position.board.slice(),

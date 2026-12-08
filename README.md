@@ -100,9 +100,11 @@ use algebraic notation without check markers. Capture attempts show “captured�
 “missed.” Continue from here explicitly replaces later history.
 Undo restores the random state, so retrying reproduces its roll.
 
-PGN stores the seed and attempted moves. A failed capture has a `~` suffix
-(`Qxc5~`) and still spends a turn. Import regenerates rolls from the seed and
-reports the first illegal move or outcome mismatch under the current engine.
+A failed capture in PGN has a `~` suffix (`Qxc5~`) and still spends a turn.
+A `Seed` tag lets import regenerate rolls and flag an outcome mismatch. Remove
+that tag to import the written outcomes with unknown rolls. On a seedless import,
+the Random seed in Settings applies to new captures, with no rolls spent on the
+imported history. Import checks move legality either way.
 The record dialog also accepts JSON and starting FEN. FEN starts a fresh game
 with standard weights. PGN and JSON retain recorded weights. Browser restore
 and JSON import enable self-defense and x-ray support. Browser PGN imports require

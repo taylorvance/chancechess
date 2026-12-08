@@ -1,11 +1,13 @@
 import { applyMove, DEFAULT_CONFIG, fromFen, validateConfig } from './engine';
 import type { Config, Move, Position, TurnResult } from './engine';
 
+type RecordedMove = Move & { recordedCapture?: boolean };
+
 export interface Session {
   initialFen: string;
   seed: string;
   config: Config;
-  moves: Move[];
+  moves: RecordedMove[];
 }
 export function createSession(
   initialFen: string,
@@ -35,7 +37,12 @@ export function replay(
   let position = fromFen(session.initialFen, session.seed);
   const results: TurnResult[] = [];
   for (const move of session.moves.slice(0, count)) {
-    const transition = applyMove(position, move, session.config);
+    const transition = applyMove(
+      position,
+      move,
+      session.config,
+      move.recordedCapture,
+    );
     position = transition.position;
     results.push(transition.result);
   }
@@ -56,6 +63,11 @@ export function parseSession(text: string): Session {
   for (const move of data.moves) {
     if (!move || !Number.isInteger(move.from) || !Number.isInteger(move.to))
       throw new Error('Invalid move in record.');
+    if (
+      move.recordedCapture !== undefined &&
+      typeof move.recordedCapture !== 'boolean'
+    )
+      throw new Error('Invalid capture outcome in record.');
   }
   session.moves = data.moves;
   replay(session); // Reject illegal histories before making them playable.

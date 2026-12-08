@@ -558,7 +558,7 @@ export default function App() {
       const isPgn = trimmed.startsWith('[');
       const isFen = !isPgn && !trimmed.startsWith('{');
       const next = isPgn
-        ? parsePgn(trimmed)
+        ? parsePgn(trimmed, seed)
         : isFen
           ? createSession(trimmed, seed || 'vibe-1', DEFAULT_PLAY_CONFIG)
           : parsePlaySession(trimmed);

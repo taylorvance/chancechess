@@ -1,5 +1,6 @@
 import {
   applyMove,
+  captureSquare,
   Color,
   fromFen,
   legalMoves,
@@ -48,7 +49,9 @@ function resultToken(position: Position): string {
 export function formatPgn(session: Session): string {
   const tag = (name: string, value: string) =>
     `[${name} ${JSON.stringify(value)}]`;
-  const headers = [tag('Variant', VARIANT), tag('Seed', session.seed)];
+  const headers = [tag('Variant', VARIANT)];
+  if (!session.moves.some((move) => move.recordedCapture !== undefined))
+    headers.push(tag('Seed', session.seed));
   if (session.initialFen !== START_FEN) {
     headers.push(tag('SetUp', '1'), tag('FEN', session.initialFen));
   }
@@ -71,7 +74,7 @@ export function formatPgn(session: Session): string {
   return `${headers.join('\n')}\n\n${[...lines, resultToken(position)].join(' ')}`;
 }
 
-export function parsePgn(text: string): Session {
+export function parsePgn(text: string, continuationSeed = 'vibe-1'): Session {
   const tags = new Map<string, string>();
   const lines = text.trim().split(/\r?\n/);
   let index = 0;
@@ -85,8 +88,8 @@ export function parsePgn(text: string): Session {
     tags.set(name, JSON.parse(value) as string);
   }
   const seed = tags.get('Seed');
-  if (tags.get('Variant') !== VARIANT || seed === undefined)
-    throw new Error('PGN requires Chance Chess Variant and Seed tags.');
+  if (tags.get('Variant') !== VARIANT)
+    throw new Error('PGN requires a Chance Chess Variant tag.');
   const fen = tags.get('FEN');
   if (tags.get('SetUp') !== (fen === undefined ? undefined : '1'))
     throw new Error('A custom PGN start requires both SetUp "1" and FEN.');
@@ -105,8 +108,12 @@ export function parsePgn(text: string): Session {
         config[key] = value.trim() ? Number(value) : NaN;
     }
   }
-  const session = createSession(fen ?? START_FEN, seed, config);
-  let position = fromFen(session.initialFen, seed);
+  const session = createSession(
+    fen ?? START_FEN,
+    seed ?? continuationSeed,
+    config,
+  );
+  let position = fromFen(session.initialFen, session.seed);
   let number = fullmove(session.initialFen);
   const tokens = lines.slice(index).join(' ').trim().split(/\s+/);
   const declaredResult = tokens.pop();
@@ -128,12 +135,21 @@ export function parsePgn(text: string): Session {
     );
     if (matches.length !== 1)
       throw new Error(`PGN ${label} ${token} is illegal or ambiguous.`);
-    const transition = applyMove(position, matches[0], config);
+    const [move] = matches;
+    const capture = captureSquare(position, move) !== null;
+    if (missed && !capture)
+      throw new Error(
+        `PGN ${label} ${token} marks a miss on a move without a capture.`,
+      );
+    const recordedCapture = seed === undefined && capture ? !missed : undefined;
+    const transition = applyMove(position, move, config, recordedCapture);
     if (transition.result.success === missed) {
       const outcome = missed ? 'a successful move' : 'a miss';
       throw new Error(`PGN ${label} ${token} replayed as ${outcome}.`);
     }
-    session.moves.push(matches[0]);
+    session.moves.push(
+      recordedCapture === undefined ? move : { ...move, recordedCapture },
+    );
     if (position.turn === Color.Black) number++;
     position = transition.position;
   }
