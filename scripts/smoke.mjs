@@ -79,10 +79,8 @@ try {
         field.selectionEnd === field.value.length;
     });
     const raw = await dialog.getByRole('textbox').inputValue();
-    const record = JSON.parse(raw);
-    assert.equal(raw, JSON.stringify(record));
     await button('Close game record').click();
-    return record;
+    return raw;
   }
   await page.goto(url);
   const appearance = (theme) => button(`Appearance: ${theme}. Change theme.`);
@@ -231,12 +229,21 @@ try {
   await button('d4 white queen').click();
   assert.equal(await page.locator('.move-dot, .capture-odds').count(), 0);
   const record = await shownRecord();
-  assert.equal(record.config.selfDefense, true);
-  assert.equal(record.config.xraySupport, true);
-  await writeFile(
-    join(tmpdir(), 'chance-chess-browser-record.json'),
-    JSON.stringify(record),
-  );
+  assert.match(record, /^\[Variant "Chance Chess"\]/);
+  assert.match(record, /1\. Qxc5~ \*$/);
+  await writeFile(join(tmpdir(), 'chance-chess-browser-record.pgn'), record);
+  const jsonRecord = {
+    seed: 'vibe-1',
+    initialFen: '7k/8/8/2p5/3Q4/8/8/K7 w - - 0 1',
+    config: {
+      alpha: 0.5,
+      attackMultiplier: 2,
+      kingValue: 1,
+      selfBonus: 1.5,
+      selfDefense: true,
+      xraySupport: true,
+    },
+  };
   await page.reload();
   assert.equal(await page.locator('.move-log li').count(), 1);
   assert.equal(await missBadge.count(), 1, 'reload restores the miss');
@@ -246,7 +253,7 @@ try {
   assert.equal(await missBadge.count(), 0, 'the reply clears the miss');
   await button('Previous turn').click();
   assert.equal(await missBadge.count(), 1, 'reviewing the missed turn restores the badge');
-  await load(JSON.stringify(record));
+  await load(record);
   assert.equal(await missBadge.count(), 0);
   await button('Next turn').click();
   assert.equal(await missBadge.count(), 1, 'replay restores the miss');
@@ -254,15 +261,15 @@ try {
   await button('Previous turn').click();
   await button('Continue from here').click();
   assert.equal(await page.locator('.move-log li').count(), 0);
-  await load(JSON.stringify(record));
+  await load(record);
   await button('Next turn').click();
   assert.equal(await page.locator('.move-log li').count(), 1);
   await button('Game record').click();
-  await dialog.getByRole('textbox').fill('invalid');
+  await dialog.getByRole('textbox').fill(record.replace('Qxc5~', 'Qxc5'));
   await dialog
     .getByRole('button', { name: 'Load record', exact: true })
     .click();
-  await dialog.getByRole('alert').waitFor();
+  assert.match(await dialog.getByRole('alert').innerText(), /Qxc5 replayed as a miss/);
   await dialog
     .getByRole('button', { name: 'Close game record', exact: true })
     .click();
@@ -355,18 +362,17 @@ try {
   // Imported flags cannot turn off browser rules; New game always opens normally.
   await load(
     JSON.stringify({
-      ...record,
+      ...jsonRecord,
       moves: [],
-      config: { ...record.config, selfBonus: 0.5, selfDefense: false, xraySupport: false },
+      config: { ...jsonRecord.config, selfBonus: 0.5, selfDefense: false, xraySupport: false },
     }),
   );
   const imported = await shownRecord();
-  assert.equal(imported.config.selfDefense, true);
-  assert.equal(imported.config.xraySupport, true);
-  assert.equal(imported.config.selfBonus, 0.5);
+  assert.doesNotMatch(imported, /SelfDefense|XraySupport/);
+  assert.match(imported, /\[SelfBonus "0\.5"\]/);
   await button('New game').click();
   await button('e2 white pawn').waitFor();
-  assert.equal((await shownRecord()).config.selfBonus, 1.5);
+  assert.doesNotMatch(await shownRecord(), /SelfBonus|\[FEN /);
   for (const width of [390, 320]) {
     await page.setViewportSize({ width, height: 844 });
     const titleBox = await page.locator('.wordmark').boundingBox();
@@ -430,7 +436,7 @@ try {
   // Keep the complete record while navigating a longer history, including
   // black-to-move FENs and scrolling the selected move into view.
   const navigationRecord = {
-    ...record,
+    ...jsonRecord,
     initialFen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR b KQkq - 0 7',
     moves: Array.from(
       { length: 40 },

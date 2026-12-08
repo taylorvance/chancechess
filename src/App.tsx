@@ -41,6 +41,7 @@ import type {
   Odds,
   TurnResult,
 } from './game/engine';
+import { formatPgn, parsePgn } from './game/pgn';
 import { createSession, replay } from './game/session';
 import type { Session } from './game/session';
 import {
@@ -555,10 +556,15 @@ export default function App() {
       if (text.length > 2_000_000)
         throw new Error('Record must be smaller than 2 MB.');
       const trimmed = text.trim();
-      const isFen = !trimmed.startsWith('{');
-      const next = isFen
-        ? createSession(trimmed, seed || 'vibe-1', DEFAULT_PLAY_CONFIG)
-        : parsePlaySession(trimmed);
+      const isPgn = trimmed.startsWith('[');
+      const isFen = !isPgn && !trimmed.startsWith('{');
+      const next = isPgn
+        ? parsePgn(trimmed)
+        : isFen
+          ? createSession(trimmed, seed || 'vibe-1', DEFAULT_PLAY_CONFIG)
+          : parsePlaySession(trimmed);
+      if (isPgn && (!next.config.selfDefense || !next.config.xraySupport))
+        throw new Error('Browser PGN requires self-defense and x-ray support.');
       setSession(next);
       seek(0);
       setOpponent(Opponent.Local);
@@ -575,7 +581,7 @@ export default function App() {
     }
   }
   function openRecordDialog() {
-    setRecordText(JSON.stringify(session));
+    setRecordText(formatPgn(session));
     setRecordError('');
     recordDialogRef.current?.showModal();
     requestAnimationFrame(() => {
@@ -1245,7 +1251,7 @@ export default function App() {
           </button>
         </div>
         <label htmlFor="record-text" className="eyebrow">
-          GAME RECORD (JSON) OR STARTING FEN
+          CHANCE CHESS PGN, JSON RECORD, OR STARTING FEN
         </label>
         <textarea
           ref={recordTextRef}

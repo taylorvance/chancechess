@@ -116,7 +116,7 @@ Enemy blockers still stop the ray; legal movement remains normally blocked.
 
 Settings has a collapsed, read-only guide with the formula, piece weights, and
 probability curve for the current game. New games and FEN imports use the standard
-weights. JSON records retain their recorded weights under the current engine.
+weights. PGN and JSON records retain their recorded weights under the current engine.
 The CLI is the tuning surface for experiments.
 
 Appearance follows the system by default. Light and Dark overrides apply
@@ -140,11 +140,36 @@ Tune probabilities if worthwhile attacks fail too often. Reconsider support or
 capture rules if attacks are rarely worthwhile at all; curve tuning cannot fix
 an inherently bad trade. Test before assuming defense is overpowered.
 
+## Chance Chess PGN
+
+The browser shares games as a PGN dialect with one tag per line and a blank line
+before the moves. The format covers a single main line of play. Tag values are JSON-escaped quoted strings. Required
+tags are `[Variant "Chance Chess"]` and `[Seed "..."]`. The standard opening is
+implicit. For a custom start, include `[SetUp "1"]` and `[FEN "..."]`.
+
+The fixed file defaults are `Alpha` 0.5, `AttackMultiplier` 2, `KingValue` 1,
+`SelfBonus` 1.5, `SelfDefense` true, and `XraySupport` true. Export writes only
+overrides as tags. Browser play requires both switches enabled.
+
+Moves use the engine's algebraic notation without check markers. Append `~` to a
+failed capture, including en passant and promotion attempts. Start numbering from
+the FEN fullmove number when supplied (otherwise 1). End with `1-0` or `0-1`
+after king capture, or `*` for an unresolved game. For example:
+
+```pgn
+[Variant "Chance Chess"]
+[Seed "example"]
+
+1. e4 d5 2. exd5~ *
+```
+
+Import applies moves with the current rules and verifies each outcome against the
+notation. Changes to move legality, odds, or RNG can invalidate a record. Rolls
+are recomputed, so an RNG change can change a roll even if the outcome matches.
+JSON remains the local save and CLI experiment format.
+
 ## Deferred Ideas
 
-- Human-readable variant PGN import/export alongside JSON replay records. Define
-  notation for failed capture turns and preserve the seed, probability settings,
-  and roll outcomes; standard FEN remains the starting-position format.
 - Investigate a Lichess variant or fork once the rules settle; hosting,
   probabilistic resolution, and compatibility with its rules engine need a feasibility check.
 - **AOE / splash:** weaker influence spills into neighboring squares; strength
@@ -182,8 +207,7 @@ builds do not fetch or compile an engine, and no hosting service worker is requi
 Browser play lazily loads a small single-threaded build, with no special hosting
 headers; the CLI uses the same engine. King base attack value provisionally defaults to 1.
 
-Games and preferences persist locally through tv-shared storage. Copy and paste use compact JSON replay records with standard starting FEN, seed,
-settings, and moves; no PGN extension has been defined.
+Games and preferences persist locally through tv-shared storage. The browser copies Chance Chess PGN and accepts PGN, JSON, or FEN on paste.
 
 Tune α, k, self bonus, self-defense, and x-ray support on the included small
 contested positions. Configuration and seeded game

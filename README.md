@@ -89,7 +89,7 @@ preferences and reload with defaults.
 Start new game explicitly to reset the board; clearing browser storage also removes
 the save. Saves are local to the browser and website origin.
 
-Open Game record beside the move history to see the compact JSON. The text starts
+Open Game record beside the move history to see the Chance Chess PGN. The text starts
 selected so you can copy it or paste another record over it.
 Import recomputes every turn using the current rules and seed, and lets you continue from a
 prior position. First/back/forward/latest buttons below the board step through history;
@@ -100,16 +100,13 @@ use algebraic notation without check markers. Capture attempts show “captured�
 “missed.” Continue from here explicitly replaces later history.
 Undo restores the random state, so retrying reproduces its roll.
 
-Records are JSON, **not PGN**: initial FEN, seed, probability configuration,
-and moves. Starting positions use standard FEN without new fields; this variant
-ignores check restrictions. FEN alone does not capture probability settings or roll
-history. All games and replays use the current engine. Rule changes may change
-outcomes or invalidate saved records; there are no legacy rule implementations.
-Browser restore and import always apply self-defense and x-ray support, even if
-a record was exported with those experiment switches off.
-The record text dialog accepts typed/pasted FEN;
-a FEN starts a fresh game with the standard weights. Saved and imported JSON
-records keep their recorded weights.
+PGN stores the seed and attempted moves. A failed capture has a `~` suffix
+(`Qxc5~`) and still spends a turn. Import regenerates rolls from the seed and
+reports the first illegal move or outcome mismatch under the current engine.
+The record dialog also accepts JSON and starting FEN. FEN starts a fresh game
+with standard weights. PGN and JSON retain recorded weights. Browser restore
+and JSON import enable self-defense and x-ray support. Browser PGN imports require
+both rules because they can affect the recorded outcomes. See [the PGN format](SPEC.md#chance-chess-pgn).
 
 ## Agent harness
 

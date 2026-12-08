@@ -33,8 +33,8 @@ Keep information visible without tooltips and phone controls at least 44px; pres
 
 Strength uses weighted contributors with a self bonus. New browser games and FEN
 imports use standard weights (α = 0.5, k = 2, king value = 1, b = 1.5). Keep weight
-tuning in the CLI and preserve recorded weights for JSON replays. See SPEC.md for
-active rule trials, unresolved draw handling, and deferred PGN/Lichess work.
+tuning in the CLI and preserve recorded weights for PGN and JSON replays. See SPEC.md for
+active rule trials, unresolved draw handling, and the PGN format and deferred Lichess work.
 Browser play always uses self-defense and x-ray support, including restore/import.
 Fresh browsers default to White versus the bot; preserve saved player preferences.
 New game uses the standard opening; custom positions use FEN/record import.
