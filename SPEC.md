@@ -35,10 +35,9 @@ better odds at the cost of exposing it to retaliation.
   even when moving would expose their king.
 - Selecting either side's pieces shows current enemy capturers and their individual
   odds and self strength (including bonus), supporting contributions, plus defenders
-  in the collapsed Piece exposure panel. On the board, mark the strongest current
-  threat with an amber percentage on the selected piece and a dashed outline on
-  the capturer. With no selection, show the same cue only for an exposed king of
-  the side to move. This describes the current position, not a forecast after moving.
+  in the collapsed Piece exposure panel. The status row shows
+  the strongest current threat with the attacking side, capture notation, and odds. With
+  nothing selected, it only warns about an exposed king of the side to move.
 - Clicking a capture destination commits the attempt without a confirmation
   prompt. Use blue corner brackets and percentages for available captures. A
   touch-friendly Capture details selector shows contributors before commitment.

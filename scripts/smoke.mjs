@@ -158,6 +158,7 @@ try {
   await closeSettings();
   await button('e2 white pawn').click();
   await button('e4 empty, available move').click();
+  assert.equal(await page.locator('.status-message').innerText(), '');
   assert.equal(
     await page.locator('.history-move[aria-current]').innerText(),
     'e4',
@@ -188,11 +189,16 @@ try {
   assert.equal(await page.locator('.capture-target').count(), 0);
 
   await load('7k/8/8/2p5/3Q4/8/8/K7 w - - 0 1');
+  const replayTop = (await page.locator('.replay-bar').boundingBox()).y;
+  await button('c5 black pawn').click();
+  assert.equal((await page.locator('.replay-bar').boundingBox()).y, replayTop);
+  assert.match(await page.locator('.board-readout').innerText(), /White threat\s+Qxc5 · 86%/);
+  assert.equal(await page.locator('.capture-target').count(), 0);
   await button('d4 white queen').click();
-  assert.equal(await page.locator('.incoming-odds').innerText(), '40%');
   const pawn = button('c5 black pawn, capture 86 percent');
   assert.equal(await pawn.locator('.capture-odds').innerText(), '86%');
-  assert.match(await pawn.getAttribute('class'), /threat-source/);
+  assert.match(await page.locator('.board-readout').innerText(), /Threat if Black moved\s+cxd4 · 40%/);
+  assert.equal(await pawn.locator('.capture-odds').innerText(), '86%');
   const exposureDetails = page.locator('.exposure-details');
   assert.equal(await exposureDetails.evaluate((details) => details.open), false);
   await exposureDetails.locator('summary').click();
@@ -209,7 +215,7 @@ try {
   assert.equal(await page.locator('.odds-hint').count(), 1);
   await button('c5 black pawn, capture 86 percent').click();
   await page.locator('.attacking-piece').waitFor({ state: 'hidden' });
-  assert.match(await button('1. d4 × c5 · missed').innerText(), /^Qxc5\s+missed$/);
+  assert.match(await button('1. Qxc5 · missed').innerText(), /^Qxc5\s+missed$/);
   const missBadge = page.locator('.capture-failure .capture-badge');
   assert.equal(await missBadge.innerText(), 'Miss');
   await page.locator('.probability.outcome-failure').waitFor({ state: 'hidden' });
@@ -468,11 +474,6 @@ try {
   // Show every attack contribution, including x-ray support that cannot capture.
   await load('3r3k/3r4/8/8/3Q4/2P5/8/K7 w - - 0 1');
   await button('d4 white queen').click();
-  assert.equal(await page.locator('.threat-source').count(), 1);
-  assert.match(
-    await page.locator('.threat-source').getAttribute('aria-label'),
-    /^d7 black rook/,
-  );
   await exposureDetails.locator('summary').click();
   assert.equal(await page.locator('.threat-list li').count(), 1);
   assert.match(
@@ -500,8 +501,9 @@ try {
         return pill.left >= square.left && pill.right <= square.right;
       }),
     ));
+    assert.match(await page.locator('.board-readout').innerText(), /Threat if Black moved\s+Rxd4 · 67%/);
     await page.screenshot({
-      path: join(tmpdir(), `chance-chess-exposure-${width}.png`),
+      path: join(tmpdir(), `chance-chess-threats-${width}.png`),
       fullPage: true,
     });
   }

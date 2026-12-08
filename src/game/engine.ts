@@ -558,7 +558,7 @@ export function moveLabel(
   result: TurnResult,
   { showOdds = true } = {},
 ): string {
-  const move = `${squareName(result.move.from)}${result.captured ? ' × ' : ' → '}${squareName(result.move.to)}${result.move.promotion ? ` = ${result.move.promotion}` : ''}`;
+  const move = result.notation;
   if (!result.captured) return move;
   const odds = showOdds ? ` · ${Math.round(result.probability * 100)}%` : '';
   return `${move}${odds} · ${result.success ? 'captured' : 'missed'}`;

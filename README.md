@@ -34,10 +34,9 @@ Appearance in Settings cycles through System, Light, and Dark. It defaults to
 System. Changes apply immediately and are saved in this browser.
 
 Select a piece, then click a destination to move or attempt a capture immediately.
-Blue corner brackets and percentages mark available captures. An amber percentage
-marks the strongest incoming capture against the selected piece, with a dashed
-outline on its attacker. With no selection, the warning appears only for an
-exposed king of the side to move. The warning uses the current position.
+Blue brackets and percentages mark available captures. The status row shows the strongest current threat, with the attacking side, capture
+notation, and odds. With nothing selected, it only warns about an
+exposed king of the side to move.
 Expand Piece exposure to see all enemy capturers and friendly defenders, or use
 Capture details to inspect an available target before attacking. A compact hint
 explains piece weights, the capture formula, and its actual A/D/k values. In Piece

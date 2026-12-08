@@ -417,15 +417,6 @@ h3 {
   border-top-right-radius: 3px;
   pointer-events: none;
 }
-.threat-source::after {
-  content: '';
-  position: absolute;
-  z-index: 2;
-  inset: 2px;
-  border: 2px dashed #8b420c;
-  border-radius: 4px;
-  pointer-events: none;
-}
 .board-odds {
   position: absolute;
   z-index: 3;
@@ -451,15 +442,6 @@ h3 {
   background: #f0f7ff;
   border-color: #255889;
   color: #15395d;
-}
-.incoming-odds {
-  background: #fff2d8;
-  border-color: #a25719;
-  color: #703407;
-}
-.incoming-odds svg {
-  width: 0.8em;
-  height: 0.8em;
 }
 @container (max-width: 360px) {
   .square:has(.board-odds) > .piece {
@@ -492,6 +474,15 @@ h3 {
   margin-top: 16px;
   font-size: 12px;
 }
+.board-readout {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--threat-text);
+}
+.board-readout small {
+  color: var(--muted);
+}
 .board-toolbar select {
   width: auto;
   margin-right: auto;
@@ -514,8 +505,15 @@ h3 {
   padding: 5px 0;
   font-size: 12px;
 }
+.play-announcement {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
 .status-message:empty {
-  display: none;
+  visibility: hidden;
 }
 .status-message {
   margin-top: 15px;

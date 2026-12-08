@@ -28,6 +28,7 @@ import {
   Kind,
   legalMoves,
   moveLabel,
+  moveNotation,
   PROMOTIONS,
   rank,
   START_FEN,
@@ -216,6 +217,7 @@ function ExposureSummary({
     </div>
   );
 }
+
 export default function App() {
   const { themePreference, setThemePreference } = useThemePreference(playStorage, {
     applyToDocument: true,
@@ -312,9 +314,10 @@ export default function App() {
     !botTurn &&
     !botThinking;
   const moves = useMemo(
-    () => (selected === null || !canMove ? [] : legalMoves(position, selected)),
+    () => selected === null || !canMove ? [] : legalMoves(position, selected),
     [position, selected, canMove],
   );
+  const hasCapture = moves.some((move) => captureOdds(position, move, session.config));
   const exposure = useMemo(
     () =>
       selected === null
@@ -346,8 +349,10 @@ export default function App() {
       ? null
       : pieceExposure(position, kingSquare, session.config);
   }, [selected, position, session.config]);
-  const boardExposure = attack || pending ? null : (exposure ?? kingExposure);
+  const boardExposure =
+    attack || pending || position.winner ? null : (exposure ?? kingExposure);
   const mainThreat = boardExposure?.attackers[0];
+  const threatColor = mainThreat?.piece.color === Color.White ? 'White' : 'Black';
   const last = results.at(-1);
   const missedMove = last?.success === false ? last.move : null;
 
@@ -613,10 +618,8 @@ export default function App() {
                 pieces stay put.
               </p>
               <p>
-                Blue brackets mark captures you can try. An amber warning shows
-                the strongest incoming capture in the current position, with a
-                dashed outline on the attacker. With no selection, it flags an
-                exposed king for the side to move.
+                Blue brackets mark captures you can try. The amber strip shows
+                the strongest capture threat to the selected piece. With no selection it warns about an exposed king.
               </p>
               <p>
                 Capture odds depend on the ratio of combined attacking
@@ -664,10 +667,6 @@ export default function App() {
                     : null;
                   const incoming =
                     boardExposure?.square === square ? mainThreat : undefined;
-                  const boardPercent = incoming
-                    ? Math.round(incoming.probability * 100)
-                    : capturePercent;
-                  const threatSource = mainThreat?.square === square;
                   const missedHere = missedMove?.to === square;
                   const capturedHere =
                     feedback?.result.success && feedback.result.move.to === square;
@@ -676,9 +675,7 @@ export default function App() {
                     missedHere &&
                       `Capture attempt from ${squareName(missedMove.from)} missed.`,
                     incoming &&
-                      `Incoming capture: ${boardPercent} percent from ${incoming.piece.color} ${incoming.piece.kind} on ${squareName(incoming.square)}.`,
-                    threatSource && boardExposure &&
-                      `Strongest threat to ${squareName(boardExposure.square)}.`,
+                      `Incoming capture: ${Math.round(incoming.probability * 100)} percent from ${incoming.piece.color} ${incoming.piece.kind} on ${squareName(incoming.square)}.`,
                   ]
                     .filter(Boolean)
                     .join(' ');
@@ -706,7 +703,6 @@ export default function App() {
                         capturedHere ? 'capture-success' : '',
                         missedHere ? 'capture-failure' : '',
                         odds ? 'capture-target' : '',
-                        threatSource ? 'threat-source' : '',
                       ]
                         .filter(Boolean)
                         .join(' ')}
@@ -758,14 +754,10 @@ export default function App() {
                           {missedHere ? 'Miss' : '✓'}
                         </span>
                       )}
-                      {boardPercent !== null ? (
-                        <span
-                          className={`board-odds ${incoming ? 'incoming-odds' : 'capture-odds'}`}
-                          aria-hidden="true"
-                        >
-                          {incoming && <FaTriangleExclamation />}
+                      {capturePercent !== null ? (
+                        <span className="board-odds capture-odds" aria-hidden="true">
                           <span>
-                            {boardPercent}
+                            {capturePercent}
                             <small>%</small>
                           </span>
                         </span>
@@ -929,8 +921,22 @@ export default function App() {
               </button>
             </div>
             <div className="status-message" role="status" aria-live="polite">
-              {reviewing ? (
-                `Reviewing ${cursor} / ${session.moves.length}`
+              {mainThreat && boardExposure && !botThinking && allMoves.length ? (
+                <div className="board-readout">
+                  <FaTriangleExclamation aria-hidden="true" />
+                  <span>
+                    {mainThreat.piece.color === position.turn
+                      ? `${threatColor} threat`
+                      : `Threat if ${threatColor} moved`}
+                  </span>
+                  <strong>
+                    {mainThreat.notation} ·{' '}
+                    {Math.round(mainThreat.probability * 100)}%
+                  </strong>
+                  {mainThreat.destination !== boardExposure.square && (
+                    <small>en passant</small>
+                  )}
+                </div>
               ) : position.winner ? (
                 `${position.winner === Color.White ? 'White' : 'Black'} wins by king capture.`
               ) : botThinking ? (
@@ -939,8 +945,11 @@ export default function App() {
                   Thinking…
                 </span>
               ) : (
-                allMoves.length ? announcement : 'No legal moves'
+                !allMoves.length ? 'No legal moves' : null
               )}
+            </div>
+            <div className="play-announcement" role="status" aria-live="polite">
+              {announcement}
             </div>
             <section className="replay-bar" aria-label="Replay controls">
               <div
@@ -1070,16 +1079,14 @@ export default function App() {
                 )}
                 <h2>
                   {displayedMove && (preview || pending)
-                    ? `${squareName(displayedMove.from)} ${preview ? '×' : '→'} ${squareName(displayedMove.to)}`
+                    ? (attack?.result.notation ?? outcome?.notation ?? moveNotation(position, displayedMove))
                     : position.winner
                       ? 'King captured.'
                       : selected !== null
                         ? `${position.board[selected]!.color} ${position.board[selected]!.kind} on ${squareName(selected)}`
                         : ''}
                 </h2>
-                {moves.some((move) =>
-                  captureOdds(position, move, session.config),
-                ) && (
+                {hasCapture && (
                   <label className="capture-details">
                     Capture details
                     <select
@@ -1109,7 +1116,7 @@ export default function App() {
                           );
                           return odds ? (
                             <option key={move.to} value={move.to}>
-                              {squareName(move.to)} ·{' '}
+                              {moveNotation(position, move)} ·{' '}
                               {Math.round(odds.probability * 100)}%
                             </option>
                           ) : null;

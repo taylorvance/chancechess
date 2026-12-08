@@ -3,6 +3,7 @@ import {
   captureSquare,
   contributors,
   legalMoves,
+  moveNotation,
   opposite,
   pieceStrength,
   selfDefenseContribution,
@@ -16,6 +17,7 @@ export interface CaptureThreat extends Contributor {
   attack: number;
   defense: number;
   destination: number;
+  notation: string;
 }
 export interface PieceExposure {
   square: number;
@@ -54,6 +56,7 @@ export function pieceExposure(
       attack: odds.attack,
       defense: odds.defense,
       destination: move.to,
+      notation: moveNotation(enemyPosition, move),
     });
   }
   attackers.sort(
