@@ -35,11 +35,11 @@ better odds at the cost of exposing it to retaliation.
   even when moving would expose their king.
 - Selecting either side's pieces shows current enemy capturers and their individual
   odds and self strength (including bonus), supporting contributions, plus defenders
-  in the collapsed Piece exposure panel. The status row shows
+  in the collapsed Piece exposure panel. Piece exposure shows
   the strongest current threat with the attacking side, capture notation, and odds. With
   nothing selected, it only warns about an exposed king of the side to move.
 - Clicking a capture destination commits the attempt without a confirmation
-  prompt. Use blue corner brackets and percentages for available captures. A
+  prompt. Show percentages for available captures. A
   touch-friendly Capture details selector shows contributors before commitment.
   Keep supporting pieces and defenders in the panel and hide threat cues during
   attack animations and promotion choice.
@@ -60,7 +60,7 @@ better odds at the cost of exposing it to retaliation.
   is displayed, including after restore and during replay.
 - History navigation uses familiar first/back/forward/latest controls below the
   board, plus ←/→ to step and ↑/↓ or Home/End to jump to the start/latest position
-  outside board squares, form fields, and dialogs.
+  when the move list or replay controls have focus.
   A chronological White/Black move list remains visible during review and marks
   the selected move. Use algebraic notation without check markers and label capture
   attempts “captured” or “missed.” Navigation preserves the full

@@ -34,9 +34,8 @@ Appearance in Settings cycles through System, Light, and Dark. It defaults to
 System. Changes apply immediately and are saved in this browser.
 
 Select a piece, then click a destination to move or attempt a capture immediately.
-Blue brackets and percentages mark available captures. The status row shows the strongest current threat, with the attacking side, capture
-notation, and odds. With nothing selected, it only warns about an
-exposed king of the side to move.
+Percentages mark available captures. A board-edge accent and the highlighted move-record heading mark the side to move. An amber badge on the selected piece shows the strongest incoming capture odds. Piece exposure identifies the attacker and capture notation. With nothing selected, only the king of the side to
+move gets a threat warning.
 Expand Piece exposure to see all enemy capturers and friendly defenders, or use
 Capture details to inspect an available target before attacking. A compact hint
 explains piece weights, the capture formula, and its actual A/D/k values. In Piece
@@ -96,7 +95,7 @@ Open Game record beside the move history to see the compact JSON. The text start
 selected so you can copy it or paste another record over it.
 Import recomputes every turn using the current rules and seed, and lets you continue from a
 prior position. First/back/forward/latest buttons below the board step through history;
-Outside the board, form fields, and dialogs, ←/→ step through moves and
+With focus on the move list or replay controls, ←/→ step through moves and
 ↑/↓ or Home/End jump to the start/latest position. Arrow keys on the
 board still move focus between squares. The chronological White/Black move list stays
 at the top of the sidebar during review and highlights the selected move. Moves
@@ -156,7 +155,7 @@ Browser loading is lazy, on a single Web Worker: about 1.18 MB uncompressed
 64 MiB of WASM memory and uses an 8 MiB search hash. Each search stops at 5,000
 nodes or about 150 ms. Switching to local play releases the worker; changing
 games or navigating cancels a pending request;
-load/search failures are reported without substituting another bot. The CLI uses
+load/search failures let you play the stalled turn yourself or retry with Play for me. The CLI uses
 the same assets in a Node worker. See [source, license, hashes, and due diligence](public/engine/SOURCE.md).
 This is a third-party browser build with reviewed source changes, not an official
 release or independently reproduced binary. `npm run smoke` checks its pinned hashes,

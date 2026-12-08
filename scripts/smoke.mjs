@@ -129,7 +129,6 @@ try {
   await page.getByLabel('Players', { exact: true }).selectOption('local');
   assert.equal(await page.locator('.square').count(), 64);
   assert.equal(await page.locator('.decision-panel').count(), 0);
-  assert.equal(await page.locator('.status-message').innerText(), '');
   assert.doesNotMatch(
     await page.locator('main').innerText(),
     /Select a piece|No moves yet/,
@@ -158,26 +157,32 @@ try {
   await closeSettings();
   await button('e2 white pawn').click();
   await button('e4 empty, available move').click();
-  assert.equal(await page.locator('.status-message').innerText(), '');
+  assert.equal(await page.locator('.board-turn.top').getAttribute('aria-label'), 'black to move');
+  assert.equal(await page.locator('.move-log-heading .active-turn').innerText(), 'Black');
   assert.equal(
     await page.locator('.history-move[aria-current]').innerText(),
     'e4',
   );
   await button('First turn').click();
+  assert.equal(await page.locator('.board-turn, .active-turn').count(), 0);
   assert.equal(await page.locator('.move-log li').count(), 1);
   await button('Latest turn').click();
+  await button('e4 white pawn').focus();
   await page.keyboard.press('ArrowLeft');
-  assert.equal(await page.getByLabel('Replay turn').inputValue(), '0');
+  assert.equal(await page.locator('.board-frame.reviewing').count(), 0);
+  await button('Flip board').focus();
+  await page.keyboard.press('ArrowLeft');
+  assert.equal(await page.getByLabel('Replay position').innerText(), '0 / 1');
   await page.keyboard.press('ArrowRight');
-  assert.equal(await page.getByLabel('Replay turn').inputValue(), '1');
+  assert.equal(await page.getByLabel('Replay position').innerText(), '1 / 1');
   await page.keyboard.press('ArrowUp');
-  assert.equal(await page.getByLabel('Replay turn').inputValue(), '0');
+  assert.equal(await page.getByLabel('Replay position').innerText(), '0 / 1');
   await page.keyboard.press('ArrowDown');
-  assert.equal(await page.getByLabel('Replay turn').inputValue(), '1');
+  assert.equal(await page.getByLabel('Replay position').innerText(), '1 / 1');
   await page.keyboard.press('Home');
-  assert.equal(await page.getByLabel('Replay turn').inputValue(), '0');
+  assert.equal(await page.getByLabel('Replay position').innerText(), '0 / 1');
   await page.keyboard.press('End');
-  assert.equal(await page.getByLabel('Replay turn').inputValue(), '1');
+  assert.equal(await page.getByLabel('Replay position').innerText(), '1 / 1');
   await button('↶ Undo').click();
   assert.equal(await page.locator('.move-log li').count(), 0);
 
@@ -186,18 +191,19 @@ try {
     await button('a1 white king').getAttribute('aria-description'),
     /Incoming capture: 82 percent from black rook on a8/,
   );
-  assert.equal(await page.locator('.capture-target').count(), 0);
+  assert.equal(await page.locator('.capture-odds').count(), 0);
 
   await load('7k/8/8/2p5/3Q4/8/8/K7 w - - 0 1');
   const replayTop = (await page.locator('.replay-bar').boundingBox()).y;
   await button('c5 black pawn').click();
   assert.equal((await page.locator('.replay-bar').boundingBox()).y, replayTop);
   assert.match(await page.locator('.board-readout').innerText(), /White threat\s+Qxc5 · 86%/);
-  assert.equal(await page.locator('.capture-target').count(), 0);
+  assert.equal(await page.locator('.capture-odds').count(), 0);
   await button('d4 white queen').click();
   const pawn = button('c5 black pawn, capture 86 percent');
   assert.equal(await pawn.locator('.capture-odds').innerText(), '86%');
   assert.match(await page.locator('.board-readout').innerText(), /Threat if Black moved\s+cxd4 · 40%/);
+  assert.equal(await button('d4 white queen').locator('.threat-odds').innerText(), '40%');
   assert.equal(await pawn.locator('.capture-odds').innerText(), '86%');
   const exposureDetails = page.locator('.exposure-details');
   assert.equal(await exposureDetails.evaluate((details) => details.open), false);
@@ -220,6 +226,8 @@ try {
   assert.equal(await missBadge.innerText(), 'Miss');
   await page.locator('.probability.outcome-failure').waitFor({ state: 'hidden' });
   assert.equal(await missBadge.count(), 1, 'miss outlasts the result flash');
+  await button('d4 white queen').click();
+  assert.equal(await page.locator('.move-dot, .capture-odds').count(), 0);
   const record = await shownRecord();
   assert.equal(record.config.selfDefense, true);
   assert.equal(record.config.xraySupport, true);
@@ -329,6 +337,14 @@ try {
   await spinner.waitFor({ state: 'hidden' });
   await delay(1000);
   assert.equal(await page.locator('.move-log li').count(), 0);
+  await page.unroute('**/engine/fairy-stockfish.js');
+  await page.route('**/engine/fairy-stockfish.js', (route) => route.abort());
+  await button('e2 white pawn').click();
+  await button('e4 empty, available move').click();
+  await button('Retry bot').waitFor();
+  await button('a7 black pawn').click({ position: { x: 2, y: 2 } });
+  await button('a6 empty, available move').click({ position: { x: 2, y: 2 } });
+  assert.equal(await page.locator('.move-log li').count(), 2);
   await page.unroute('**/engine/fairy-stockfish.js');
   await page.getByLabel('Players', { exact: true }).selectOption('local');
 
@@ -449,8 +465,8 @@ try {
   );
   await page.getByRole('button', { name: 'First turn', exact: true }).click();
   assert.equal(
-    await page.getByLabel('Replay turn', { exact: true }).inputValue(),
-    '0',
+    await page.getByLabel('Replay position').innerText(),
+    '0 / 40',
   );
   assert.equal(await page.locator('.move-log li').count(), 40);
   assert.equal(
@@ -488,6 +504,12 @@ try {
   await exposureDetails.locator('summary').click();
   for (const width of [1366, 390, 320]) {
     await page.setViewportSize({ width, height: 844 });
+    const queen = button('d4 white queen');
+    await queen.click();
+    const rookBefore = await button('d7 black rook').locator('.piece').boundingBox();
+    await queen.click();
+    const rookAfter = await button('d7 black rook, capture 62 percent').locator('.piece').boundingBox();
+    assert.deepEqual(rookAfter, rookBefore, 'capture odds keep the piece in place');
     assert.equal(
       await page.evaluate(
         () => document.documentElement.scrollWidth > window.innerWidth,

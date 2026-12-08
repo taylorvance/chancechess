@@ -295,6 +295,7 @@ export default function App() {
   }, [cursor, history.length]);
   const reviewing = cursor < session.moves.length;
   const allMoves = useMemo(() => legalMoves(position), [position]);
+  const turnIndicator = !reviewing && allMoves.length > 0 ? position.turn : null;
   const botColor =
     opponent === Opponent.Local
       ? null
@@ -302,16 +303,14 @@ export default function App() {
         ? Color.White
         : Color.Black;
   const botTurn = position.turn === botColor && !position.winner && !reviewing;
+  const botPaused = botFailure === position;
+  const botRequested = (botTurn || botRequest?.position === position) && !botPaused;
   const botThinking =
-    !attack &&
-    allMoves.length > 0 &&
-    (botTurn || botRequest?.position === position) &&
-    botFailure !== position;
+    !attack && allMoves.length > 0 && botRequested;
   const canMove =
     !position.winner &&
     !attack &&
     !reviewing &&
-    !botTurn &&
     !botThinking;
   const moves = useMemo(
     () => selected === null || !canMove ? [] : legalMoves(position, selected),
@@ -341,14 +340,14 @@ export default function App() {
   const displayedMove = attack?.result.move ?? inspectedMove ?? outcome?.move;
   const shownExposure = !preview && !pending ? exposure : null;
   const kingExposure = useMemo(() => {
-    if (selected !== null || position.winner) return null;
+    if (position.winner) return null;
     const kingSquare = position.board.findIndex(
       (piece) => piece?.kind === Kind.King && piece.color === position.turn,
     );
     return kingSquare < 0
       ? null
       : pieceExposure(position, kingSquare, session.config);
-  }, [selected, position, session.config]);
+  }, [position, session.config]);
   const boardExposure =
     attack || pending || position.winner ? null : (exposure ?? kingExposure);
   const mainThreat = boardExposure?.attackers[0];
@@ -357,6 +356,7 @@ export default function App() {
   const missedMove = last?.success === false ? last.move : null;
 
   function commit(move: Move) {
+    if (botPaused) setError('');
     const next = {
       ...session,
       moves: [...session.moves.slice(0, cursor), move],
@@ -429,13 +429,7 @@ export default function App() {
     return stopBot;
   }, [opponent]);
   useEffect(() => {
-    if (
-      (!botTurn && botRequest?.position !== position) ||
-      attack ||
-      reviewing ||
-      allMoves.length === 0
-    )
-      return;
+    if (!botThinking || reviewing) return;
     const controller = new AbortController();
     const timer = window.setTimeout(async () => {
       try {
@@ -472,7 +466,7 @@ export default function App() {
       controller.abort();
     };
   }, [
-    botTurn,
+    botThinking,
     botRequest,
     reviewing,
     allMoves.length,
@@ -538,8 +532,8 @@ export default function App() {
       enabled: (event) =>
         !settingsDialogRef.current?.open &&
         !recordDialogRef.current?.open &&
-        !(event.target instanceof Element &&
-          event.target.closest('input, select, textarea, [contenteditable], .board')),
+        event.target instanceof Element &&
+        !!event.target.closest('.replay-bar, .move-log'),
       preventDefault: true,
     },
     [cursor, session.moves.length],
@@ -618,7 +612,7 @@ export default function App() {
                 pieces stay put.
               </p>
               <p>
-                Blue brackets mark captures you can try. The amber strip shows
+                Percentages mark captures you can try. The amber strip shows
                 the strongest capture threat to the selected piece. With no selection it warns about an exposed king.
               </p>
               <p>
@@ -654,7 +648,18 @@ export default function App() {
       <main>
         <div className="play-layout">
           <section className="board-section" aria-label="Game board">
-            <div className="board-frame">
+            <div className={`board-frame${reviewing ? ' reviewing' : ''}`}>
+              {turnIndicator && (
+                <span
+                  className={`board-turn ${(turnIndicator === Color.White) !== flipped ? 'bottom' : 'top'}`}
+                  role="img"
+                  aria-label={`${turnIndicator} to move`}
+                >
+                  {kingExposure?.attackers.length ? (
+                    <FaTriangleExclamation role="img" aria-label="King threatened" />
+                  ) : null}
+                </span>
+              )}
               <div className="board" aria-label="Chess board">
                 {orderedSquares.map((square, i) => {
                   const piece = position.board[square];
@@ -667,6 +672,9 @@ export default function App() {
                     : null;
                   const incoming =
                     boardExposure?.square === square ? mainThreat : undefined;
+                  const threatPercent = selected === square && incoming
+                    ? Math.round(incoming.probability * 100)
+                    : null;
                   const missedHere = missedMove?.to === square;
                   const capturedHere =
                     feedback?.result.success && feedback.result.move.to === square;
@@ -702,7 +710,6 @@ export default function App() {
                           : '',
                         capturedHere ? 'capture-success' : '',
                         missedHere ? 'capture-failure' : '',
-                        odds ? 'capture-target' : '',
                       ]
                         .filter(Boolean)
                         .join(' ')}
@@ -752,6 +759,12 @@ export default function App() {
                           aria-hidden="true"
                         >
                           {missedHere ? 'Miss' : '✓'}
+                        </span>
+                      )}
+                      {threatPercent !== null && (
+                        <span className="board-odds threat-odds" aria-hidden="true">
+                          <FaTriangleExclamation />
+                          <span>{threatPercent}<small>%</small></span>
                         </span>
                       )}
                       {capturePercent !== null ? (
@@ -910,7 +923,9 @@ export default function App() {
                   setBotRequest({ position });
                 }}
               >
-                Play for me
+                {botThinking ? (
+                  <><span className="bot-spinner" aria-hidden="true" /> Thinking…</>
+                ) : botPaused ? 'Retry bot' : 'Play for me'}
               </button>
               <button
                 className="text-button"
@@ -919,34 +934,6 @@ export default function App() {
               >
                 ↶ Undo
               </button>
-            </div>
-            <div className="status-message" role="status" aria-live="polite">
-              {mainThreat && boardExposure && !botThinking && allMoves.length ? (
-                <div className="board-readout">
-                  <FaTriangleExclamation aria-hidden="true" />
-                  <span>
-                    {mainThreat.piece.color === position.turn
-                      ? `${threatColor} threat`
-                      : `Threat if ${threatColor} moved`}
-                  </span>
-                  <strong>
-                    {mainThreat.notation} ·{' '}
-                    {Math.round(mainThreat.probability * 100)}%
-                  </strong>
-                  {mainThreat.destination !== boardExposure.square && (
-                    <small>en passant</small>
-                  )}
-                </div>
-              ) : position.winner ? (
-                `${position.winner === Color.White ? 'White' : 'Black'} wins by king capture.`
-              ) : botThinking ? (
-                <span className="bot-thinking">
-                  <span className="bot-spinner" aria-hidden="true" />
-                  Thinking…
-                </span>
-              ) : (
-                !allMoves.length ? 'No legal moves' : null
-              )}
             </div>
             <div className="play-announcement" role="status" aria-live="polite">
               {announcement}
@@ -980,10 +967,11 @@ export default function App() {
                 </button>
                 <button
                   aria-label="Latest turn"
+                  className={reviewing ? 'return-to-live' : undefined}
                   disabled={!reviewing}
                   onClick={() => seek(session.moves.length)}
                 >
-                  <FaForwardStep aria-hidden="true" />
+                  {reviewing ? 'Latest' : <FaForwardStep aria-hidden="true" />}
                 </button>
                 <button
                   aria-label="Flip board"
@@ -992,18 +980,7 @@ export default function App() {
                   <FaArrowsUpDown aria-hidden="true" />
                 </button>
               </div>
-              <span>
-                {cursor} / {session.moves.length}
-              </span>
-              <input
-                aria-label="Replay turn"
-                type="range"
-                min="0"
-                max={session.moves.length}
-                value={cursor}
-                onChange={(e) => seek(Number(e.target.value))}
-              />
-              <span className="navigation-hint">← → moves · ↑ ↓ start / latest</span>
+              <output aria-label="Replay position">{cursor} / {session.moves.length}</output>
               {reviewing && (
                 <button
                   className="text-button"
@@ -1030,8 +1007,8 @@ export default function App() {
               </div>
               <div className="move-log-heading" aria-hidden="true">
                 <span />
-                <span>White</span>
-                <span>Black</span>
+                <span className={turnIndicator === Color.White ? 'active-turn' : undefined}>White</span>
+                <span className={turnIndicator === Color.Black ? 'active-turn' : undefined}>Black</span>
               </div>
               {history.length ? (
                 <ol className="move-log" ref={historyRef}>
@@ -1065,6 +1042,14 @@ export default function App() {
                   ))}
                 </ol>
               ) : null}
+              {fullReplay.position.winner ? (
+                <p className="game-result" role="status">
+                  <strong>{fullReplay.position.winner === Color.White ? '1–0' : '0–1'}</strong>
+                  {' · '}{fullReplay.position.winner === Color.White ? 'White' : 'Black'} wins by king capture
+                </p>
+              ) : !reviewing && !allMoves.length ? (
+                <p className="game-result" role="status">No legal moves</p>
+              ) : null}
             </section>
             {(pending || preview || shownExposure) && (
               <section className="decision-panel">
@@ -1080,12 +1065,22 @@ export default function App() {
                 <h2>
                   {displayedMove && (preview || pending)
                     ? (attack?.result.notation ?? outcome?.notation ?? moveNotation(position, displayedMove))
-                    : position.winner
-                      ? 'King captured.'
-                      : selected !== null
-                        ? `${position.board[selected]!.color} ${position.board[selected]!.kind} on ${squareName(selected)}`
-                        : ''}
+                    : selected !== null && position.board[selected] ? (
+                      <span className="exposure-piece" aria-label={`${position.board[selected].color} ${position.board[selected].kind} on ${squareName(selected)}`}>
+                        <PieceGlyph piece={position.board[selected]} />
+                        {squareName(selected)}
+                      </span>
+                    ) : null}
                 </h2>
+                {shownExposure && mainThreat && (
+                  <p className="board-readout">
+                    <FaTriangleExclamation aria-hidden="true" />
+                    <span>{mainThreat.piece.color === position.turn
+                      ? `${threatColor} threat`
+                      : `Threat if ${threatColor} moved`}</span>
+                    <strong>{mainThreat.notation} · {Math.round(mainThreat.probability * 100)}%</strong>
+                  </p>
+                )}
                 {hasCapture && (
                   <label className="capture-details">
                     Capture details
