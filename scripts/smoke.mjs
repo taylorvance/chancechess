@@ -336,6 +336,7 @@ try {
   await page.waitForRequest('**/engine/fairy-stockfish.js');
   const spinner = page.locator('.bot-spinner');
   await spinner.waitFor({ state: 'visible' });
+  assert.equal(await spinner.evaluate((element) => element.offsetWidth), 12);
   await button('New game').click();
   await spinner.waitFor({ state: 'hidden' });
   await delay(1000);
