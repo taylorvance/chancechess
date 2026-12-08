@@ -294,7 +294,6 @@ export default function App() {
   }, [cursor, history.length]);
   const reviewing = cursor < session.moves.length;
   const allMoves = useMemo(() => legalMoves(position), [position]);
-  const turnIndicator = !reviewing && allMoves.length > 0 ? position.turn : null;
   const botColor =
     opponent === Opponent.Local
       ? null
@@ -652,18 +651,22 @@ export default function App() {
       <main>
         <div className="play-layout">
           <section className="board-section" aria-label="Game board">
-            <div className={`board-frame${reviewing ? ' reviewing' : ''}`}>
-              {turnIndicator && (
-                <span
-                  className={`board-turn ${(turnIndicator === Color.White) !== flipped ? 'bottom' : 'top'}`}
-                  role="img"
-                  aria-label={`${turnIndicator} to move`}
-                >
-                  {kingExposure?.attackers.length ? (
-                    <FaTriangleExclamation role="img" aria-label="King threatened" />
-                  ) : null}
-                </span>
+            <p className="board-status" role="status">
+              {reviewing
+                ? 'Reviewing game'
+                : position.winner
+                  ? `${position.winner === Color.White ? 'White' : 'Black'} wins by king capture`
+                  : !allMoves.length
+                    ? 'No legal moves'
+                    : `${position.turn === Color.White ? 'White' : 'Black'} to move`}
+              {!reviewing && botThinking && (
+                <span className="bot-spinner" role="img" aria-label="Bot thinking" />
               )}
+              {!reviewing && allMoves.length > 0 && !!kingExposure?.attackers.length && (
+                <FaTriangleExclamation role="img" aria-label="King threatened" />
+              )}
+            </p>
+            <div className={`board-frame${reviewing ? ' reviewing' : ''}`}>
               <div className="board" aria-label="Chess board">
                 {orderedSquares.map((square, i) => {
                   const piece = position.board[square];
@@ -909,9 +912,7 @@ export default function App() {
                   setBotRequest({ position });
                 }}
               >
-                {botThinking ? (
-                  <><span className="bot-spinner" aria-hidden="true" /> Thinking…</>
-                ) : botPaused ? 'Retry bot' : 'Play for me'}
+                {botPaused ? 'Retry bot' : 'Play for me'}
               </button>
               <button
                 className="text-button"
@@ -993,8 +994,8 @@ export default function App() {
               </div>
               <div className="move-log-heading" aria-hidden="true">
                 <span />
-                <span className={turnIndicator === Color.White ? 'active-turn' : undefined}>White</span>
-                <span className={turnIndicator === Color.Black ? 'active-turn' : undefined}>Black</span>
+                <span>White</span>
+                <span>Black</span>
               </div>
               {history.length ? (
                 <ol className="move-log" ref={historyRef}>
@@ -1028,14 +1029,11 @@ export default function App() {
                   ))}
                 </ol>
               ) : null}
-              {fullReplay.position.winner ? (
-                <p className="game-result" role="status">
+              {fullReplay.position.winner && (
+                <p className="game-result">
                   <strong>{fullReplay.position.winner === Color.White ? '1–0' : '0–1'}</strong>
-                  {' · '}{fullReplay.position.winner === Color.White ? 'White' : 'Black'} wins by king capture
                 </p>
-              ) : !reviewing && !allMoves.length ? (
-                <p className="game-result" role="status">No legal moves</p>
-              ) : null}
+              )}
             </section>
             {(pending || preview || shownExposure) && (
               <section className="decision-panel">

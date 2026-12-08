@@ -1337,30 +1337,15 @@ footer {
   border-color: var(--muted);
   background: var(--subtle-surface);
 }
-.board-turn {
-  position: absolute;
-  z-index: 2;
-  left: 50%;
-  width: 25%;
-  height: 4px;
-  translate: -50% 0;
-  border-radius: 4px;
-  background: var(--control-accent);
-  pointer-events: none;
-}
-.board-turn.top { top: 0; }
-.board-turn.bottom { bottom: 0; }
-.board-turn svg {
-  position: absolute;
-  left: calc(100% + 6px);
-  top: 50%;
-  translate: 0 -50%;
-  color: var(--threat-text);
-}
-.move-log-heading .active-turn {
-  color: var(--text);
+.board-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
   font-weight: 700;
-  box-shadow: inset 0 -2px var(--control-accent);
+}
+.board-status svg {
+  color: var(--threat-text);
 }
 .move-navigation button.return-to-live {
   background: var(--active-row);

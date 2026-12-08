@@ -153,16 +153,17 @@ try {
   ])
     assert.equal(await page.getByLabel(name, { exact: true }).count(), 0);
   await closeSettings();
+  const boardStatus = page.locator('.board-status');
+  assert.equal(await boardStatus.innerText(), 'White to move');
   await button('e2 white pawn').click();
   await button('e4 empty, available move').click();
-  assert.equal(await page.locator('.board-turn.top').getAttribute('aria-label'), 'black to move');
-  assert.equal(await page.locator('.move-log-heading .active-turn').innerText(), 'Black');
+  assert.equal(await boardStatus.innerText(), 'Black to move');
   assert.equal(
     await page.locator('.history-move[aria-current]').innerText(),
     'e4',
   );
   await button('First turn').click();
-  assert.equal(await page.locator('.board-turn, .active-turn').count(), 0);
+  assert.equal(await boardStatus.innerText(), 'Reviewing game');
   assert.equal(await page.locator('.move-log li').count(), 1);
   await button('Latest turn').click();
   await button('e4 white pawn').click();
@@ -341,8 +342,9 @@ try {
   await button('e2 white pawn').click();
   await button('e4 empty, available move').click();
   await page.waitForRequest('**/engine/fairy-stockfish.js');
-  const spinner = page.locator('.bot-spinner');
+  const spinner = boardStatus.getByRole('img', { name: 'Bot thinking' });
   await spinner.waitFor({ state: 'visible' });
+  assert.equal(await button('Play for me').isDisabled(), true);
   assert.equal(await spinner.evaluate((element) => element.offsetWidth), 12);
   await button('New game').click();
   await spinner.waitFor({ state: 'hidden' });

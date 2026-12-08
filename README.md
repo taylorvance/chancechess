@@ -34,7 +34,7 @@ Appearance in Settings cycles through System, Light, and Dark. It defaults to
 System. Changes apply immediately and are saved in this browser.
 
 Select a piece, then click a destination to move or attempt a capture immediately.
-Percentages mark available captures. A board-edge accent and the highlighted move-record heading mark the side to move. An amber badge on the selected piece shows the strongest incoming capture odds. Piece exposure identifies the attacker and capture notation. With nothing selected, only the king of the side to
+Percentages mark available captures. The status above the board shows whose turn it is. An amber badge on the selected piece shows the strongest incoming capture odds. Piece exposure identifies the attacker and capture notation. With nothing selected, only the king of the side to
 move gets a threat warning.
 Expand Piece exposure to see all enemy capturers and friendly defenders, or use
 Capture details to inspect an available target before attacking. A compact hint
