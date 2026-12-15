@@ -194,17 +194,30 @@ try {
   );
   assert.equal(await page.locator('.capture-odds').count(), 0);
 
+  await load('r6k/8/8/8/8/8/8/K6r w - - 0 1');
+  await button('a1 white king').click();
+  assert.equal(await page.locator('.threat-odds').count(), 1);
+  assert.deepEqual(
+    (await page.locator('.threat-source').evaluateAll(
+      (squares) => squares.map((square) => square.getAttribute('aria-label')),
+    )).sort(),
+    ['a8 black rook', 'h1 black rook'],
+  );
+
   await load('7k/8/8/2p5/3Q4/8/8/K7 w - - 0 1');
+  assert.equal(await page.locator('.threat-source').count(), 0);
   const replayTop = (await page.locator('.replay-bar').boundingBox()).y;
   await button('c5 black pawn').click();
   assert.equal((await page.locator('.replay-bar').boundingBox()).y, replayTop);
   assert.match(await page.locator('.board-readout').innerText(), /White threat\s+Qxc5 · 86%/);
   assert.equal(await page.locator('.capture-odds').count(), 0);
+  assert.equal(await page.locator('.threat-source').getAttribute('aria-label'), 'd4 white queen');
   await button('d4 white queen').click();
   const pawn = button('c5 black pawn, capture 86 percent');
   assert.equal(await pawn.locator('.capture-odds').innerText(), '86%');
   assert.match(await page.locator('.board-readout').innerText(), /Threat if Black moved\s+cxd4 · 40%/);
   assert.equal(await button('d4 white queen').locator('.threat-odds').innerText(), '40%');
+  assert.equal(await pawn.evaluate((square) => square.classList.contains('threat-source')), true);
   assert.equal(await pawn.locator('.capture-odds').innerText(), '86%');
   const exposureDetails = page.locator('.exposure-details');
   assert.equal(await exposureDetails.evaluate((details) => details.open), false);
@@ -225,6 +238,7 @@ try {
   assert.match(await button('1. Qxc5 · missed').innerText(), /^Qxc5\s+missed$/);
   const missBadge = page.locator('.capture-failure .capture-badge');
   assert.equal(await missBadge.innerText(), 'Miss');
+  assert.equal(await page.locator('.threat-source').count(), 0);
   await page.locator('.probability.outcome-failure').waitFor({ state: 'hidden' });
   assert.equal(await missBadge.count(), 1, 'miss outlasts the result flash');
   await button('d4 white queen').click();

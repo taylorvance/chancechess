@@ -349,6 +349,12 @@ export default function App() {
   const boardExposure =
     attack || pending || position.winner ? null : (exposure ?? kingExposure);
   const mainThreat = boardExposure?.attackers[0];
+  const warnedThreat = selected === boardExposure?.square ? mainThreat : undefined;
+  const warnedAttackers = warnedThreat
+    ? boardExposure?.attackers.filter(
+        (attacker) => attacker.probability === warnedThreat.probability,
+      )
+    : undefined;
   const threatColor = mainThreat?.piece.color === Color.White ? 'White' : 'Black';
   const last = results.at(-1);
   const missedMove = last?.success === false ? last.move : null;
@@ -679,8 +685,8 @@ export default function App() {
                     : null;
                   const incoming =
                     boardExposure?.square === square ? mainThreat : undefined;
-                  const threatPercent = selected === square && incoming
-                    ? Math.round(incoming.probability * 100)
+                  const threatPercent = selected === square && warnedThreat
+                    ? Math.round(warnedThreat.probability * 100)
                     : null;
                   const missedHere = missedMove?.to === square;
                   const showMiss =
@@ -720,6 +726,9 @@ export default function App() {
                         last?.move.from === square ? 'last-move-origin' : '',
                         capturedHere ? 'capture-success' : '',
                         missedHere ? 'capture-failure' : '',
+                        warnedAttackers?.some((attacker) => attacker.square === square)
+                          ? 'threat-source'
+                          : '',
                       ]
                         .filter(Boolean)
                         .join(' ')}

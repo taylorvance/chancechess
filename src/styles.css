@@ -238,6 +238,8 @@ h3 {
   box-shadow: 0 6px 22px #162b4810;
 }
 .board {
+  --square-outline-width: 3px;
+  --threat-outline: #8b721f;
   container-type: inline-size;
   display: grid;
   grid-template-columns: repeat(8, 1fr);
@@ -281,10 +283,10 @@ h3 {
 }
 .square.selected {
   background: #a5cdff;
-  box-shadow: inset 0 0 0 3px #255d94;
+  box-shadow: inset 0 0 0 var(--square-outline-width) #255d94;
 }
 .square.pending {
-  box-shadow: inset 0 0 0 3px #9f5d30;
+  box-shadow: inset 0 0 0 var(--square-outline-width) #9f5d30;
 }
 .capture-details {
   display: grid;
@@ -435,10 +437,20 @@ h3 {
   border-color: #255889;
   color: #15395d;
 }
+.square.threat-source::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: var(--square-outline-width) solid var(--threat-outline);
+  pointer-events: none;
+}
+.square.threat-source:is(.capture-failure, .capture-success)::after {
+  inset: var(--square-outline-width);
+}
 .threat-odds {
-  background: #fff2d8;
-  border-color: #a25719;
-  color: #703407;
+  background: #faf1cc;
+  border-color: var(--threat-outline);
+  color: #5c4912;
 }
 .threat-odds svg {
   width: 0.8em;
@@ -594,10 +606,10 @@ h3 {
   color: inherit;
 }
 .square.capture-success {
-  box-shadow: inset 0 0 0 4px #287446;
+  box-shadow: inset 0 0 0 var(--square-outline-width) #287446;
 }
 .square.capture-failure:not(.selected, .pending) {
-  box-shadow: inset 0 0 0 4px #b24737;
+  box-shadow: inset 0 0 0 var(--square-outline-width) #b24737;
 }
 .capture-badge {
   position: absolute;
