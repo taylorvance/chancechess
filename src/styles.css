@@ -479,9 +479,9 @@ h3 {
 .board-toolbar {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
-  gap: 12px;
-  margin-top: 16px;
+  gap: 8px;
+  min-height: 44px;
+  padding-inline: 8px;
   font-size: 12px;
 }
 .board-readout {
@@ -496,7 +496,7 @@ h3 {
 }
 .board-toolbar select {
   width: auto;
-  margin-right: auto;
+  min-width: 0;
 }
 .board-toolbar button {
   white-space: nowrap;
@@ -796,6 +796,17 @@ h3 {
   font-size: 10px;
   color: var(--muted);
 }
+.move-record-heading {
+  padding-bottom: 0;
+}
+.move-record-heading .undo-button {
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  min-height: 44px;
+  padding: 0;
+  font-size: 16px;
+}
 .move-log-heading,
 .move-log {
   display: grid;
@@ -904,24 +915,26 @@ h3 {
   font-size: 11px;
 }
 .replay-bar {
+  display: grid;
+  margin-top: 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+}
+.replay-status {
   display: flex;
   align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 10px;
-  font-size: 12px;
-  color: var(--muted);
-  margin-top: 4px;
-  padding: 8px 0;
-  border-top: 1px solid var(--line);
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 36px;
+  padding-inline: 10px;
+  font-size: 13px;
 }
 .move-navigation {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  flex: 1 1 100%;
-  border: 1px solid var(--line);
-  border-radius: 4px;
-  overflow: hidden;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(44px, 1fr);
+  border-block: 1px solid var(--line);
   background: var(--history-surface);
 }
 .move-navigation button {
@@ -939,6 +952,20 @@ h3 {
 }
 .move-navigation button:not(:disabled):hover {
   background: var(--control-hover);
+}
+.move-navigation button[aria-pressed='true'] {
+  background: var(--control-accent);
+  color: var(--surface);
+}
+.replay-bar output {
+  min-width: 8ch;
+  text-align: right;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.replay-bar .resume-button {
+  justify-self: center;
+  min-height: 44px;
 }
 .replay-bar .text-button {
   font-size: 12px;
@@ -1083,9 +1110,6 @@ footer {
     justify-content: center;
     gap: 32px;
   }
-  .board-toolbar {
-    margin-top: 10px;
-  }
   .side-panel {
     max-height: calc(100svh - 84px);
     overflow-y: auto;
@@ -1160,9 +1184,6 @@ footer {
   }
   .coordinate {
     font-size: 9px;
-  }
-  .board-toolbar {
-    margin-top: 13px;
   }
   .lab-content {
     grid-template-columns: 1fr;
@@ -1364,7 +1385,7 @@ footer {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin: 0 0 8px;
+  margin: 0;
   font-weight: 700;
 }
 .board-status svg {
@@ -1373,8 +1394,6 @@ footer {
 .move-navigation button.return-to-live {
   background: var(--active-row);
   color: var(--text);
-  font-size: 13px;
-  font-weight: 700;
 }
 .game-result {
   margin: 8px 0 0;
@@ -1387,3 +1406,48 @@ footer {
   gap: 7px;
 }
 .exposure-piece .piece { font-size: 22px; }
+
+.analysis-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-inline: 10px;
+  font-size: 12px;
+}
+.analysis-controls button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+}
+.analysis-controls .switch-track {
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  width: 34px;
+  height: 20px;
+  padding: 2px;
+  border: 1px solid var(--muted);
+  border-radius: 999px;
+  background: var(--surface);
+}
+.analysis-controls .switch-track::before {
+  content: '';
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+.analysis-controls button[aria-checked='true'] .switch-track {
+  justify-content: flex-end;
+  border-color: var(--control-accent);
+  background: var(--control-accent);
+}
+.analysis-controls button[aria-checked='true'] .switch-track::before {
+  background: var(--surface);
+}

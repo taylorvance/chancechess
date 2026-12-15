@@ -9,6 +9,8 @@ import {
   FaChevronLeft,
   FaChevronRight,
   FaForwardStep,
+  FaMicroscope,
+  FaRotateLeft,
   FaTriangleExclamation,
 } from 'react-icons/fa6';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -21,6 +23,7 @@ import {
 import type { ThemePreference } from '@taylorvance/tv-shared-web/theme';
 import { chooseMove, stopBot } from './bot';
 import {
+  applyMove,
   captureOdds,
   Color,
   file,
@@ -39,6 +42,7 @@ import type {
   Contributor,
   Move,
   Odds,
+  Transition,
   TurnResult,
 } from './game/engine';
 import { formatPgn, parsePgn } from './game/pgn';
@@ -218,6 +222,63 @@ function ExposureSummary({
   );
 }
 
+function MoveList({
+  history,
+  initialMoveNumber,
+  cursor,
+  onSeek,
+}: {
+  history: TurnResult[];
+  initialMoveNumber: number;
+  cursor: number | null;
+  onSeek: (cursor: number) => void;
+}) {
+  const historyRef = useRef<HTMLOListElement>(null);
+  useEffect(() => {
+    const list = historyRef.current;
+    const active = list?.querySelector<HTMLElement>('[aria-current="step"]');
+    if (!list) return;
+    if (active)
+      list.scrollTop =
+        active.offsetTop - list.clientHeight / 2 + active.offsetHeight / 2;
+    else if (cursor === 0) list.scrollTop = 0;
+  }, [cursor, history.length]);
+
+  if (!history.length) return null;
+  return (
+    <ol className="move-log" ref={historyRef}>
+      {history.map((result, i) => (
+        <li key={i}>
+          {(result.color === Color.White || i === 0) && (
+            <span className="move-index">
+              {Math.floor(
+                (i + (history[0].color === Color.Black ? 1 : 0)) /
+                  2,
+              ) + initialMoveNumber}
+              .
+            </span>
+          )}
+          <button
+            className={`history-move ${result.color}`}
+            aria-current={cursor === i + 1 ? 'step' : undefined}
+            aria-label={`${i + 1}. ${moveLabel(result, { showOdds: false })}`}
+            onClick={() => onSeek(i + 1)}
+          >
+            <span>{result.notation}</span>
+            {result.captured && (
+              <small
+                className={`move-outcome ${result.success ? 'success' : 'miss'}`}
+              >
+                {result.success ? 'captured' : 'missed'}
+              </small>
+            )}
+          </button>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 export default function App() {
   const { themePreference, setThemePreference } = useThemePreference(playStorage, {
     applyToDocument: true,
@@ -226,6 +287,13 @@ export default function App() {
   const [restoredPlay] = useState(loadSavedPlay);
   const [session, setSession] = useState(restoredPlay.session);
   const [cursor, setCursor] = useState(restoredPlay.cursor);
+  const [analysis, setAnalysis] = useState<{
+    startCursor: number;
+    sourceCursor: number | null;
+    line: Transition[];
+    cursor: number;
+    missNext: boolean;
+  } | null>(null);
   const [selected, setSelected] = useState<number | null>(null);
   const [pending, setPending] = useState<Move | null>(null);
   const [captureDetail, setCaptureDetail] = useState<number | null>(null);
@@ -272,27 +340,35 @@ export default function App() {
         ?.focus({ preventScroll: true });
   }, [pending]);
   const fullReplay = useMemo(() => replay(session), [session]);
-  const { position, results } = useMemo(
+  const displayedReplay = useMemo(
     () =>
       cursor === session.moves.length ? fullReplay : replay(session, cursor),
     [session, cursor, fullReplay],
   );
-  const history = fullReplay.results;
+  const analyzing = analysis !== null;
+  const inVariation = analysis !== null && analysis.sourceCursor === null;
+  const viewCursor = inVariation ? analysis.cursor : (analysis?.sourceCursor ?? cursor);
+  const sourceCursor = inVariation ? Math.min(viewCursor, analysis.startCursor) : viewCursor;
+  const variation = analysis?.line.map((turn) => turn.result) ?? [];
+  const variationCursor = inVariation ? Math.max(0, viewCursor - analysis.startCursor) : 0;
+  const historyLength = inVariation
+    ? analysis.startCursor + variation.length
+    : fullReplay.results.length;
+  const sourceReplay = useMemo(
+    () => sourceCursor === cursor ? displayedReplay : replay(session, sourceCursor),
+    [sourceCursor, cursor, displayedReplay, session],
+  );
+  const position = analysis?.line[variationCursor - 1]?.position ?? sourceReplay.position;
   const initialMoveNumber = Math.max(
     1,
     Number(session.initialFen.trim().split(/\s+/)[5]) || 1,
   );
-  const historyRef = useRef<HTMLOListElement>(null);
-  useEffect(() => {
-    const list = historyRef.current;
-    const active = list?.querySelector<HTMLElement>('[aria-current="step"]');
-    if (!list) return;
-    if (active)
-      list.scrollTop =
-        active.offsetTop - list.clientHeight / 2 + active.offsetHeight / 2;
-    else if (cursor === 0) list.scrollTop = 0;
-  }, [cursor, history.length]);
-  const reviewing = cursor < session.moves.length;
+  const variationMoveNumber = initialMoveNumber + Math.floor(
+    ((analysis?.startCursor ?? 0) +
+      (fullReplay.results[0]?.color === Color.Black ? 1 : 0)) / 2,
+  );
+  const reviewing = !analyzing && cursor < session.moves.length;
+  const hasNext = viewCursor < historyLength;
   const allMoves = useMemo(() => legalMoves(position), [position]);
   const botColor =
     opponent === Opponent.Local
@@ -302,7 +378,8 @@ export default function App() {
         : Color.Black;
   const botTurn = position.turn === botColor && !position.winner && !reviewing;
   const botPaused = botFailure === position;
-  const botRequested = (botTurn || botRequest?.position === position) && !botPaused;
+  const botRequested =
+    !analyzing && (botTurn || botRequest?.position === position) && !botPaused;
   const botThinking =
     !attack && allMoves.length > 0 && botRequested;
   const canMove =
@@ -356,10 +433,31 @@ export default function App() {
       )
     : undefined;
   const threatColor = mainThreat?.piece.color === Color.White ? 'White' : 'Black';
-  const last = results.at(-1);
+  const last = variation[variationCursor - 1] ?? sourceReplay.results.at(-1);
   const missedMove = last?.success === false ? last.move : null;
 
   function commit(move: Move) {
+    if (analysis) {
+      const odds = captureOdds(position, move, session.config);
+      const turn = applyMove(
+        position,
+        move,
+        session.config,
+        odds ? !analysis.missNext : undefined,
+      );
+      setAnalysis({
+        ...analysis,
+        startCursor: sourceCursor,
+        sourceCursor: null,
+        line: [...analysis.line.slice(0, variationCursor), turn],
+        cursor: viewCursor + 1,
+        missNext: !odds && analysis.missNext,
+      });
+      clearBoardInteraction();
+      if (odds) setFeedback({ odds, result: turn.result });
+      setAnnouncement(moveLabel(turn.result));
+      return;
+    }
     if (botPaused) setError('');
     const next = {
       ...session,
@@ -503,6 +601,7 @@ export default function App() {
         seed || 'vibe-1',
         DEFAULT_PLAY_CONFIG,
       );
+      setAnalysis(null);
       setSession(next);
       setFeedback(null);
       setCursor(0);
@@ -515,20 +614,40 @@ export default function App() {
       setError(e instanceof Error ? e.message : 'Could not start game.');
     }
   }
-  function seek(value: number) {
+  function clearBoardInteraction() {
     setBotRequest(null);
     setAttack(null);
     setFeedback(null);
-    setCursor(value);
+    setCaptureDetail(null);
     setSelected(null);
     setPending(null);
   }
+  function seekOriginal(value: number) {
+    clearBoardInteraction();
+    if (analysis) setAnalysis({ ...analysis, sourceCursor: value });
+    else setCursor(value);
+  }
+  function seekVariation(value: number) {
+    clearBoardInteraction();
+    if (analysis) setAnalysis({ ...analysis, sourceCursor: null, cursor: value });
+  }
+  const seek = inVariation ? seekVariation : seekOriginal;
+  function enterAnalysis() {
+    clearBoardInteraction();
+    setAnalysis({ startCursor: cursor, sourceCursor: cursor, line: [], cursor, missNext: false });
+    setAnnouncement('');
+  }
+  function exitAnalysis() {
+    clearBoardInteraction();
+    setAnalysis(null);
+    setAnnouncement('');
+  }
   useHotkeys(
     [
-      { keys: 'left', callback: () => seek(Math.max(0, cursor - 1)) },
-      { keys: 'right', callback: () => seek(Math.min(session.moves.length, cursor + 1)) },
+      { keys: 'left', callback: () => seek(Math.max(0, viewCursor - 1)) },
+      { keys: 'right', callback: () => seek(Math.min(historyLength, viewCursor + 1)) },
       { keys: 'up, home', callback: () => seek(0) },
-      { keys: 'down, end', callback: () => seek(session.moves.length) },
+      { keys: 'down, end', callback: () => seek(historyLength) },
     ],
     {
       enabled: (event) =>
@@ -543,7 +662,7 @@ export default function App() {
             !!event.target.closest('.replay-bar, .move-log'))),
       preventDefault: true,
     },
-    [cursor, session.moves.length, pending],
+    [viewCursor, historyLength, pending, analysis],
   );
   function undo() {
     const count =
@@ -573,7 +692,9 @@ export default function App() {
       if (isPgn && (!next.config.selfDefense || !next.config.xraySupport))
         throw new Error('Browser PGN requires self-defense and x-ray support.');
       setSession(next);
-      seek(0);
+      setAnalysis(null);
+      clearBoardInteraction();
+      setCursor(0);
       setOpponent(Opponent.Local);
       setSeed(next.seed);
       setError('');
@@ -659,22 +780,7 @@ export default function App() {
       <main>
         <div className="play-layout">
           <section className="board-section" aria-label="Game board">
-            <p className="board-status" role="status">
-              {reviewing
-                ? 'Reviewing game'
-                : position.winner
-                  ? `${position.winner === Color.White ? 'White' : 'Black'} wins by king capture`
-                  : !allMoves.length
-                    ? 'No legal moves'
-                    : `${position.turn === Color.White ? 'White' : 'Black'} to move`}
-              {!reviewing && botThinking && (
-                <span className="bot-spinner" role="img" aria-label="Bot thinking" />
-              )}
-              {!reviewing && allMoves.length > 0 && !!kingExposure?.attackers.length && (
-                <FaTriangleExclamation role="img" aria-label="King threatened" />
-              )}
-            </p>
-            <div className={`board-frame${reviewing ? ' reviewing' : ''}`}>
+            <div className={`board-frame${reviewing || analysis ? ' reviewing' : ''}`}>
               <div className="board" aria-label="Chess board">
                 {orderedSquares.map((square, i) => {
                   const piece = position.board[square];
@@ -856,7 +962,7 @@ export default function App() {
                         aria-label={`Promote to ${kind}`}
                         onClick={() => {
                           const move = { ...pending, promotion: kind };
-                          setPromotion(kind);
+                          if (!analysis) setPromotion(kind);
                           commit(move);
                           requestAnimationFrame(() =>
                             squaresRef.current[move.to]?.focus({
@@ -884,56 +990,26 @@ export default function App() {
                 </div>
               )}
             </div>
-            <div className="board-toolbar">
-              <select
-                aria-label="Players"
-                value={opponent}
-                onChange={(e) => {
-                  const next = e.target.value as Opponent;
-                  setOpponent(next);
-                  if (next !== Opponent.Local)
-                    setFlipped(next === Opponent.BotWhite);
-                  setBotRequest(null);
-                  setBotFailure(null);
-                  setError('');
-                  setPending(null);
-                  setSelected(null);
-                }}
-              >
-                <option value={Opponent.BotBlack}>As White vs bot</option>
-                <option value={Opponent.BotWhite}>As Black vs bot</option>
-                <option value={Opponent.Local}>Two players</option>
-              </select>
-              <button
-                className="text-button"
-                disabled={
-                  !!position.winner ||
-                  reviewing ||
-                  botThinking ||
-                  !!attack ||
-                  !!pending ||
-                  !allMoves.length
-                }
-                onClick={() => {
-                  setBotFailure(null);
-                  setError('');
-                  setBotRequest({ position });
-                }}
-              >
-                {botPaused ? 'Retry bot' : 'Play for me'}
-              </button>
-              <button
-                className="text-button"
-                disabled={cursor === 0 || reviewing}
-                onClick={undo}
-              >
-                ↶ Undo
-              </button>
-            </div>
             <div className="play-announcement" role="status" aria-live="polite">
               {announcement}
             </div>
             <section className="replay-bar" aria-label="Replay controls">
+              <div className="replay-status">
+                <p className="board-status" role="status">
+                  {position.winner
+                    ? `${position.winner === Color.White ? 'White' : 'Black'} wins by king capture`
+                    : !allMoves.length
+                      ? 'No legal moves'
+                      : `${position.turn === Color.White ? 'White' : 'Black'} ${botThinking ? 'thinking…' : 'to move'}`}
+                  {!reviewing && botThinking && (
+                    <span className="bot-spinner" aria-hidden="true" />
+                  )}
+                  {!reviewing && allMoves.length > 0 && !!kingExposure?.attackers.length && (
+                    <FaTriangleExclamation role="img" aria-label="King threatened" />
+                  )}
+                </p>
+                <output aria-label="Replay position">{viewCursor} / {historyLength}</output>
+              </div>
               <div
                 className="move-navigation"
                 role="group"
@@ -941,32 +1017,32 @@ export default function App() {
               >
                 <button
                   aria-label="First turn"
-                  disabled={!cursor}
+                  disabled={!viewCursor}
                   onClick={() => seek(0)}
                 >
                   <FaBackwardStep aria-hidden="true" />
                 </button>
                 <button
                   aria-label="Previous turn"
-                  disabled={!cursor}
-                  onClick={() => seek(cursor - 1)}
+                  disabled={!viewCursor}
+                  onClick={() => seek(viewCursor - 1)}
                 >
                   <FaChevronLeft aria-hidden="true" />
                 </button>
                 <button
                   aria-label="Next turn"
-                  disabled={!reviewing}
-                  onClick={() => seek(cursor + 1)}
+                  disabled={!hasNext}
+                  onClick={() => seek(viewCursor + 1)}
                 >
                   <FaChevronRight aria-hidden="true" />
                 </button>
                 <button
                   aria-label="Latest turn"
                   className={reviewing ? 'return-to-live' : undefined}
-                  disabled={!reviewing}
-                  onClick={() => seek(session.moves.length)}
+                  disabled={!hasNext}
+                  onClick={() => seek(historyLength)}
                 >
-                  {reviewing ? 'Latest' : <FaForwardStep aria-hidden="true" />}
+                  <FaForwardStep aria-hidden="true" />
                 </button>
                 <button
                   aria-label="Flip board"
@@ -974,11 +1050,34 @@ export default function App() {
                 >
                   <FaArrowsUpDown aria-hidden="true" />
                 </button>
+                <button
+                  aria-label="Analysis mode"
+                  aria-pressed={analyzing}
+                  title={analyzing ? 'Exit analysis' : 'Analyze this position'}
+                  onClick={analyzing ? exitAnalysis : enterAnalysis}
+                >
+                  <FaMicroscope aria-hidden="true" />
+                </button>
               </div>
-              <output aria-label="Replay position">{cursor} / {session.moves.length}</output>
+              {analysis && (
+                <div className="analysis-controls">
+                  <strong>Analysis</strong>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={analysis.missNext}
+                    onClick={() =>
+                      setAnalysis({ ...analysis, missNext: !analysis.missNext })
+                    }
+                  >
+                    Miss next capture
+                    <span className="switch-track" aria-hidden="true" />
+                  </button>
+                </div>
+              )}
               {reviewing && (
                 <button
-                  className="text-button"
+                  className="text-button resume-button"
                   onClick={() => {
                     setSession({
                       ...session,
@@ -990,59 +1089,92 @@ export default function App() {
                   Continue from here
                 </button>
               )}
+              {!analysis && !reviewing && (
+                <div className="board-toolbar">
+                  <select
+                    aria-label="Players"
+                    value={opponent}
+                    onChange={(e) => {
+                      const next = e.target.value as Opponent;
+                      setOpponent(next);
+                      if (next !== Opponent.Local)
+                        setFlipped(next === Opponent.BotWhite);
+                      setBotRequest(null);
+                      setBotFailure(null);
+                      setError('');
+                      setPending(null);
+                      setSelected(null);
+                    }}
+                  >
+                    <option value={Opponent.BotBlack}>As White vs bot</option>
+                    <option value={Opponent.BotWhite}>As Black vs bot</option>
+                    <option value={Opponent.Local}>Two players</option>
+                  </select>
+                  <button
+                    className="text-button"
+                    disabled={
+                      !!position.winner ||
+                      botThinking ||
+                      !!attack ||
+                      !!pending ||
+                      !allMoves.length
+                    }
+                    onClick={() => {
+                      setBotFailure(null);
+                      setError('');
+                      setBotRequest({ position });
+                    }}
+                  >
+                    {botPaused ? 'Retry bot' : 'Play for me'}
+                  </button>
+                </div>
+              )}
             </section>
           </section>
           <aside className="side-panel">
             <section className="activity-panel">
-              <div className="section-heading">
-                <h3>Move record</h3>
-                <span>
-                  {history.length} {history.length === 1 ? 'turn' : 'turns'}
-                </span>
+              <div className="section-heading move-record-heading">
+                <h3>Moves</h3>
+                <button
+                  className="text-button undo-button"
+                  aria-label="Undo"
+                  title="Undo"
+                  disabled={cursor === 0 || reviewing || analyzing}
+                  onClick={undo}
+                >
+                  <FaRotateLeft aria-hidden="true" />
+                </button>
               </div>
               <div className="move-log-heading" aria-hidden="true">
                 <span />
                 <span>White</span>
                 <span>Black</span>
               </div>
-              {history.length ? (
-                <ol className="move-log" ref={historyRef}>
-                  {history.map((result, i) => (
-                    <li key={i}>
-                      {(result.color === Color.White || i === 0) && (
-                        <span className="move-index">
-                          {Math.floor(
-                            (i + (history[0].color === Color.Black ? 1 : 0)) /
-                              2,
-                          ) + initialMoveNumber}
-                          .
-                        </span>
-                      )}
-                      <button
-                        className={`history-move ${result.color}`}
-                        aria-current={cursor === i + 1 ? 'step' : undefined}
-                        aria-label={`${i + 1}. ${moveLabel(result, { showOdds: false })}`}
-                        onClick={() => seek(i + 1)}
-                      >
-                        <span>{result.notation}</span>
-                        {result.captured && (
-                          <small
-                            className={`move-outcome ${result.success ? 'success' : 'miss'}`}
-                          >
-                            {result.success ? 'captured' : 'missed'}
-                          </small>
-                        )}
-                      </button>
-                    </li>
-                  ))}
-                </ol>
-              ) : null}
+              <MoveList
+                history={fullReplay.results}
+                initialMoveNumber={initialMoveNumber}
+                cursor={sourceCursor}
+                onSeek={seekOriginal}
+              />
               {fullReplay.position.winner && (
                 <p className="game-result">
                   <strong>{fullReplay.position.winner === Color.White ? '1–0' : '0–1'}</strong>
                 </p>
               )}
             </section>
+            {analysis && (
+              <section className="activity-panel" aria-label="Analysis variation">
+                <div className="section-heading">
+                  <h3>Analysis line</h3>
+                </div>
+                <MoveList
+                  history={variation}
+                  initialMoveNumber={variationMoveNumber}
+                  cursor={inVariation ? variationCursor : null}
+                  onSeek={(turn) => seekVariation(analysis.startCursor + turn)}
+                />
+              </section>
+            )}
             {(pending || preview || shownExposure) && (
               <section className="decision-panel">
                 {(pending || preview) && (
@@ -1146,13 +1278,13 @@ export default function App() {
                         pieces={[preview.selfDefense]}
                       />
                     )}
-                    {(outcome || preview.target !== displayedMove!.to) && (
+                    {(outcome?.roll != null || preview.target !== displayedMove!.to) && (
                       <p className="muted small">
                         {preview.target !== displayedMove!.to
                           ? `En passant at ${squareName(displayedMove!.to)}; captures ${squareName(preview.target)}. `
                           : ''}
-                        {outcome
-                          ? `Roll ${(outcome.roll! * 100).toFixed(2)}; need < ${(outcome.probability * 100).toFixed(2)}.`
+                        {outcome?.roll != null
+                          ? `Roll ${(outcome.roll * 100).toFixed(2)}; need < ${(outcome.probability * 100).toFixed(2)}.`
                           : ''}
                       </p>
                     )}

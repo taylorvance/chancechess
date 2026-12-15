@@ -65,6 +65,10 @@ better odds at the cost of exposing it to retaliation.
   the selected move. Use algebraic notation without check markers and label capture
   attempts “captured” or “missed.” Navigation preserves the full
   record and randomness; Continue from here explicitly discards later turns.
+- Analysis starts a temporary line from the displayed position. Apply the usual
+  movement and odds rules with assumed capture success or a one-shot forced miss.
+  Quiet moves leave a forced miss armed. Analysis uses no rolls and preserves
+  the game record and replay cursor.
 - Draw handling remains open: repetition and a no-progress limit need to account
   for failed captures and distinguish identical boards with different move rights.
   Candidate to evaluate, not implemented: threefold repetition for positions

@@ -155,6 +155,11 @@ try {
   await closeSettings();
   const boardStatus = page.locator('.board-status');
   assert.equal(await boardStatus.innerText(), 'White to move');
+  const boardBox = await page.locator('.board-frame').boundingBox();
+  const statusBox = await boardStatus.boundingBox();
+  const replayBox = await page.locator('.move-navigation').boundingBox();
+  assert.ok(boardBox.y + boardBox.height <= statusBox.y);
+  assert.ok(statusBox.y + statusBox.height <= replayBox.y);
   await button('e2 white pawn').click();
   await button('e4 empty, available move').click();
   assert.equal(await boardStatus.innerText(), 'Black to move');
@@ -162,8 +167,14 @@ try {
     await page.locator('.history-move[aria-current]').innerText(),
     'e4',
   );
+  const replayCounter = page.getByLabel('Replay position');
+  const liveCounterBox = await replayCounter.boundingBox();
+  const latestIcon = button('Latest turn').locator('svg');
+  const liveIconBox = await latestIcon.boundingBox();
   await button('First turn').click();
-  assert.equal(await boardStatus.innerText(), 'Reviewing game');
+  assert.deepEqual(await replayCounter.boundingBox(), liveCounterBox);
+  assert.deepEqual(await latestIcon.boundingBox(), liveIconBox);
+  assert.equal(await boardStatus.innerText(), 'White to move');
   assert.equal(await page.locator('.move-log li').count(), 1);
   await button('Latest turn').click();
   await page.evaluate(() => document.activeElement?.blur());
@@ -194,7 +205,8 @@ try {
   assert.equal(await page.getByLabel('Replay position').innerText(), '0 / 1');
   await page.keyboard.press('End');
   assert.equal(await page.getByLabel('Replay position').innerText(), '1 / 1');
-  await button('↶ Undo').click();
+  const undoButton = page.locator('.move-record-heading').getByRole('button', { name: 'Undo' });
+  await undoButton.click();
   assert.equal(await page.locator('.move-log li').count(), 0);
 
   await load('r6k/8/8/8/8/8/8/K7 w - - 0 1');
@@ -280,9 +292,78 @@ try {
   assert.equal(await missBadge.count(), 1, 'reviewing the missed turn restores the badge');
   await load(record);
   assert.equal(await missBadge.count(), 0);
+
+  const analysisMode = button('Analysis mode');
+  assert.equal(await analysisMode.getAttribute('aria-pressed'), 'false');
+  await analysisMode.scrollIntoViewIfNeeded();
+  const analysisButtonBox = await analysisMode.boundingBox();
+  const reviewCounterBox = await replayCounter.boundingBox();
+  const toggleAnalysisAtSamePoint = () => page.mouse.click(
+    analysisButtonBox.x + analysisButtonBox.width / 2,
+    analysisButtonBox.y + analysisButtonBox.height / 2,
+  );
+  await toggleAnalysisAtSamePoint();
+  assert.equal(await analysisMode.getAttribute('aria-pressed'), 'true');
+  assert.deepEqual(await analysisMode.boundingBox(), analysisButtonBox);
+  assert.deepEqual(await replayCounter.boundingBox(), reviewCounterBox);
+  await toggleAnalysisAtSamePoint();
+  assert.equal(await analysisMode.getAttribute('aria-pressed'), 'false');
+  assert.deepEqual(await analysisMode.boundingBox(), analysisButtonBox);
+  await toggleAnalysisAtSamePoint();
+  const analysisLine = page.getByRole('region', { name: 'Analysis variation' });
+  await analysisLine.waitFor();
+  const originalMiss = button('1. Qxc5 · missed');
+  await originalMiss.waitFor();
+  const latestTurn = button('Latest turn');
+  assert.equal(await latestTurn.locator('svg').count(), 1);
+  assert.equal(await latestTurn.innerText(), '');
+  assert.equal(await page.locator('.board-frame.reviewing').count(), 1);
+  const missNext = page.getByRole('switch', { name: 'Miss next capture' });
+  await missNext.click();
+  await button('d4 white queen').click();
+  await button('d5 empty, available move').click();
+  await button('h8 black king').click();
+  await button('h7 empty, available move').click();
+  assert.equal(await missNext.isChecked(), true);
+  await button('d5 white queen').click();
+  await page.getByRole('button', { name: /^c5 black pawn, capture / }).click();
+  assert.equal(await missNext.isChecked(), false);
+  assert.equal(await missBadge.count(), 1);
+  assert.doesNotMatch(await page.locator('.decision-panel').innerText(), /Roll /);
+  await button('Previous turn').click();
+  await button('d5 white queen').click();
+  await page.getByRole('button', { name: /^c5 black pawn, capture / }).click();
+  await button('c5 white queen').waitFor();
+  assert.equal(await missBadge.count(), 0);
+  await originalMiss.click();
+  await button('d4 white queen').waitFor();
+  assert.equal(await missBadge.count(), 1);
+  await analysisLine.locator('.history-move').last().click();
+  await button('c5 white queen').waitFor();
+  await analysisMode.click();
+  assert.equal(await analysisMode.getAttribute('aria-pressed'), 'false');
+  assert.equal(await missNext.count(), 0);
+  await button('d4 white queen').waitFor();
+  assert.equal(await shownRecord(), record);
+  assert.equal(await page.locator('.replay-bar output').innerText(), '0 / 1');
+
   await button('Next turn').click();
   assert.equal(await missBadge.count(), 1, 'replay restores the miss');
   assert.deepEqual(await shownRecord(), record);
+  await analysisMode.click();
+  await button('h8 black king').click();
+  await button('h7 empty, available move').click();
+  assert.equal(await replayCounter.innerText(), '2 / 2');
+  await button('Previous turn').click();
+  assert.equal(await missBadge.count(), 1);
+  await page.keyboard.press('ArrowLeft');
+  await button('d4 white queen').waitFor();
+  assert.equal(await replayCounter.innerText(), '0 / 2');
+  assert.equal(await missBadge.count(), 0);
+  await button('Latest turn').click();
+  await button('h7 black king').waitFor();
+  await analysisMode.click();
+  assert.equal(await missBadge.count(), 1);
   await button('Previous turn').click();
   await button('Continue from here').click();
   assert.equal(await page.locator('.move-log li').count(), 0);
@@ -376,8 +457,9 @@ try {
   await button('e2 white pawn').click();
   await button('e4 empty, available move').click();
   await page.waitForRequest('**/engine/fairy-stockfish.js');
-  const spinner = boardStatus.getByRole('img', { name: 'Bot thinking' });
+  const spinner = boardStatus.locator('.bot-spinner');
   await spinner.waitFor({ state: 'visible' });
+  assert.equal(await boardStatus.innerText(), 'Black thinking…');
   assert.equal(await button('Play for me').isDisabled(), true);
   assert.equal(await spinner.evaluate((element) => element.offsetWidth), 12);
   await button('New game').click();
@@ -430,7 +512,9 @@ try {
       'Previous turn',
       'Next turn',
       'Latest turn',
+      'Analysis mode',
       'Play for me',
+      'Undo',
     ]) {
       const box = await button(name).boundingBox();
       assert.ok(box.width >= 44 && box.height >= 44);

@@ -34,7 +34,7 @@ Appearance in Settings cycles through System, Light, and Dark. It defaults to
 System. Changes apply immediately and are saved in this browser.
 
 Select a piece, then click a destination to move or attempt a capture immediately.
-Percentages mark available captures. The status above the board shows whose turn it is. A gold badge on the selected piece shows the highest incoming capture odds, and matching borders mark all attackers tied at those odds. Piece exposure identifies the attacker and capture notation. With nothing selected, only the king of the side to
+Percentages mark available captures. The status below the board shows whose turn it is. A gold badge on the selected piece shows the highest incoming capture odds, and matching borders mark all attackers tied at those odds. Piece exposure identifies the attacker and capture notation. With nothing selected, only the king of the side to
 move gets a threat warning.
 Expand Piece exposure to see all enemy capturers and friendly defenders, or use
 Capture details to inspect an available target before attacking. A compact hint
@@ -100,6 +100,15 @@ at the top of the sidebar during review and highlights the selected move. Moves
 use algebraic notation without check markers. Capture attempts show “captured” or
 “missed.” Continue from here explicitly replaces later history.
 Undo restores the random state, so retrying reproduces its roll.
+
+The microscope beside the replay arrows opens Analysis from the displayed
+position. The move record stays visible alongside the hypothetical line. Click
+a recorded move to revisit it or start a new line there. Play either side and
+use the arrows to step through the selected line, including the recorded moves
+that led to the variation. Captures succeed by default. **Miss next capture** forces one miss and
+switches off after the attempt. Quiet moves leave it on. Odds and contributors
+still reflect Chance Chess rules. Tap the microscope again to return to the
+original position and discard the temporary line. Analysis uses no rolls.
 
 A failed capture in PGN has a `~` suffix (`Qxc5~`) and still spends a turn.
 A `Seed` tag lets import regenerate rolls and flag an outcome mismatch. Remove
