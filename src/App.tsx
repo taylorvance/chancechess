@@ -693,8 +693,6 @@ export default function App() {
                   const missedHere = missedMove?.to === square;
                   const showMiss =
                     missedHere && capturePercent === null && threatPercent === null;
-                  const capturedHere =
-                    feedback?.result.success && feedback.result.move.to === square;
                   const label = `${squareName(square)}${piece ? ` ${piece.color} ${piece.kind}` : ' empty'}${destination ? (capturePercent !== null ? `, capture ${capturePercent} percent` : ', available move') : ''}`;
                   const description = [
                     missedHere &&
@@ -726,7 +724,6 @@ export default function App() {
                           ? 'last-move'
                           : '',
                         last?.move.from === square ? 'last-move-origin' : '',
-                        capturedHere ? 'capture-success' : '',
                         missedHere ? 'capture-failure' : '',
                         warnedAttackers?.some((attacker) => attacker.square === square)
                           ? 'threat-source'
@@ -756,12 +753,9 @@ export default function App() {
                         </span>
                       )}
                       {piece && <PieceGlyph piece={piece} />}
-                      {(showMiss || capturedHere) && (
-                        <span
-                          className="capture-badge"
-                          aria-hidden="true"
-                        >
-                          {showMiss ? 'Miss' : '✓'}
+                      {showMiss && (
+                        <span className="capture-badge" aria-hidden="true">
+                          Miss
                         </span>
                       )}
                       {threatPercent !== null && (

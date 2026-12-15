@@ -444,7 +444,7 @@ h3 {
   border: var(--square-outline-width) solid var(--threat-outline);
   pointer-events: none;
 }
-.square.threat-source:is(.capture-failure, .capture-success)::after {
+.square.threat-source.capture-failure::after {
   inset: var(--square-outline-width);
 }
 .threat-odds {
@@ -605,9 +605,6 @@ h3 {
 .probability.outcome-failure > span {
   color: inherit;
 }
-.square.capture-success {
-  box-shadow: inset 0 0 0 var(--square-outline-width) #287446;
-}
 .square.capture-failure:not(.selected, .pending) {
   box-shadow: inset 0 0 0 var(--square-outline-width) #b24737;
 }
@@ -618,16 +615,13 @@ h3 {
   left: 2px;
   border-radius: 3px;
   padding: 2px 3px;
-  background: #287446;
+  background: #b24737;
   color: #fff;
   font:
     700 10px/1 'DM Sans',
     sans-serif;
   pointer-events: none;
   animation: capture-pop 0.25s ease-out;
-}
-.capture-failure .capture-badge {
-  background: #b24737;
 }
 .square:has(.capture-badge) .board-odds,
 .square:has(.capture-badge):has(.board-odds) .file-label {

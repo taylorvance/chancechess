@@ -82,8 +82,8 @@ cancels a pending attack without adding a move.
 
 The game, replay position, and preferences automatically save in this browser
 through tv-shared's project-scoped storage. Refresh and development hot updates
-restore them, including the Miss badge for a displayed missed turn. Selection, capture previews, dialogs,
-and success flashes are temporary.
+restore them, including the Miss badge for a displayed missed turn. Selection,
+capture previews, dialogs, and roll details are temporary.
 In development builds, Settings can clear this project’s saved game and
 preferences and reload with defaults.
 Start new game explicitly to reset the board; clearing browser storage also removes
