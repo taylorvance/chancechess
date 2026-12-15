@@ -273,6 +273,12 @@ h3 {
 .square.last-move.dark-square {
   background: #92b9e4;
 }
+.square.last-move-origin.light-square {
+  background: #b4d1f3;
+}
+.square.last-move-origin.dark-square {
+  background: #a6c9ef;
+}
 .square.selected {
   background: #a5cdff;
   box-shadow: inset 0 0 0 3px #255d94;
@@ -596,20 +602,31 @@ h3 {
 .capture-badge {
   position: absolute;
   z-index: 4;
-  top: 3px;
-  right: 3px;
+  bottom: 2px;
+  left: 2px;
   border-radius: 3px;
-  padding: 3px 5px;
+  padding: 2px 3px;
   background: #287446;
   color: #fff;
   font:
-    700 10px 'DM Sans',
+    700 10px/1 'DM Sans',
     sans-serif;
   pointer-events: none;
   animation: capture-pop 0.25s ease-out;
 }
 .capture-failure .capture-badge {
   background: #b24737;
+}
+.square:has(.capture-badge) .board-odds,
+.square:has(.capture-badge):has(.board-odds) .file-label {
+  bottom: 18px;
+}
+@container (max-width: 300px) {
+  .capture-badge {
+    left: 1px;
+    padding-inline: 2px;
+    font-size: 9px;
+  }
 }
 @keyframes capture-pop {
   from {

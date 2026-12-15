@@ -683,6 +683,8 @@ export default function App() {
                     ? Math.round(incoming.probability * 100)
                     : null;
                   const missedHere = missedMove?.to === square;
+                  const showMiss =
+                    missedHere && capturePercent === null && threatPercent === null;
                   const capturedHere =
                     feedback?.result.success && feedback.result.move.to === square;
                   const label = `${squareName(square)}${piece ? ` ${piece.color} ${piece.kind}` : ' empty'}${destination ? (capturePercent !== null ? `, capture ${capturePercent} percent` : ', available move') : ''}`;
@@ -715,6 +717,7 @@ export default function App() {
                         last && [last.move.from, last.move.to].includes(square)
                           ? 'last-move'
                           : '',
+                        last?.move.from === square ? 'last-move-origin' : '',
                         capturedHere ? 'capture-success' : '',
                         missedHere ? 'capture-failure' : '',
                       ]
@@ -742,12 +745,12 @@ export default function App() {
                         </span>
                       )}
                       {piece && <PieceGlyph piece={piece} />}
-                      {(missedHere || capturedHere) && (
+                      {(showMiss || capturedHere) && (
                         <span
                           className="capture-badge"
                           aria-hidden="true"
                         >
-                          {missedHere ? 'Miss' : '✓'}
+                          {showMiss ? 'Miss' : '✓'}
                         </span>
                       )}
                       {threatPercent !== null && (
