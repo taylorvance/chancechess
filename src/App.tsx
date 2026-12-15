@@ -537,6 +537,8 @@ export default function App() {
         !recordDialogRef.current?.open &&
         (event.key === 'ArrowLeft' ||
           event.key === 'ArrowRight' ||
+          event.key === 'ArrowUp' ||
+          event.key === 'ArrowDown' ||
           (event.target instanceof Element &&
             !!event.target.closest('.replay-bar, .move-log'))),
       preventDefault: true,

@@ -59,9 +59,8 @@ better odds at the cost of exposing it to retaliation.
   replay outcomes. Mark a miss on the attempted destination whenever that turn
   is displayed, including after restore and during replay.
 - History navigation uses familiar first/back/forward/latest controls below the
-  board. Use ←/→ to step through moves, including after clicking the board.
-  With focus on the move list or replay controls, ↑/↓ or Home/End jump to the
-  start/latest position.
+  board. Use ←/→ to step through moves and ↑/↓ to jump to the start/latest position
+  from anywhere in the play view. Home/End also work from the move list and replay controls.
   A chronological White/Black move list remains visible during review and marks
   the selected move. Use algebraic notation without check markers and label capture
   attempts “captured” or “missed.” Navigation preserves the full

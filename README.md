@@ -93,8 +93,9 @@ Open Game record beside the move history to see the Chance Chess PGN. The text s
 selected so you can copy it or paste another record over it.
 Import recomputes every turn using the current rules and seed, and lets you continue from a
 prior position. First/back/forward/latest buttons below the board step through history;
-Use ←/→ to step through moves, including after clicking the board. With focus on
-the move list or replay controls, ↑/↓ or Home/End jump to the start/latest position. The chronological White/Black move list stays
+Use ←/→ to step through moves and ↑/↓ to jump to the start/latest position
+from anywhere in the play view. Home/End also work from the move
+list and replay controls. The chronological White/Black move list stays
 at the top of the sidebar during review and highlights the selected move. Moves
 use algebraic notation without check markers. Capture attempts show “captured” or
 “missed.” Continue from here explicitly replaces later history.
