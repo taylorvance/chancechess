@@ -42,7 +42,7 @@ const { values: args } = parseArgs({
 });
 if (args.help) {
   console.log(
-    'Chance Chess experiment harness\n\nExplore weighted contributors with a configurable self bonus.\n\nnpm run experiment -- [--games 20] [--max-plies 120] [--seed experiment-1]\n  [--scenario all|opening|commitment|formation|exchange|self-defense|battery]\n  [--alpha 0.5] [--multiplier 2] [--king-value 1] [--self-bonus 1.5] [--self-defense] [--xray-support] [--json]\n  [--inspect]                       Inspect authored captures without bot play\n  [--record /tmp/chance-record.json]   Save the first run for browser replay\n  [--replay /tmp/chance-record.json]   Inspect a PGN or JSON record\n\nFairy-Stockfish self-play (assumes captures succeed); capped/immobile runs are unresolved, not draws.',
+    'Chance Chess experiment harness\n\nExplore weighted contributors with a configurable self bonus.\n\nnpm run experiment -- [--games 20] [--max-plies 120] [--seed experiment-1]\n  [--scenario all|opening|commitment|formation|exchange|self-defense|battery]\n  [--alpha 0.5] [--multiplier 2] [--king-value 1] [--self-bonus 1.5] [--self-defense] [--xray-support] [--json]\n  [--inspect]                       Inspect authored captures without bot play\n  [--record /tmp/chance-record.json]   Save the first run for browser replay\n  [--replay /tmp/chance-record.json]   Inspect a PGN or JSON record\n\nFairy-Stockfish self-play (assumes captures succeed); fivefold repetition draws automatically. Capped and immobile runs are unresolved.',
   );
 } else if (args.replay) {
   const text = readFileSync(args.replay, 'utf8').trim();
@@ -101,6 +101,7 @@ if (args.help) {
       }
       let whiteWins = 0,
         blackWins = 0,
+        draws = 0,
         attempts = 0,
         failures = 0,
         captures = 0,
@@ -113,7 +114,7 @@ if (args.help) {
           config,
         );
         let position = replay(session).position;
-        for (let ply = 0; ply < maxPlies && !position.winner; ply++) {
+        for (let ply = 0; ply < maxPlies && !position.winner && !position.draw; ply++) {
           const move = await bot!.chooseMove(position);
           if (!move) break;
           session.moves.push(move);
@@ -131,6 +132,7 @@ if (args.help) {
         }
         if (position.winner === Color.White) whiteWins++;
         if (position.winner === Color.Black) blackWins++;
+        if (position.draw) draws++;
         first ??= session;
       }
       rows.push({
@@ -140,7 +142,8 @@ if (args.help) {
         xraySupport: config.xraySupport,
         whiteWins,
         blackWins,
-        unresolved: games - whiteWins - blackWins,
+        draws,
+        unresolved: games - whiteWins - blackWins - draws,
         attempts,
         failures,
         captures,

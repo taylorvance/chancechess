@@ -1,6 +1,8 @@
 import {
   applyMove,
   captureSquare,
+  canClaimDraw,
+  claimDraw,
   Color,
   fromFen,
   legalMoves,
@@ -43,6 +45,7 @@ function fullmove(fen: string): number {
 function resultToken(position: Position): string {
   if (position.winner === Color.White) return '1-0';
   if (position.winner === Color.Black) return '0-1';
+  if (position.draw) return '1/2-1/2';
   return '*';
 }
 
@@ -152,6 +155,10 @@ export function parsePgn(text: string, continuationSeed = 'vibe-1'): Session {
     );
     if (position.turn === Color.Black) number++;
     position = transition.position;
+  }
+  if (declaredResult === '1/2-1/2' && canClaimDraw(position)) {
+    session.drawClaimed = true;
+    position = claimDraw(position);
   }
   if (declaredResult !== resultToken(position))
     throw new Error(

@@ -72,16 +72,13 @@ better odds at the cost of exposing it to retaliation.
   movement and odds rules with assumed capture success or a one-shot forced miss.
   Quiet moves leave a forced miss armed. Analysis uses no rolls and preserves
   the game record and replay cursor.
-- Draw handling remains open: repetition and a no-progress limit need to account
-  for failed captures and distinguish identical boards with different move rights.
-  Candidate to evaluate, not implemented: threefold repetition for positions
-  reached by actual moves, excluding failed-capture turns from the count; compare
-  sixfold if threefold cuts meaningful play short. Include side to move, castling,
-  and en passant rights in position identity; keep simulation budget cutoffs
-  distinct from adjudicated game draws. Another candidate is to require a different
-  move after repeated failed captures instead of ending the game; the threshold,
-  scope of the restriction, reset condition, and behavior when no alternative exists
-  remain unresolved. No retry restriction is implemented.
+- The side to move can claim a draw when the current position has occurred
+  three times. Five occurrences end the game automatically. Count the starting
+  position and each position reached by a successful move. A failed capture
+  spends the turn and adds no occurrence. Position identity includes the pieces,
+  side to move, castling rights, and any available en passant capture.
+  No-progress rules and retry restrictions remain open.
+
 
 ## Capture Odds
 
@@ -160,7 +157,9 @@ overrides as tags. Browser play requires both switches enabled.
 Moves use the engine's algebraic notation without check markers. Append `~` to a
 failed capture, including en passant and promotion attempts. Start numbering from
 the FEN fullmove number when supplied (otherwise 1). End with `1-0` or `0-1`
-after king capture, or `*` for an unresolved game. For example:
+after king capture, `1/2-1/2` after a repetition draw, or `*` for an unresolved
+game. On import, a drawn result at a claimable position records the claim if
+the game has yet to end automatically. For example:
 
 ```pgn
 [Variant "Chance Chess"]
@@ -218,5 +217,5 @@ Games and preferences persist locally through tv-shared storage. The browser cop
 
 Tune α, k, self bonus, self-defense, and x-ray support on the included small
 contested positions. Configuration and seeded game
-records can be shared between UI and harness. Turn-capped or immobile harness
-runs are unresolved; they do not establish draw rules. See README.md for commands.
+records can be shared between UI and harness. The harness reports automatic repetition draws. Turn-capped or immobile runs
+remain unresolved. See README.md for commands.

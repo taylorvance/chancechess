@@ -24,6 +24,7 @@ import type { ThemePreference } from '@taylorvance/tv-shared-web/theme';
 import { chooseMove, stopBot } from './bot';
 import {
   applyMove,
+  canClaimDraw,
   captureOdds,
   Color,
   file,
@@ -372,14 +373,22 @@ export default function App() {
       : opponent === Opponent.BotWhite
         ? Color.White
         : Color.Black;
-  const botTurn = position.turn === botColor && !position.winner && !reviewing;
+  const gameOver = !!(position.winner || position.draw);
+  const botTurn = position.turn === botColor && !gameOver && !reviewing;
+  const claimAvailable =
+    !analyzing &&
+    !reviewing &&
+    !attack &&
+    !pending &&
+    !botTurn &&
+    canClaimDraw(position);
   const botPaused = botFailure === position;
   const botRequested =
     !analyzing && (botTurn || botRequest?.position === position) && !botPaused;
   const botThinking =
     !attack && allMoves.length > 0 && botRequested;
   const canMove =
-    !position.winner &&
+    !gameOver &&
     !attack &&
     !reviewing &&
     !botThinking;
@@ -426,16 +435,16 @@ export default function App() {
   const displayedMove = attack?.result.move ?? inspectedMove ?? outcome?.move;
   const shownExposure = !preview && !pending ? exposure : null;
   const kingExposure = useMemo(() => {
-    if (position.winner) return null;
+    if (gameOver) return null;
     const kingSquare = position.board.findIndex(
       (piece) => piece?.kind === Kind.King && piece.color === position.turn,
     );
     return kingSquare < 0
       ? null
       : pieceExposure(position, kingSquare, session.config);
-  }, [position, session.config]);
+  }, [gameOver, position, session.config]);
   const boardExposure =
-    attack || pending || position.winner ? null : (exposure ?? kingExposure);
+    attack || pending || gameOver ? null : (exposure ?? kingExposure);
   const mainThreat = boardExposure?.attackers[0];
   const warnedThreat = selected === boardExposure?.square ? mainThreat : undefined;
   const warnedAttackers = warnedThreat
@@ -670,6 +679,7 @@ export default function App() {
         : 1;
     const next = {
       ...session,
+      drawClaimed: undefined,
       moves: session.moves.slice(0, Math.max(0, cursor - count)),
     };
     setSession(next);
@@ -739,31 +749,17 @@ export default function App() {
             <div className="rules-content">
               <p>Capture the king to win. Check is ignored.</p>
               <p>
-                Captures use the shown odds. A miss spends your turn; both
-                pieces stay put.
+                Each capture shows its chance of success. A miss spends your
+                turn and leaves both pieces in place.
               </p>
               <p>
-                Percentages mark captures you can try. The amber strip shows
-                the strongest capture threat to the selected piece. With no selection it warns about an exposed king.
+                Capture odds depend on combined attack and defense. Batteries
+                such as doubled rooks add support.
               </p>
               <p>
-                Capture odds depend on the ratio of combined attacking
-                strength to combined defending strength. More attacking
-                strength raises the odds; more defending strength lowers
-                them. Pieces in a battery count too—for example, both
-                doubled rooks.
-              </p>
-              <p>
-                Castling may cross attacked squares. En passant counts
-                influence at the landing square, plus the captured pawn’s
-                self-defense.
-              </p>
-              <p>No draw rules yet.</p>
-              <p>
-                Bot assumes captures succeed.{' '}
-                <a href={`${import.meta.env.BASE_URL}engine/SOURCE.md`}>
-                  Fairy-Stockfish source &amp; license
-                </a>
+                Claim a draw when the same position occurs three times. Five
+                occurrences end the game automatically. Misses add no
+                occurrences.
               </p>
             </div>
           </details>
@@ -998,9 +994,11 @@ export default function App() {
                 <p className="board-status" role="status">
                   {position.winner
                     ? `${position.winner === Color.White ? 'White' : 'Black'} wins by king capture`
-                    : !allMoves.length
-                      ? 'No legal moves'
-                      : `${position.turn === Color.White ? 'White' : 'Black'} ${botThinking ? 'thinking…' : 'to move'}`}
+                    : position.draw
+                      ? `Draw by ${position.draw}`
+                      : !allMoves.length
+                        ? 'No legal moves'
+                        : `${position.turn === Color.White ? 'White' : 'Black'} ${botThinking ? 'thinking…' : 'to move'}`}
                   {!reviewing && botThinking && (
                     <span className="bot-spinner" aria-hidden="true" />
                   )}
@@ -1081,12 +1079,24 @@ export default function App() {
                   onClick={() => {
                     setSession({
                       ...session,
+                      drawClaimed: undefined,
                       moves: session.moves.slice(0, cursor),
                     });
                     setAnnouncement('Resumed.');
                   }}
                 >
                   Continue from here
+                </button>
+              )}
+              {claimAvailable && (
+                <button
+                  className="text-button resume-button"
+                  onClick={() => {
+                    clearBoardInteraction();
+                    setSession({ ...session, drawClaimed: true });
+                  }}
+                >
+                  Claim draw
                 </button>
               )}
               {!analysis && !reviewing && (
@@ -1113,7 +1123,7 @@ export default function App() {
                   <button
                     className="text-button"
                     disabled={
-                      !!position.winner ||
+                      gameOver ||
                       botThinking ||
                       !!attack ||
                       !!pending ||
@@ -1156,9 +1166,9 @@ export default function App() {
                 cursor={sourceCursor}
                 onSeek={seekOriginal}
               />
-              {fullReplay.position.winner && (
+              {(fullReplay.position.winner || fullReplay.position.draw) && (
                 <p className="game-result">
-                  <strong>{fullReplay.position.winner === Color.White ? '1–0' : '0–1'}</strong>
+                  <strong>{fullReplay.position.draw ? '½–½' : fullReplay.position.winner === Color.White ? '1–0' : '0–1'}</strong>
                 </p>
               )}
             </section>
@@ -1362,6 +1372,9 @@ export default function App() {
               />
             </label>
             <MathWorkbench config={session.config} />
+            <a href={`${import.meta.env.BASE_URL}engine/SOURCE.md`}>
+              Fairy-Stockfish source &amp; license
+            </a>
           </div>
           {import.meta.env.DEV && (
             <button

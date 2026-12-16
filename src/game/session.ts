@@ -1,4 +1,10 @@
-import { applyMove, DEFAULT_CONFIG, fromFen, validateConfig } from './engine';
+import {
+  applyMove,
+  claimDraw,
+  DEFAULT_CONFIG,
+  fromFen,
+  validateConfig,
+} from './engine';
 import type { Config, Move, Position, TurnResult } from './engine';
 
 type RecordedMove = Move & { recordedCapture?: boolean };
@@ -8,6 +14,7 @@ export interface Session {
   seed: string;
   config: Config;
   moves: RecordedMove[];
+  drawClaimed?: true;
 }
 export function createSession(
   initialFen: string,
@@ -46,6 +53,8 @@ export function replay(
     position = transition.position;
     results.push(transition.result);
   }
+  if (count >= session.moves.length && session.drawClaimed)
+    position = claimDraw(position);
   return { position, results };
 }
 export function parseSession(text: string): Session {
@@ -70,6 +79,10 @@ export function parseSession(text: string): Session {
       throw new Error('Invalid capture outcome in record.');
   }
   session.moves = data.moves;
+  if (data.drawClaimed !== undefined) {
+    if (data.drawClaimed !== true) throw new Error('Invalid draw claim in record.');
+    session.drawClaimed = true;
+  }
   replay(session); // Reject illegal histories before making them playable.
   return session;
 }

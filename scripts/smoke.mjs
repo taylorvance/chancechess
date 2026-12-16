@@ -493,6 +493,21 @@ try {
   await page.unroute('**/engine/fairy-stockfish.js');
   await page.getByLabel('Players', { exact: true }).selectOption('local');
 
+  const repetitionPgn = '[Variant "Chance Chess"]\n\n1. Nf3 Nf6 2. Ng1 Ng8 3. Nf3 Nf6 4. Ng1 Ng8';
+  await load(`${repetitionPgn} *`);
+  await button('Latest turn').click();
+  await button('Claim draw').click();
+  assert.equal(await boardStatus.innerText(), 'Draw by threefold repetition');
+  assert.match(await shownRecord(), /1\/2-1\/2$/);
+  await page.reload();
+  await page.getByText('Draw by threefold repetition', { exact: true }).waitFor();
+  await button('Previous turn').click();
+  await button('Continue from here').click();
+  assert.match(await shownRecord(), /\*$/);
+  await load(`${repetitionPgn} 5. Nf3 Nf6 6. Ng1 Ng8 7. Nf3 Nf6 8. Ng1 Ng8 1/2-1/2`);
+  await button('Latest turn').click();
+  assert.equal(await boardStatus.innerText(), 'Draw by fivefold repetition');
+
   // Imported flags cannot turn off browser rules; New game always opens normally.
   await load(
     JSON.stringify({
@@ -571,19 +586,22 @@ try {
   assert.equal(await page.locator('.influence-count').count(), 0);
   // Keep the complete record while navigating a longer history, including
   // black-to-move FENs and scrolling the selected move into view.
+  const knightLoop = [
+    { from: 57, to: 42 },
+    { from: 1, to: 18 },
+    { from: 42, to: 57 },
+    { from: 18, to: 1 },
+  ];
   const navigationRecord = {
     ...jsonRecord,
     initialFen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR b KQkq - 0 7',
-    moves: Array.from(
-      { length: 40 },
-      (_, i) =>
-        [
-          { from: 57, to: 42 },
-          { from: 1, to: 18 },
-          { from: 42, to: 57 },
-          { from: 18, to: 1 },
-        ][i % 4],
-    ),
+    moves: [
+      ...knightLoop, ...knightLoop, ...knightLoop,
+      { from: 48, to: 40 }, { from: 8, to: 16 },
+      ...knightLoop, ...knightLoop, ...knightLoop,
+      { from: 49, to: 41 }, { from: 9, to: 17 },
+      ...knightLoop, ...knightLoop, ...knightLoop,
+    ],
   };
   await page
     .getByRole('button', { name: 'Game record', exact: true })

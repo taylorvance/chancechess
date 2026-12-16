@@ -37,6 +37,12 @@ export interface Piece {
   color: Color;
   kind: Kind;
 }
+export const Draw = {
+  ClaimedRepetition: 'threefold repetition',
+  AutomaticRepetition: 'fivefold repetition',
+} as const;
+export type Draw = (typeof Draw)[keyof typeof Draw];
+
 export interface Position {
   board: (Piece | null)[];
   turn: Color;
@@ -45,6 +51,8 @@ export interface Position {
   ply: number;
   randomState: number;
   winner: Color | null;
+  draw: Draw | null;
+  repetitions: Readonly<Record<string, number>>;
 }
 export interface Move {
   from: number;
@@ -214,7 +222,7 @@ export function fromFen(fen: string, seed = 'vibe-1'): Position {
     )
       throw new Error('En passant square needs an opposing pawn behind it.');
   }
-  return {
+  const position: Position = {
     board,
     turn,
     castling: rights === '-' ? '' : rights,
@@ -222,7 +230,43 @@ export function fromFen(fen: string, seed = 'vibe-1'): Position {
     ply: 0,
     randomState: seedNumber(seed),
     winner: null,
+    draw: null,
+    repetitions: {},
   };
+  position.repetitions = { [repetitionKey(position)]: 1 };
+  return position;
+}
+
+function repetitionKey(position: Position): string {
+  const { board, turn, castling, enPassant } = position;
+  const placement = board
+    .map((piece) =>
+      piece ? `${piece.color[0]}${NOTATION[piece.kind] || 'P'}` : '.',
+    )
+    .join('');
+  const availableEnPassant =
+    enPassant !== null &&
+    board.some(
+      (piece, square) =>
+        piece?.kind === Kind.Pawn &&
+        piece.color === turn &&
+        attacks(position, square).includes(enPassant),
+    );
+  return `${placement} ${turn} ${castling} ${availableEnPassant ? enPassant : '-'}`;
+}
+
+export function canClaimDraw(position: Position): boolean {
+  return (
+    !position.winner &&
+    !position.draw &&
+    (position.repetitions[repetitionKey(position)] ?? 0) >= 3
+  );
+}
+
+export function claimDraw(position: Position): Position {
+  if (!canClaimDraw(position))
+    throw new Error('Threefold repetition is required to claim a draw.');
+  return { ...position, draw: Draw.ClaimedRepetition };
 }
 // Attack patterns deliberately ignore check and pins. Friendly blockers are defended.
 export function attacks(position: Position, from: number): number[] {
@@ -390,7 +434,7 @@ export function selfDefenseContribution(
     : null;
 }
 export function legalMoves(position: Position, from?: number): Move[] {
-  if (position.winner) return [];
+  if (position.winner || position.draw) return [];
   const moves: Move[] = [];
   position.board.forEach((piece, square) => {
     if (
@@ -507,6 +551,17 @@ export function applyMove(
     ] as const) {
       if (move.from === square || odds?.target === square)
         next.castling = next.castling.replace(right, '');
+    }
+    if (!next.winner) {
+      // Earlier positions cannot recur after a capture, pawn move, or loss of castling rights.
+      const previous =
+        odds || piece.kind === Kind.Pawn || next.castling !== position.castling
+          ? {}
+          : position.repetitions;
+      const key = repetitionKey(next);
+      const count = (previous[key] ?? 0) + 1;
+      next.repetitions = { ...previous, [key]: count };
+      if (count >= 5) next.draw = Draw.AutomaticRepetition;
     }
   }
   return {

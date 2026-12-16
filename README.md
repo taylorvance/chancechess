@@ -42,7 +42,10 @@ explains piece weights, the capture formula, and its actual A/D/k values. In Pie
 exposure, the worked numbers use the highest-chance attacker.
 Selecting an enemy piece is inspection only unless it is an available capture
 destination for your already-selected piece.
-Failure spends the turn. Capture the king to win; check is ignored.
+Failure spends the turn. Capture the king to win. Check is ignored.
+**Claim draw** appears when the side to move can claim a third occurrence of
+the current position. Five occurrences draw automatically. Misses add no
+occurrences.
 Captures use a brief piece lunge that lands on success or recoils on failure,
 then show the roll and success threshold in the odds panel. The result stays
 with the displayed turn. Inspect a move or threat to hide it temporarily, or
@@ -152,7 +155,7 @@ simulated game for browser import. `--self-defense` adds target strength;
 `--xray-support` enables compatible support chains. Omit both for the
 no-self-defense/no-x-ray configuration, still at k = 2. Use `--multiplier 1`
 for the original attack multiplier. `--replay` also accepts browser exports under the current rules.
-`--help` lists options. JSON reports include wins, unresolved games, capture
+`--help` lists options. JSON reports include wins, repetition draws, unresolved games, capture
 attempts, failures, casualties, material removed, and mean game length.
 
 The browser and CLI use the same pinned Fairy-Stockfish classical engine, configured
@@ -183,9 +186,9 @@ probability-aware search is not needed for this draft.
 Bot moves are not promised to repeat across runs/devices; capture outcomes and
 replay remain deterministic for a given seed and recorded move sequence. Shared
 seeds do not imply matched move histories between settings. Capped and immobile
-games are **unresolved**, not adjudicated draws.
+games remain **unresolved**.
 Use curated positions and replay to investigate trades; self-play win rates alone
-cannot establish balance or fun. Repetition/no-progress rules remain undecided.
+cannot establish balance or fun. A no-progress rule remains undecided.
 Weighted contributors with a self bonus is the selected strength formula; its
 parameters remain tunable.
 
