@@ -56,7 +56,9 @@ better odds at the cost of exposing it to retaliation.
   landing on d6; calculate influence at d6 and remove the pawn from d5 on success.
 - Captures use a brief piece attack animation: land on success, recoil on failure,
   then show the outcome. Reduced-motion preferences skip it; it changes no odds or
-  replay outcomes. Mark a miss on the attempted destination whenever that turn
+  replay outcomes. Show the result for the displayed capture turn, including
+  its roll when recorded. Inspection takes priority until cleared. Dismiss
+  hides the result until the turn is revisited. Mark a miss on the attempted destination whenever that turn
   is displayed, including after restore and during replay.
 - History navigation uses familiar first/back/forward/latest controls below the
   board. Use ←/→ to step through moves and ↑/↓ to jump to the start/latest position

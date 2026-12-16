@@ -548,6 +548,15 @@ h3 {
   border-radius: 6px;
   padding: 24px;
 }
+.decision-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+.decision-heading .text-button {
+  min-height: 44px;
+  padding-inline: 8px;
+}
 .decision-panel h2 {
   font-size: 22px;
   letter-spacing: -0.7px;

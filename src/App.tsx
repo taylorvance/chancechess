@@ -296,10 +296,7 @@ export default function App() {
   const [selected, setSelected] = useState<number | null>(null);
   const [pending, setPending] = useState<Move | null>(null);
   const [captureDetail, setCaptureDetail] = useState<number | null>(null);
-  const [feedback, setFeedback] = useState<{
-    result: TurnResult;
-    odds: Odds;
-  } | null>(null);
+  const [dismissedResult, setDismissedResult] = useState<Position | null>(null);
   const [attackState, setAttack] = useState<{
     base: Session;
     cursor: number;
@@ -405,12 +402,27 @@ export default function App() {
         move.to === captureDetail &&
         (!move.promotion || move.promotion === promotion),
     );
+  const last = variation[variationCursor - 1] ?? sourceReplay.results.at(-1);
+  const outcome =
+    !attack &&
+    !inspectedMove &&
+    selected === null &&
+    dismissedResult !== position &&
+    last?.captured != null
+      ? last
+      : null;
+  const resultOdds = useMemo(() => {
+    if (!outcome) return null;
+    const before = variationCursor
+      ? (analysis?.line[variationCursor - 2]?.position ?? sourceReplay.position)
+      : replay(session, sourceCursor - 1).position;
+    return captureOdds(before, outcome.move, session.config);
+  }, [outcome, variationCursor, analysis?.line, sourceReplay.position, session, sourceCursor]);
   const preview = attack
     ? attack.odds
     : inspectedMove
       ? captureOdds(position, inspectedMove, session.config)
-      : (feedback?.odds ?? null);
-  const outcome = !inspectedMove ? feedback?.result : null;
+      : resultOdds;
   const displayedMove = attack?.result.move ?? inspectedMove ?? outcome?.move;
   const shownExposure = !preview && !pending ? exposure : null;
   const kingExposure = useMemo(() => {
@@ -432,7 +444,6 @@ export default function App() {
       )
     : undefined;
   const threatColor = mainThreat?.piece.color === Color.White ? 'White' : 'Black';
-  const last = variation[variationCursor - 1] ?? sourceReplay.results.at(-1);
   const missedMove = last?.success === false ? last.move : null;
 
   function commit(move: Move) {
@@ -453,7 +464,6 @@ export default function App() {
         missNext: !odds && analysis.missNext,
       });
       clearBoardInteraction();
-      if (odds) setFeedback({ odds, result: turn.result });
       setAnnouncement(moveLabel(turn.result));
       return;
     }
@@ -465,14 +475,12 @@ export default function App() {
     const result = replay(next).results.at(-1)!;
     const odds = captureOdds(position, move, session.config);
     if (odds) {
-      setFeedback(null);
       setAttack({ base: session, cursor, next, result, odds });
       setSelected(null);
       setPending(null);
       setAnnouncement('Capture attempt…');
       return;
     }
-    setFeedback(null);
     setSession(next);
     setCursor(next.moves.length);
     setSelected(null);
@@ -487,7 +495,6 @@ export default function App() {
       () => {
         setSession(attack.next);
         setCursor(attack.next.moves.length);
-        setFeedback({ result: attack.result, odds: attack.odds });
         setAttack(null);
         setAnnouncement(
           `${attack.result.color} ${attack.result.piece}: ${moveLabel(attack.result)}.`,
@@ -521,11 +528,6 @@ export default function App() {
     );
   }, [session, cursor, promotion, opponent, flipped, seed]);
   useEffect(() => {
-    if (!feedback) return;
-    const timer = window.setTimeout(() => setFeedback(null), 2400);
-    return () => window.clearTimeout(timer);
-  }, [feedback]);
-  useEffect(() => {
     return stopBot;
   }, [opponent]);
   useEffect(() => {
@@ -540,7 +542,6 @@ export default function App() {
           const result = replay(next).results.at(-1)!;
           const odds = captureOdds(position, move, session.config);
           if (odds) {
-            setFeedback(null);
             setAttack({ base: session, cursor, next, result, odds });
             setSelected(null);
             setPending(null);
@@ -579,7 +580,6 @@ export default function App() {
   function selectSquare(square: number) {
     if (attack) return;
     setCaptureDetail(null);
-    setFeedback(null);
     const candidates = moves.filter((move) => move.to === square);
     if (candidates.length) {
       const move =
@@ -601,8 +601,8 @@ export default function App() {
         DEFAULT_PLAY_CONFIG,
       );
       setAnalysis(null);
+      setDismissedResult(null);
       setSession(next);
-      setFeedback(null);
       setCursor(0);
       setSelected(null);
       setPending(null);
@@ -614,9 +614,9 @@ export default function App() {
     }
   }
   function clearBoardInteraction() {
+    setDismissedResult(null);
     setBotRequest(null);
     setAttack(null);
-    setFeedback(null);
     setCaptureDetail(null);
     setSelected(null);
     setPending(null);
@@ -842,6 +842,7 @@ export default function App() {
                       onClick={() => selectSquare(square)}
                       onKeyDown={(event) => {
                         if (event.key === 'Escape') {
+                          setCaptureDetail(null);
                           setSelected(null);
                           setPending(null);
                         }
@@ -1177,13 +1178,25 @@ export default function App() {
             {(pending || preview || shownExposure) && (
               <section className="decision-panel">
                 {(pending || preview) && (
-                  <p className="eyebrow">
-                    {pending
-                      ? 'CHOOSE PROMOTION'
-                      : outcome
-                        ? 'CAPTURE RESULT'
-                        : 'CAPTURE PREVIEW'}
-                  </p>
+                  <div className="decision-heading">
+                    <p className="eyebrow">
+                      {pending
+                        ? 'CHOOSE PROMOTION'
+                        : outcome
+                          ? 'CAPTURE RESULT'
+                          : 'CAPTURE PREVIEW'}
+                    </p>
+                    {outcome && (
+                      <button
+                        type="button"
+                        className="text-button"
+                        aria-label="Dismiss capture result"
+                        onClick={() => setDismissedResult(position)}
+                      >
+                        Dismiss
+                      </button>
+                    )}
+                  </div>
                 )}
                 <h2>
                   {displayedMove && (preview || pending)

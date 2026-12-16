@@ -44,7 +44,10 @@ Selecting an enemy piece is inspection only unless it is an available capture
 destination for your already-selected piece.
 Failure spends the turn. Capture the king to win; check is ignored.
 Captures use a brief piece lunge that lands on success or recoils on failure,
-then briefly show the roll and success threshold in the odds panel.
+then show the roll and success threshold in the odds panel. The result stays
+with the displayed turn. Inspect a move or threat to hide it temporarily, or
+choose Dismiss to hide it until you revisit the turn. Select a capture in move
+history to see its result again.
 The Miss badge stays on the attempted destination until the opponent's reply.
 Board markers follow the replay position, and the move history keeps every outcome.
 Castling, en passant, and promotion follow the provisional spec.
@@ -83,7 +86,7 @@ cancels a pending attack without adding a move.
 The game, replay position, and preferences automatically save in this browser
 through tv-shared's project-scoped storage. Refresh and development hot updates
 restore them, including the Miss badge for a displayed missed turn. Selection,
-capture previews, dialogs, and roll details are temporary.
+capture previews, dialogs, and result dismissals are temporary.
 In development builds, Settings can clear this project’s saved game and
 preferences and reload with defaults.
 Start new game explicitly to reset the board; clearing browser storage also removes
