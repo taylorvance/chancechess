@@ -238,10 +238,14 @@ function MoveList({
     const list = historyRef.current;
     const active = list?.querySelector<HTMLElement>('[aria-current="step"]');
     if (!list) return;
-    if (active)
-      list.scrollTop =
-        active.offsetTop - list.clientHeight / 2 + active.offsetHeight / 2;
-    else if (cursor === 0) list.scrollTop = 0;
+    if (active) {
+      list.scrollTo({
+        left: active.offsetLeft - (list.clientWidth - active.offsetWidth) / 2,
+        top: active.offsetTop - (list.clientHeight - active.offsetHeight) / 2,
+      });
+    } else if (cursor === 0) {
+      list.scrollTo(0, 0);
+    }
   }, [cursor, history.length]);
 
   if (!history.length) return null;
@@ -264,14 +268,9 @@ function MoveList({
             aria-label={`${i + 1}. ${moveLabel(result, { showOdds: false })}`}
             onClick={() => onSeek(i + 1)}
           >
-            <span>{result.notation}</span>
-            {result.captured && (
-              <small
-                className={`move-outcome ${result.success ? 'success' : 'miss'}`}
-              >
-                {result.success ? 'captured' : 'missed'}
-              </small>
-            )}
+            <span className={result.success ? undefined : 'history-miss'}>
+              {result.notation}{result.success ? '' : '~'}
+            </span>
           </button>
         </li>
       ))}

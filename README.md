@@ -96,9 +96,10 @@ prior position. First/back/forward/latest buttons below the board step through h
 Use ←/→ to step through moves and ↑/↓ to jump to the start/latest position
 from anywhere in the play view. Home/End also work from the move
 list and replay controls. The chronological White/Black move list stays
-at the top of the sidebar during review and highlights the selected move. Moves
-use algebraic notation without check markers. Capture attempts show “captured” or
-“missed.” Continue from here explicitly replaces later history.
+at the top of the sidebar during review and highlights the selected move. On
+phones it scrolls horizontally on a single line. Moves
+use algebraic notation without check markers. Captures use `x`, and failed
+captures appear in red with a trailing `~`. Continue from here explicitly replaces later history.
 Undo restores the random state, so retrying reproduces its roll.
 
 The microscope beside the replay arrows opens Analysis from the displayed

@@ -62,8 +62,9 @@ better odds at the cost of exposing it to retaliation.
   board. Use ←/→ to step through moves and ↑/↓ to jump to the start/latest position
   from anywhere in the play view. Home/End also work from the move list and replay controls.
   A chronological White/Black move list remains visible during review and marks
-  the selected move. Use algebraic notation without check markers and label capture
-  attempts “captured” or “missed.” Navigation preserves the full
+  the selected move. On phones, show the history in one horizontally scrolling
+  line. Use algebraic notation without check markers.
+  Captures use `x`, and failed captures appear in red with a trailing `~`. Navigation preserves the full
   record and randomness; Continue from here explicitly discards later turns.
 - Analysis starts a temporary line from the displayed position. Apply the usual
   movement and odds rules with assumed capture success or a one-shot forced miss.

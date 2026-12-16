@@ -257,7 +257,7 @@ try {
   assert.equal(await page.locator('.odds-hint').count(), 1);
   await button('c5 black pawn, capture 86 percent').click();
   await page.locator('.attacking-piece').waitFor({ state: 'hidden' });
-  assert.match(await button('1. Qxc5 · missed').innerText(), /^Qxc5\s+missed$/);
+  assert.equal(await button('1. Qxc5 · missed').innerText(), 'Qxc5~');
   const missBadge = page.locator('.capture-failure .capture-badge');
   assert.equal(await missBadge.innerText(), 'Miss');
   assert.equal(await page.locator('.threat-source').count(), 0);
@@ -592,7 +592,7 @@ try {
     'Nb1',
   );
   assert.ok(
-    await page.locator('.move-log').evaluate((list) => list.scrollTop > 0),
+    await page.locator('.move-log').evaluate((list) => list.scrollLeft > 0),
   );
   await page.getByRole('button', { name: 'First turn', exact: true }).click();
   assert.equal(
@@ -601,7 +601,7 @@ try {
   );
   assert.equal(await page.locator('.move-log li').count(), 40);
   assert.equal(
-    await page.locator('.move-log').evaluate((list) => list.scrollTop),
+    await page.locator('.move-log').evaluate((list) => list.scrollLeft),
     0,
   );
   await page.getByRole('button', { name: 'Next turn', exact: true }).click();
@@ -610,7 +610,7 @@ try {
     'Nc6',
   );
   assert.equal(
-    await page.locator('.move-log').evaluate((list) => list.scrollTop),
+    await page.locator('.move-log').evaluate((list) => list.scrollLeft),
     0,
   );
   await page.getByRole('button', { name: 'Latest turn', exact: true }).click();
@@ -618,6 +618,10 @@ try {
     path: join(tmpdir(), 'chance-chess-navigation.png'),
     fullPage: true,
   });
+  assert.ok(
+    await page.locator('.move-log').evaluate((list) => list.scrollHeight === list.clientHeight),
+    'mobile history stays on a single line',
+  );
   // Show every attack contribution, including x-ray support that cannot capture.
   await load('3r3k/3r4/8/8/3Q4/2P5/8/K7 w - - 0 1');
   await button('d4 white queen').click();
