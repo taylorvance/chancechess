@@ -79,7 +79,7 @@ Controls use touch-sized targets on phones, and contributor names are visible wi
 Capture previews show the configured weighted contributors. En passant previews
 use the landing square for influence and the captured pawn for self-defense. Escape clears selection.
 
-The collapsed How capture odds work guide in Settings explains the formula and
+The collapsed How capture odds work guide in How to play explains the formula and
 shows the current game’s piece weights and probability curve.
 The CLI retains tuning flags, self-defense and x-ray switches, and authored
 positions for experiments.

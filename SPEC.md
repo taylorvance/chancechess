@@ -117,7 +117,7 @@ Enemy blockers still stop the ray; legal movement remains normally blocked.
 
 ## Odds Guide and Authored Playtests
 
-Settings has a collapsed, read-only guide with the formula, piece weights, and
+How to play has a collapsed, read-only guide with the formula, piece weights, and
 probability curve for the current game. New games and FEN imports use the standard
 weights. PGN and JSON records retain their recorded weights under the current engine.
 The CLI is the tuning surface for experiments.

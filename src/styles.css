@@ -184,12 +184,12 @@ h3 {
   flex-shrink: 0;
   font-size: 12px;
 }
-.rules summary {
+.rules > summary {
   cursor: pointer;
   list-style: none;
   font-weight: 700;
 }
-.rules summary::-webkit-details-marker {
+.rules > summary::-webkit-details-marker {
   display: none;
 }
 .rules-content {
@@ -207,8 +207,9 @@ h3 {
   padding: 22px;
   line-height: 1.6;
 }
-.rules-content p:last-child {
-  margin: 0;
+.rules-content > a {
+  display: inline-block;
+  margin-top: 12px;
 }
 .play-layout {
   display: grid;
@@ -977,7 +978,7 @@ h3 {
   font-size: 12px;
 }
 .settings-dialog {
-  width: min(1000px, calc(100vw - 32px));
+  width: min(360px, calc(100vw - 32px));
   max-height: calc(100dvh - 32px);
   overflow: auto;
   border: 1px solid var(--line);
@@ -1012,11 +1013,9 @@ h3 {
 .clear-storage-button {
   margin-top: 20px;
 }
-.lab-content {
+.settings-fields {
   display: grid;
-  grid-template-columns: 1fr;
-  gap: 20px 35px;
-  padding-top: 24px;
+  gap: 16px;
 }
 .theme-setting {
   display: flex;
@@ -1135,10 +1134,6 @@ footer {
   .decision-panel {
     padding: 20px;
   }
-  .lab-content {
-    grid-template-columns: 1fr;
-    gap: 20px;
-  }
   .piece {
     font-size: clamp(25px, 4.8vw, 50px);
   }
@@ -1213,10 +1208,6 @@ footer {
   .coordinate {
     font-size: 9px;
   }
-  .lab-content {
-    grid-template-columns: 1fr;
-    gap: 17px;
-  }
   .probability {
     margin-bottom: 12px;
   }
@@ -1260,7 +1251,7 @@ footer {
 }
 .new-game-button {
   padding: 10px 14px;
-  margin-left: auto;
+  margin-inline: auto 10px;
 }
 .math-workbench {
   border-top: 1px solid var(--line);
@@ -1268,6 +1259,8 @@ footer {
   font-size: 13px;
 }
 .math-workbench summary {
+  cursor: pointer;
+  min-height: 44px;
   font-weight: 650;
   align-content: center;
 }
@@ -1278,8 +1271,7 @@ footer {
 }
 .math-columns {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 24px;
+  gap: 16px;
 }
 .math-curve {
   margin: 0;
@@ -1309,11 +1301,6 @@ footer {
 }
 .math-workbench tbody th {
   font-weight: 500;
-}
-@media (max-width: 600px) {
-  .math-columns {
-    grid-template-columns: 1fr;
-  }
 }
 
 .board {

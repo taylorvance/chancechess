@@ -324,12 +324,28 @@ export default function App() {
   const [botFailure, setBotFailure] = useState<Position | null>(null);
   const [recordText, setRecordText] = useState('');
   const [recordError, setRecordError] = useState('');
+  const helpRef = useRef<HTMLDetailsElement>(null);
   const settingsDialogRef = useRef<HTMLDialogElement>(null);
   const recordDialogRef = useRef<HTMLDialogElement>(null);
   const recordTextRef = useRef<HTMLTextAreaElement>(null);
   const [announcement, setAnnouncement] = useState('');
   const squaresRef = useRef<(HTMLButtonElement | null)[]>([]);
   const promotionPickerRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    function dismissHelp(event: MouseEvent) {
+      const help = helpRef.current;
+      if (
+        help?.open &&
+        event.target instanceof Node &&
+        !help.contains(event.target)
+      ) {
+        help.open = false;
+      }
+    }
+
+    document.addEventListener('click', dismissHelp);
+    return () => document.removeEventListener('click', dismissHelp);
+  }, []);
   useEffect(() => {
     if (pending?.promotion)
       promotionPickerRef.current
@@ -742,7 +758,7 @@ export default function App() {
           New game
         </button>
         <div className="header-actions">
-          <details className="rules">
+          <details className="rules" ref={helpRef}>
             <summary className="header-icon" aria-label="How to play">
               <span aria-hidden="true">?</span>
             </summary>
@@ -761,6 +777,10 @@ export default function App() {
                 occurrences end the game automatically. Misses add no
                 occurrences.
               </p>
+              <MathWorkbench config={session.config} />
+              <a href={`${import.meta.env.BASE_URL}engine/SOURCE.md`}>
+                Fairy-Stockfish source &amp; license
+              </a>
             </div>
           </details>
           <button
@@ -1337,6 +1357,19 @@ export default function App() {
           ref={settingsDialogRef}
           className="settings-dialog"
           aria-labelledby="settings-title"
+          onClick={(event) => {
+            const dialog = event.currentTarget;
+            if (event.target !== dialog) return;
+            const { left, right, top, bottom } = dialog.getBoundingClientRect();
+            if (
+              event.clientX < left ||
+              event.clientX > right ||
+              event.clientY < top ||
+              event.clientY > bottom
+            ) {
+              dialog.close();
+            }
+          }}
         >
           <div className="section-heading">
             <h2 id="settings-title">Settings</h2>
@@ -1348,7 +1381,7 @@ export default function App() {
               ✕
             </button>
           </div>
-          <div className="lab-content">
+          <div className="settings-fields">
             <div className="theme-setting">
               <span>Appearance</span>
               <button
@@ -1371,10 +1404,6 @@ export default function App() {
                 maxLength={120}
               />
             </label>
-            <MathWorkbench config={session.config} />
-            <a href={`${import.meta.env.BASE_URL}engine/SOURCE.md`}>
-              Fairy-Stockfish source &amp; license
-            </a>
           </div>
           {import.meta.env.DEV && (
             <button

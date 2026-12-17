@@ -411,7 +411,8 @@ try {
   await page.getByLabel('Capture details', { exact: true }).selectOption('27');
   assert.match(await page.locator('.decision-panel').innerText(), /b2 · 3\.00/);
   assert.match(await page.locator('.decision-panel').innerText(), /a1 · 1\.73/);
-  await settings();
+  const help = page.locator('header summary[aria-label="How to play"]');
+  await help.click();
   const oddsGuide = page.locator('.math-workbench');
   assert.equal(await oddsGuide.evaluate((guide) => guide.open), false);
   await oddsGuide.getByText('How capture odds work').click();
@@ -421,7 +422,7 @@ try {
     await oddsGuide.innerText(),
     /Inspect a capture|experiments to consider/i,
   );
-  await closeSettings();
+  await help.click();
 
   await load('7k/P7/8/8/8/8/8/K7 w - - 0 1');
   await button('a7 white pawn').click();
@@ -530,7 +531,7 @@ try {
       titleBox.height <= 44 && titleBox.x + titleBox.width <= newGameBox.x,
     );
     const headerActions = await page.locator('.header-actions').boundingBox();
-    assert.ok(Math.abs(newGameBox.x + newGameBox.width - headerActions.x) < 1);
+    assert.ok(headerActions.x - (newGameBox.x + newGameBox.width) >= 10);
     assert.equal(
       await page.evaluate(
         () => document.documentElement.scrollWidth > window.innerWidth,
@@ -551,7 +552,6 @@ try {
       assert.ok(box.width >= 44 && box.height >= 44);
     }
   }
-  const help = page.locator('header summary[aria-label="How to play"]');
   assert.match(await help.innerText(), /^\?$/);
   const helpBox = await help.boundingBox();
   assert.ok(helpBox.width >= 44 && helpBox.height >= 44);
@@ -560,7 +560,7 @@ try {
   await rules.waitFor();
   const rulesBox = await page.locator('.rules-content').boundingBox();
   assert.ok(rulesBox.x >= 0 && rulesBox.x + rulesBox.width <= 320);
-  await help.click();
+  await page.mouse.click(1, 1);
   await rules.waitFor({ state: 'hidden' });
 
   const flip = page
@@ -581,7 +581,8 @@ try {
   assert.equal(await settingsDialog.getByRole('spinbutton').count(), 0);
   assert.equal(await settingsDialog.getByLabel('Random seed for next game').count(), 1);
   assert.equal(await settingsDialog.getByRole('button', { name: /Apply and start|Restore probability/ }).count(), 0);
-  await closeSettings();
+  await page.mouse.click(1, 1);
+  await settingsDialog.waitFor({ state: 'hidden' });
   assert.equal(await page.getByLabel('Show influence').count(), 0);
   assert.equal(await page.locator('.influence-count').count(), 0);
   // Keep the complete record while navigating a longer history, including
