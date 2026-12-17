@@ -15,6 +15,7 @@ import {
   FaTriangleExclamation,
 } from 'react-icons/fa6';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import type { MouseEvent } from 'react';
 import {
   BrandBadge,
   SourceBadge,
@@ -280,6 +281,25 @@ function MoveList({
   );
 }
 
+function openHeaderDialog(dialog: HTMLDialogElement | null) {
+  dialog?.showModal();
+  dialog?.querySelector('h2')?.focus();
+}
+
+function dismissOnBackdrop(event: MouseEvent<HTMLDialogElement>) {
+  const dialog = event.currentTarget;
+  if (event.target !== dialog) return;
+  const { left, right, top, bottom } = dialog.getBoundingClientRect();
+  if (
+    event.clientX < left ||
+    event.clientX > right ||
+    event.clientY < top ||
+    event.clientY > bottom
+  ) {
+    dialog.close();
+  }
+}
+
 export default function App() {
   const { themePreference, setThemePreference } = useThemePreference(playStorage, {
     applyToDocument: true,
@@ -325,28 +345,13 @@ export default function App() {
   const [botFailure, setBotFailure] = useState<Position | null>(null);
   const [recordText, setRecordText] = useState('');
   const [recordError, setRecordError] = useState('');
-  const helpRef = useRef<HTMLDetailsElement>(null);
+  const helpDialogRef = useRef<HTMLDialogElement>(null);
   const settingsDialogRef = useRef<HTMLDialogElement>(null);
   const recordDialogRef = useRef<HTMLDialogElement>(null);
   const recordTextRef = useRef<HTMLTextAreaElement>(null);
   const [announcement, setAnnouncement] = useState('');
   const squaresRef = useRef<(HTMLButtonElement | null)[]>([]);
   const promotionPickerRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    function dismissHelp(event: MouseEvent) {
-      const help = helpRef.current;
-      if (
-        help?.open &&
-        event.target instanceof Node &&
-        !help.contains(event.target)
-      ) {
-        help.open = false;
-      }
-    }
-
-    document.addEventListener('click', dismissHelp);
-    return () => document.removeEventListener('click', dismissHelp);
-  }, []);
   useEffect(() => {
     if (pending?.promotion)
       promotionPickerRef.current
@@ -677,6 +682,7 @@ export default function App() {
     {
       enabled: (event) =>
         !pending &&
+        !helpDialogRef.current?.open &&
         !settingsDialogRef.current?.open &&
         !recordDialogRef.current?.open &&
         (event.key === 'ArrowLeft' ||
@@ -759,31 +765,17 @@ export default function App() {
           New game
         </button>
         <div className="header-actions">
-          <details className="rules" ref={helpRef}>
-            <summary className="header-icon" aria-label="How to play">
-              <FaQuestion aria-hidden="true" focusable="false" />
-            </summary>
-            <div className="rules-content">
-              <p>Capture the king to win. Check is ignored.</p>
-              <p>
-                Each capture shows its chance of success. A miss spends your
-                turn and leaves both pieces in place.
-              </p>
-              <p>
-                Capture odds depend on combined attack and defense. Batteries
-                such as doubled rooks add support.
-              </p>
-              <p>Missed captures don’t count toward a draw by repetition.</p>
-              <MathWorkbench config={session.config} />
-              <a href={`${import.meta.env.BASE_URL}engine/SOURCE.md`}>
-                Fairy-Stockfish source &amp; license
-              </a>
-            </div>
-          </details>
+          <button
+            className="text-button header-icon"
+            aria-label="How to play"
+            onClick={() => openHeaderDialog(helpDialogRef.current)}
+          >
+            <FaQuestion aria-hidden="true" focusable="false" />
+          </button>
           <button
             className="text-button header-icon"
             aria-label="Settings"
-            onClick={() => settingsDialogRef.current?.showModal()}
+            onClick={() => openHeaderDialog(settingsDialogRef.current)}
           >
             <FaGear aria-hidden="true" focusable="false" />
           </button>
@@ -1351,25 +1343,46 @@ export default function App() {
           </aside>
         </div>
         <dialog
-          ref={settingsDialogRef}
-          className="settings-dialog"
-          aria-labelledby="settings-title"
-          onClick={(event) => {
-            const dialog = event.currentTarget;
-            if (event.target !== dialog) return;
-            const { left, right, top, bottom } = dialog.getBoundingClientRect();
-            if (
-              event.clientX < left ||
-              event.clientX > right ||
-              event.clientY < top ||
-              event.clientY > bottom
-            ) {
-              dialog.close();
-            }
-          }}
+          ref={helpDialogRef}
+          className="header-dialog"
+          aria-labelledby="help-title"
+          onClick={dismissOnBackdrop}
         >
           <div className="section-heading">
-            <h2 id="settings-title">Settings</h2>
+            <h2 id="help-title" tabIndex={-1}>How to play</h2>
+            <button
+              className="text-button"
+              aria-label="Close help"
+              onClick={() => helpDialogRef.current?.close()}
+            >
+              ✕
+            </button>
+          </div>
+          <div className="header-dialog-body rules-content">
+            <p>Capture the king to win. Check is ignored.</p>
+            <p>
+              Each capture shows its chance of success. A miss spends your
+              turn and leaves both pieces in place.
+            </p>
+            <p>
+              Capture odds depend on combined attack and defense. Batteries
+              such as doubled rooks add support.
+            </p>
+            <p>Missed captures don’t count toward a draw by repetition.</p>
+            <MathWorkbench config={session.config} />
+            <a href={`${import.meta.env.BASE_URL}engine/SOURCE.md`}>
+              Fairy-Stockfish source &amp; license
+            </a>
+          </div>
+        </dialog>
+        <dialog
+          ref={settingsDialogRef}
+          className="header-dialog"
+          aria-labelledby="settings-title"
+          onClick={dismissOnBackdrop}
+        >
+          <div className="section-heading">
+            <h2 id="settings-title" tabIndex={-1}>Settings</h2>
             <button
               className="text-button"
               aria-label="Close settings"
@@ -1378,7 +1391,7 @@ export default function App() {
               ✕
             </button>
           </div>
-          <div className="settings-fields">
+          <div className="header-dialog-body settings-fields">
             <div className="theme-setting">
               <span>Appearance</span>
               <button
@@ -1401,22 +1414,22 @@ export default function App() {
                 maxLength={120}
               />
             </label>
+            {import.meta.env.DEV && (
+              <button
+                className="primary-button"
+                onClick={() => {
+                  if (
+                    window.confirm('Clear this browser’s saved game and preferences?')
+                  ) {
+                    playStorage.clear();
+                    window.location.reload();
+                  }
+                }}
+              >
+                Clear saved game and preferences
+              </button>
+            )}
           </div>
-          {import.meta.env.DEV && (
-            <button
-              className="primary-button clear-storage-button"
-              onClick={() => {
-                if (
-                  window.confirm('Clear this browser’s saved game and preferences?')
-                ) {
-                  playStorage.clear();
-                  window.location.reload();
-                }
-              }}
-            >
-              Clear saved game and preferences
-            </button>
-          )}
         </dialog>
         {error && (
           <p className="error" role="alert">

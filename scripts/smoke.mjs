@@ -411,7 +411,7 @@ try {
   await page.getByLabel('Capture details', { exact: true }).selectOption('27');
   assert.match(await page.locator('.decision-panel').innerText(), /b2 · 3\.00/);
   assert.match(await page.locator('.decision-panel').innerText(), /a1 · 1\.73/);
-  const help = page.locator('header summary[aria-label="How to play"]');
+  const help = button('How to play');
   await help.click();
   const oddsGuide = page.locator('.math-workbench');
   assert.equal(await oddsGuide.evaluate((guide) => guide.open), false);
@@ -422,7 +422,7 @@ try {
     await oddsGuide.innerText(),
     /Inspect a capture|experiments to consider/i,
   );
-  await help.click();
+  await button('Close help').click();
 
   await load('7k/P7/8/8/8/8/8/K7 w - - 0 1');
   await button('a7 white pawn').click();
@@ -558,12 +558,33 @@ try {
   const helpBox = await help.boundingBox();
   assert.ok(helpBox.width >= 44 && helpBox.height >= 44);
   await help.click();
-  const rules = page.getByText('Capture the king to win. Check is ignored.');
-  await rules.waitFor();
-  const rulesBox = await page.locator('.rules-content').boundingBox();
+  const helpDialog = page.getByRole('dialog', { name: 'How to play' });
+  await helpDialog.waitFor();
+  const rulesBox = await helpDialog.boundingBox();
   assert.ok(rulesBox.x >= 0 && rulesBox.x + rulesBox.width <= 320);
+  assert.ok(Math.abs(rulesBox.x + rulesBox.width / 2 - 160) < 1);
+  if (!(await oddsGuide.evaluate((guide) => guide.open))) {
+    await oddsGuide.getByText('How capture odds work').click();
+  }
+  await oddsGuide.getByRole('table').waitFor();
+  const helpBody = helpDialog.locator('.header-dialog-body');
+  assert.equal(await helpBody.evaluate((el) => el.scrollWidth > el.clientWidth), false);
+  const heading = helpDialog.getByRole('heading', { name: 'How to play' });
+  const headingBeforeScroll = await heading.boundingBox();
+  const scrolled = await helpBody.evaluate((el) => {
+    el.scrollTop = el.scrollHeight;
+    return el.scrollTop;
+  });
+  assert.ok(scrolled > 0);
+  assert.equal((await heading.boundingBox()).y, headingBeforeScroll.y);
   await page.mouse.click(1, 1);
-  await rules.waitFor({ state: 'hidden' });
+  await helpDialog.waitFor({ state: 'hidden' });
+  await help.click();
+  assert.equal(await heading.evaluate((el) => el === document.activeElement), true);
+  await page.keyboard.press('Tab');
+  assert.equal(await button('Close help').evaluate((el) => el.matches(':focus-visible')), true);
+  await page.keyboard.press('Escape');
+  await helpDialog.waitFor({ state: 'hidden' });
 
   const flip = page
     .getByRole('region', { name: 'Replay controls' })

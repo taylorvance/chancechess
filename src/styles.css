@@ -180,31 +180,8 @@ h2,
 h3 {
   font-family: 'Manrope', sans-serif;
 }
-.rules {
-  flex-shrink: 0;
-  font-size: 12px;
-}
-.rules > summary {
-  cursor: pointer;
-  list-style: none;
-  font-weight: 700;
-}
-.rules > summary::-webkit-details-marker {
-  display: none;
-}
 .rules-content {
-  position: absolute;
-  right: 0;
-  top: 40px;
-  z-index: 8;
-  width: 330px;
-  max-width: 80vw;
-  max-height: 75svh;
-  overflow-y: auto;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  box-shadow: 0 8px 40px #182c4920;
-  padding: 22px;
+  font-size: 13px;
   line-height: 1.6;
 }
 .rules-content > a {
@@ -977,28 +954,40 @@ h3 {
 .replay-bar .text-button {
   font-size: 12px;
 }
-.settings-dialog {
+.header-dialog {
   width: min(360px, calc(100vw - 32px));
   max-height: calc(100dvh - 32px);
-  overflow: auto;
+  overflow: hidden;
   border: 1px solid var(--line);
   border-radius: 12px;
   padding: 24px;
   color: inherit;
   background: var(--page);
 }
-.settings-dialog::backdrop {
+.header-dialog[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.header-dialog-body {
+  overflow: auto;
+}
+.header-dialog::backdrop {
   background: #101d31b3;
 }
-.settings-dialog .section-heading {
-  position: sticky;
-  top: -24px;
-  background: var(--page);
-  z-index: 1;
-  padding: 12px 0;
+.header-dialog .section-heading {
+  padding: 0 0 12px;
+  margin-bottom: 12px;
+}
+.header-dialog .section-heading h2 {
+  margin: 0;
+  outline: none;
+}
+.header-dialog .section-heading button {
+  min-width: 44px;
+  min-height: 44px;
+  font-size: 20px;
 }
 .header-actions {
-  position: relative;
   display: flex;
   align-items: center;
 }
@@ -1009,9 +998,6 @@ h3 {
   min-width: 44px;
   min-height: 44px;
   font-size: 20px;
-}
-.clear-storage-button {
-  margin-top: 20px;
 }
 .settings-fields {
   display: grid;
