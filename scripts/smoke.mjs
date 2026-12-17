@@ -552,7 +552,9 @@ try {
       assert.ok(box.width >= 44 && box.height >= 44);
     }
   }
-  assert.match(await help.innerText(), /^\?$/);
+  const helpIcon = await help.locator('svg').boundingBox();
+  const settingsIcon = await button('Settings').locator('svg').boundingBox();
+  assert.equal(helpIcon.height, settingsIcon.height);
   const helpBox = await help.boundingBox();
   assert.ok(helpBox.width >= 44 && helpBox.height >= 44);
   await help.click();

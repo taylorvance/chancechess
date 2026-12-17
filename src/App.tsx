@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react';
 import {
   FaGear,
+  FaQuestion,
   FaCircleHalfStroke,
   FaMoon,
   FaSun,
@@ -760,7 +761,7 @@ export default function App() {
         <div className="header-actions">
           <details className="rules" ref={helpRef}>
             <summary className="header-icon" aria-label="How to play">
-              <span aria-hidden="true">?</span>
+              <FaQuestion aria-hidden="true" focusable="false" />
             </summary>
             <div className="rules-content">
               <p>Capture the king to win. Check is ignored.</p>
@@ -772,11 +773,7 @@ export default function App() {
                 Capture odds depend on combined attack and defense. Batteries
                 such as doubled rooks add support.
               </p>
-              <p>
-                Claim a draw when the same position occurs three times. Five
-                occurrences end the game automatically. Misses add no
-                occurrences.
-              </p>
+              <p>Missed captures don’t count toward a draw by repetition.</p>
               <MathWorkbench config={session.config} />
               <a href={`${import.meta.env.BASE_URL}engine/SOURCE.md`}>
                 Fairy-Stockfish source &amp; license
