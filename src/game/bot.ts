@@ -1,4 +1,4 @@
-import { botCandidates } from './bot-odds';
+import { botCandidates, saferQuietMoves } from './bot-odds';
 import { Color, DEFAULT_CONFIG, legalMoves, squareName } from './engine';
 import type { Config, Move, Position } from './engine';
 
@@ -124,6 +124,11 @@ export class FairyBot {
     if (!moves.length) return null;
     const suggested = await this.search(position, moves, BOT_SEARCH);
     const candidates = botCandidates(position, moves, suggested, config);
+    const chosen = await this.pick(position, candidates);
+    return this.pick(position, saferQuietMoves(position, moves, chosen, config));
+  }
+
+  private pick(position: Position, candidates: Move[]) {
     return candidates.length === 1
       ? candidates[0]
       : this.search(position, candidates, BOT_FOLLOW_UP);

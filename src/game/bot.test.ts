@@ -1,10 +1,13 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createBot } from '../../scripts/fairy-bot';
+import { parsePgn } from './pgn';
+import { replay } from './session';
 import { botFen, botMove } from './bot';
 import type { FairyBot } from './bot';
 import {
   applyMove,
   DEFAULT_CONFIG,
+  Kind,
   fromFen,
   legalMoves,
   squareIndex as sq,
@@ -72,6 +75,36 @@ describe('Fairy-Stockfish adapter', () => {
       fresh.dispose();
     }
   });
+
+  it.each([3, 5])(
+    'defends against Qxf7 after ply %i of the queen trap',
+    async (ply) => {
+      const game = parsePgn(`[Variant "Chance Chess"]
+[Seed "vibe-1"]
+
+1. e4 e5 2. Qf3 Nc6 3. Qxf7~ d6 4. Qxf7 Kxf7~ 5. Qxe8 1-0`);
+      const { position } = replay(game, ply);
+      const fresh = createBot();
+      try {
+        await fresh.chooseMove(replay(game, 1).position, game.config);
+        const defense = await fresh.chooseMove(position, game.config);
+        const next = applyMove(position, defense!, game.config).position;
+        const raid = legalMoves(next).find((move) => botMove(move) === 'f3f7');
+        if (!raid) return;
+        const hit = applyMove(next, raid, game.config, true).position;
+        const reply = await fresh.chooseMove(hit, game.config);
+        const escape = applyMove(hit, reply!, game.config);
+        expect(escape.result.captured).toBeNull();
+        expect(
+          legalMoves(escape.position).some(
+            (move) => escape.position.board[move.to]?.kind === Kind.King,
+          ),
+        ).toBe(false);
+      } finally {
+        fresh.dispose();
+      }
+    },
+  );
 
   it('maps engine promotion choices to local moves', async () => {
     const position = fromFen('7k/P7/8/8/8/8/8/K7 w - -');

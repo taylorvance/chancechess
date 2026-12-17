@@ -2,9 +2,11 @@ import {
   applyMove,
   captureOdds,
   captureSquare,
+  file,
   Kind,
   legalMoves,
   opposite,
+  rank,
   VALUES,
 } from './engine';
 import type { Config, Move, Position, Transition } from './engine';
@@ -24,6 +26,78 @@ function kingCaptureChance(position: Position, moves: Move[], config: Config) {
     }
   }
   return best;
+}
+
+function kingRisk(position: Position, config: Config) {
+  return kingCaptureChance(position, legalMoves(position), config);
+}
+
+// After an enemy capture lands next to our king, find the safest reply.
+// A missed recapture leaves the original threat in place.
+function remainingRisk(position: Position, config: Config) {
+  const miss = kingRisk(
+    { ...position, turn: opposite(position.turn), enPassant: null },
+    config,
+  );
+  if (!miss) return 0;
+  const replies = legalMoves(position);
+  let best = 1;
+  for (const reply of replies) {
+    const capture = captureSquare(position, reply) !== null;
+    const hit = applyMove(position, reply, config, capture ? true : undefined);
+    const loss = blend(
+      hit.result.probability,
+      kingRisk(hit.position, config),
+      miss,
+    );
+    best = Math.min(best, loss);
+    if (!best) break;
+  }
+  return replies.length ? best : 0;
+}
+
+function setupRisk(position: Position, config: Config) {
+  const moves = legalMoves(position);
+  const king = position.board.findIndex(
+    (piece) => piece?.kind === Kind.King && piece.color !== position.turn,
+  );
+  let worst = kingCaptureChance(position, moves, config);
+  for (const move of moves) {
+    if (
+      move.to === king ||
+      Math.abs(rank(move.to) - rank(king)) > 1 ||
+      Math.abs(file(move.to) - file(king)) > 1 ||
+      captureSquare(position, move) === null
+    )
+      continue;
+    const hit = applyMove(position, move, config, true);
+    if (hit.result.probability <= worst) continue;
+    worst = Math.max(
+      worst,
+      hit.result.probability * remainingRisk(hit.position, config),
+    );
+  }
+  return worst;
+}
+
+// Compare quiet alternatives only when the opponent can set up a likely
+// king capture and switching moves cuts that risk by at least ten points.
+export function saferQuietMoves(
+  position: Position,
+  moves: Move[],
+  chosen: Move,
+  config: Config,
+) {
+  if (captureSquare(position, chosen) !== null) return [chosen];
+  const risk = (move: Move) =>
+    setupRisk(applyMove(position, move, config).position, config);
+  const original = risk(chosen);
+  if (original < 0.2) return [chosen];
+  const ranked = moves
+    .filter((move) => move !== chosen && captureSquare(position, move) === null)
+    .map((move) => ({ move, score: -risk(move) }));
+  if (!ranked.some(({ score }) => score >= 0.1 - original)) return [chosen];
+  return nearBest(ranked, 0.04);
 }
 
 function tradeGain(move: Move, captured: Kind | null) {
@@ -73,19 +147,15 @@ export function botCandidates(
     return miss;
   }
 
-  function replyKingChance(reply: Position) {
-    return kingCaptureChance(reply, legalMoves(reply), config);
-  }
-
   let missKingChance: number | undefined;
   function kingOdds(move: Move, outcome: Transition) {
     const { probability } = outcome.result;
-    if (probability < 1) missKingChance ??= replyKingChance(missed(move));
+    if (probability < 1) missKingChance ??= kingRisk(missed(move), config);
     return {
       win: outcome.position.winner ? probability : 0,
       loss: blend(
         probability,
-        replyKingChance(outcome.position),
+        kingRisk(outcome.position, config),
         missKingChance ?? 0,
       ),
     };

@@ -18,7 +18,7 @@ do not retain old rule implementations, migrations, or record-version branches.
 Rule changes may change or invalidate saved records. Keep seeded replay deterministic
 within the current rules. Never infer final balance from the approximate Fairy-Stockfish bot.
 Keep AI to the pinned external engine adapter and its selective checks for
-immediate king danger and unfavorable captures. Deeper search or evaluation
+king danger, captures beside the king, and unfavorable trades. Further search
 requires an explicit request. See public/engine/SOURCE.md
 for provenance, license, integrity hashes, and review limits.
 

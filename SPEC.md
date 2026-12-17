@@ -207,7 +207,9 @@ Play for me delegates one turn. Player preferences persist. Online play is outsi
 this draft. Fairy-Stockfish uses king-capture rules and assumes successful captures
 during search. The adapter uses the active rules to weigh hit and miss outcomes
 when the suggested move risks a king or an unfavorable exchange. It checks the
-opponent's immediate reply and may use one restricted engine search to choose
+opponent's immediate reply. Before a quiet move it also considers captures
+beside its king, weighing the chance of each landing and the risk of losing
+the king after the safest reply. Each check can request one restricted search
 among similarly scored alternatives. The shared rules engine resolves actual rolls.
 Keep the committed single-threaded build with explicit, scripted updates; ordinary
 builds do not fetch or compile an engine, and no hosting service worker is required.

@@ -163,14 +163,15 @@ for king capture without check restrictions. Fairy assumes captures succeed whil
 searching. The adapter checks the suggested move against the game's actual odds
 and the opponent's immediate reply. It considers alternatives when a king is at
 risk or an attempted capture looks costly, weighing both the hit and miss.
-Only played moves roll for an outcome.
+Before playing a quiet move, it also checks whether an enemy capture next to
+the king could leave it without a safe reply. Only played moves roll for an outcome.
 The bot is an approximate playtest opponent, not evidence of final balance.
 
 Browser loading is lazy, on a single Web Worker: about 1.18 MB uncompressed
 (395 KB gzip), no neural network or special hosting headers. The build starts with
 64 MiB of WASM memory and uses an 8 MiB search hash. The initial search is limited
-to 5,000 nodes or about 150 ms. If several alternatives score similarly, the bot
-can make one more search limited to 1,800 nodes or about 55 ms.
+to 5,000 nodes or about 150 ms. Each of the two checks can request one short
+search among close alternatives, limited to 1,800 nodes or about 55 ms each.
 Switching to local play releases the worker; changing
 games or navigating cancels a pending request;
 load/search failures let you play the stalled turn yourself or retry with Play for me. The CLI uses
