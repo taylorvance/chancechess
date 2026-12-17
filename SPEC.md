@@ -48,7 +48,9 @@ better odds at the cost of exposing it to retaliation.
   the move, while cancellation spends no turn. Castling requires an unmoved king/rook and
   a clear path; attacked squares do not prohibit it.
 - Keep New game in the main controls. The playable view has no hero, promotional
-  taglines, or draft badge; settings live in a gear-opened modal.
+  taglines, or draft badge; settings live in a gear-opened modal. Settings shows
+  the current game seed and an optional override. With a blank override, new games
+  and FEN imports generate a fresh eight-character lowercase hexadecimal seed.
 - En passant calculates supporting attack and external defense at the landing
   square; the captured pawn still contributes its own self-defense and bonus.
   Success removes the target and moves the attacker diagonally; failure spends
@@ -170,7 +172,8 @@ the game has yet to end automatically. For example:
 The optional `Seed` tag makes import regenerate rolls and verify the recorded
 outcomes. With no seed tag, the recorded outcomes are authoritative and past
 rolls are unknown. Past captures consume no randomness from the continuation
-seed. The browser takes that seed from Settings. Import checks move legality and
+seed. The browser uses the seed override from Settings or generates a fresh seed
+when the override is blank. Imports preserve the override preference. Import checks move legality and
 the final result in both modes. Exports omit the seed if any capture outcome
 was imported without a roll. JSON remains the local save and CLI experiment
 format.

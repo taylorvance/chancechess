@@ -60,7 +60,9 @@ Pieces use Font Awesome SVG icons from `react-icons/fa6`, shared across the boar
 promotion choices, and inspection panels; colors do not depend on platform fonts or emoji.
 
 New game always uses the standard opening and standard probability weights.
-The random seed in Settings applies when starting a game or loading a FEN.
+Settings shows the current seed. Leave the seed field blank for a fresh
+eight-character hex seed on each new game or FEN import. Enter a seed to reuse
+it until you clear the field.
 Use the player selector below the board to play as White or Black against the bot,
 or to play locally. Changes apply immediately. Play for me delegates one turn.
 Fresh browsers default to you as White against the bot and preserve saved preferences. Use record/FEN import for custom positions.
@@ -120,8 +122,8 @@ original position and discard the temporary line. Analysis uses no rolls.
 A failed capture in PGN has a `~` suffix (`Qxc5~`) and still spends a turn.
 A `Seed` tag lets import regenerate rolls and flag an outcome mismatch. Remove
 that tag to import the written outcomes with unknown rolls. On a seedless import,
-the Random seed in Settings applies to new captures, with no rolls spent on the
-imported history. Import checks move legality either way.
+new captures use the seed entered in Settings or a fresh seed if the field is blank.
+The imported history spends no rolls, and imports leave the seed field as entered. Import checks move legality either way.
 The record dialog also accepts JSON and starting FEN. FEN starts a fresh game
 with standard weights. PGN and JSON retain recorded weights. Browser restore
 and JSON import enable self-defense and x-ray support. Browser PGN imports require

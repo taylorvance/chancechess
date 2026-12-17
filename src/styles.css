@@ -1021,6 +1021,20 @@ h3 {
   background: var(--surface);
   color: var(--field-text);
 }
+.current-seed {
+  font-weight: 400;
+  color: var(--label);
+  overflow-wrap: anywhere;
+}
+.seed-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+}
+.seed-label label {
+  color: var(--field-text);
+}
 .seed-setting {
   max-width: 240px;
   font-size: 10px;
@@ -1042,6 +1056,24 @@ select {
   color: var(--field-text);
   font-size: 11px;
   line-height: 1.5;
+}
+.seed-input {
+  position: relative;
+}
+.seed-input input {
+  min-height: 44px;
+  padding-inline-end: 44px;
+}
+.seed-input input:focus-visible,
+.seed-input .clear-seed:focus-visible {
+  outline-offset: -3px;
+}
+.seed-input .clear-seed {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  min-width: 44px;
+  font-size: 18px;
 }
 .error {
   grid-column: 1/-1;

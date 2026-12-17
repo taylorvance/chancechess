@@ -52,6 +52,7 @@ import { formatPgn, parsePgn } from './game/pgn';
 import { createSession, replay } from './game/session';
 import type { Session } from './game/session';
 import {
+  generateSeed,
   loadSavedPlay,
   Opponent,
   playStorage,
@@ -337,7 +338,10 @@ export default function App() {
     restoredPlay.preferences.opponent,
   );
   const [flipped, setFlipped] = useState(restoredPlay.preferences.flipped);
-  const [seed, setSeed] = useState(restoredPlay.preferences.seed);
+  const [seedOverride, setSeedOverride] = useState(
+    restoredPlay.preferences.seedOverride,
+  );
+  const seedInputRef = useRef<HTMLInputElement>(null);
   const [error, setError] = useState('');
   const [botRequest, setBotRequest] = useState<{ position: Position } | null>(
     null,
@@ -552,12 +556,12 @@ export default function App() {
           promotion,
           opponent,
           flipped,
-          seed,
+          seedOverride,
         },
       },
       'play',
     );
-  }, [session, cursor, promotion, opponent, flipped, seed]);
+  }, [session, cursor, promotion, opponent, flipped, seedOverride]);
   useEffect(() => {
     return stopBot;
   }, [opponent]);
@@ -628,7 +632,7 @@ export default function App() {
     try {
       const next = createSession(
         START_FEN,
-        seed || 'vibe-1',
+        seedOverride.trim() || generateSeed(),
         DEFAULT_PLAY_CONFIG,
       );
       setAnalysis(null);
@@ -717,9 +721,13 @@ export default function App() {
       const isPgn = trimmed.startsWith('[');
       const isFen = !isPgn && !trimmed.startsWith('{');
       const next = isPgn
-        ? parsePgn(trimmed, seed)
+        ? parsePgn(trimmed, seedOverride.trim() || generateSeed())
         : isFen
-          ? createSession(trimmed, seed || 'vibe-1', DEFAULT_PLAY_CONFIG)
+          ? createSession(
+              trimmed,
+              seedOverride.trim() || generateSeed(),
+              DEFAULT_PLAY_CONFIG,
+            )
           : parsePlaySession(trimmed);
       if (isPgn && (!next.config.selfDefense || !next.config.xraySupport))
         throw new Error('Browser PGN requires self-defense and x-ray support.');
@@ -728,7 +736,6 @@ export default function App() {
       clearBoardInteraction();
       setCursor(0);
       setOpponent(Opponent.Local);
-      setSeed(next.seed);
       setError('');
       setRecordError('');
       setAnnouncement(isFen ? 'Starting position loaded.' : 'Record loaded.');
@@ -1406,14 +1413,39 @@ export default function App() {
                 {themeLabel}
               </button>
             </div>
-            <label className="seed-setting">
-              Random seed for next game
-              <input
-                value={seed}
-                onChange={(e) => setSeed(e.target.value)}
-                maxLength={120}
-              />
-            </label>
+            <div className="seed-setting">
+              <div className="seed-label">
+                <label htmlFor="seed-override">Seed for next game</label>
+                <span className="current-seed" id="current-seed">
+                  Current seed: <code>{session.seed}</code>
+                </span>
+              </div>
+              <div className="seed-input">
+                <input
+                  id="seed-override"
+                  aria-describedby="current-seed"
+                  ref={seedInputRef}
+                  value={seedOverride}
+                  onChange={(e) => setSeedOverride(e.target.value)}
+                  placeholder="Automatic"
+                  spellCheck={false}
+                  maxLength={120}
+                />
+                {seedOverride && (
+                  <button
+                    type="button"
+                    className="text-button clear-seed"
+                    aria-label="Clear seed override"
+                    onClick={() => {
+                      setSeedOverride('');
+                      seedInputRef.current?.focus();
+                    }}
+                  >
+                    ×
+                  </button>
+                )}
+              </div>
+            </div>
             {import.meta.env.DEV && (
               <button
                 className="primary-button"

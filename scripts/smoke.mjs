@@ -62,6 +62,9 @@ try {
   const button = (name) => page.getByRole('button', { name, exact: true });
   const settings = () => button('Settings').click();
   const closeSettings = () => button('Close settings').click();
+  const settingsDialog = page.getByRole('dialog', { name: 'Settings' });
+  const seedField = settingsDialog.getByLabel('Seed for next game');
+  const currentSeed = settingsDialog.locator('.current-seed code');
   const dialog = page.getByRole('dialog', { name: 'Game record', exact: true });
   async function load(text) {
     await button('Game record').click();
@@ -140,6 +143,16 @@ try {
     assert.ok(box.y + box.height <= viewport.height);
   }
   await settings();
+  await seedField.focus();
+  assert.equal(
+    await seedField.evaluate((field) => {
+      const style = document.defaultView.getComputedStyle(field);
+      return field.matches(':focus-visible') &&
+        parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset) <= 0;
+    }),
+    true,
+    'seed focus outline stays within the input bounds',
+  );
   for (const name of [
     'Starting position',
     'Starting FEN',
@@ -152,7 +165,22 @@ try {
     'King base value',
   ])
     assert.equal(await page.getByLabel(name, { exact: true }).count(), 0);
+  assert.equal(await seedField.inputValue(), '');
+  const initialSeed = await currentSeed.innerText();
+  assert.match(initialSeed, /^[0-9a-f]{8}$/);
   await closeSettings();
+  await button('New game').click();
+  await settings();
+  const freshSeed = await currentSeed.innerText();
+  assert.match(freshSeed, /^[0-9a-f]{8}$/);
+  assert.notEqual(freshSeed, initialSeed);
+  await seedField.fill('vibe-1');
+  assert.equal(await currentSeed.innerText(), freshSeed);
+  await closeSettings();
+  for (let game = 0; game < 2; game += 1) {
+    await button('New game').click();
+    assert.match(await shownRecord(), /\[Seed "vibe-1"\]/);
+  }
   const boardStatus = page.locator('.board-status');
   assert.equal(await boardStatus.innerText(), 'White to move');
   const boardBox = await page.locator('.board-frame').boundingBox();
@@ -397,7 +425,13 @@ try {
     .click();
 
   // Seedless records take the capture outcome as written, even if it differs
-  // from the roll produced by the current seed.
+  // from the roll produced by the seed in the original record.
+  await settings();
+  assert.equal(await seedField.inputValue(), 'vibe-1');
+  await button('Clear seed override').click();
+  assert.equal(await seedField.inputValue(), '');
+  assert.equal(await seedField.evaluate((field) => field === document.activeElement), true);
+  await closeSettings();
   const seedless = record.replace(/^\[Seed .*\]\n/m, '').replace('Qxc5~', 'Qxc5');
   await load(seedless);
   await button('Next turn').click();
@@ -405,6 +439,11 @@ try {
   await page.reload();
   await button('c5 white queen').waitFor();
   assert.equal(await shownRecord(), seedless);
+  await load(record);
+  await settings();
+  assert.equal(await currentSeed.innerText(), 'vibe-1');
+  assert.equal(await seedField.inputValue(), '');
+  await closeSettings();
 
   await load('3r3k/8/8/8/3R4/2P5/1Q6/B6K b - - 0 1');
   await button('d8 black rook').click();
@@ -600,9 +639,8 @@ try {
     fullPage: true,
   });
   await settings();
-  const settingsDialog = page.getByRole('dialog', { name: 'Settings' });
   assert.equal(await settingsDialog.getByRole('spinbutton').count(), 0);
-  assert.equal(await settingsDialog.getByLabel('Random seed for next game').count(), 1);
+  assert.equal(await seedField.count(), 1);
   assert.equal(await settingsDialog.getByRole('button', { name: /Apply and start|Restore probability/ }).count(), 0);
   await page.mouse.click(1, 1);
   await settingsDialog.waitFor({ state: 'hidden' });

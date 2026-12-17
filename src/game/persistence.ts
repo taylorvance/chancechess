@@ -15,7 +15,7 @@ export interface Preferences {
   promotion: Kind;
   opponent: Opponent;
   flipped: boolean;
-  seed: string;
+  seedOverride: string;
 }
 export interface SavedPlay {
   session: Session;
@@ -33,15 +33,21 @@ export function parsePlaySession(text: string): Session {
     JSON.stringify({ ...data, config: playConfig(data?.config) }),
   );
 }
+export function generateSeed(): string {
+  return crypto.getRandomValues(new Uint32Array(1))[0]
+    .toString(16)
+    .padStart(8, '0');
+}
+
 export const playStorage = createProjectStorage('chance-chess');
 const defaults = (): SavedPlay => ({
-  session: createSession(START_FEN, 'vibe-1', DEFAULT_PLAY_CONFIG),
+  session: createSession(START_FEN, generateSeed(), DEFAULT_PLAY_CONFIG),
   cursor: 0,
   preferences: {
     promotion: Kind.Queen,
     opponent: Opponent.BotBlack,
     flipped: false,
-    seed: 'vibe-1',
+    seedOverride: '',
   },
 });
 export function loadSavedPlay(
@@ -62,7 +68,8 @@ export function loadSavedPlay(
       if (Object.values(Opponent).includes(p.opponent))
         preferences.opponent = p.opponent;
       if (typeof p.flipped === 'boolean') preferences.flipped = p.flipped;
-      if (typeof p.seed === 'string') preferences.seed = p.seed;
+      if (typeof p.seedOverride === 'string')
+        preferences.seedOverride = p.seedOverride;
     }
     return { session, cursor, preferences };
   } catch {
