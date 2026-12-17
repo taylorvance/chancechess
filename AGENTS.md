@@ -17,8 +17,9 @@ by the UI and `scripts/experiment.ts`. All games and replays use the current eng
 do not retain old rule implementations, migrations, or record-version branches.
 Rule changes may change or invalidate saved records. Keep seeded replay deterministic
 within the current rules. Never infer final balance from the approximate Fairy-Stockfish bot.
-Keep AI to the pinned external engine adapter; do not develop custom search or
-probability-aware evaluation unless explicitly requested. See public/engine/SOURCE.md
+Keep AI to the pinned external engine adapter and its selective checks for
+immediate king danger and unfavorable captures. Deeper search or evaluation
+requires an explicit request. See public/engine/SOURCE.md
 for provenance, license, integrity hashes, and review limits.
 
 Run `npm run verify` for lint, tests, and build; `npm run smoke` checks production

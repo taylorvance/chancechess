@@ -41,6 +41,38 @@ describe('Fairy-Stockfish adapter', () => {
     expect(position).toEqual(before);
   });
 
+  it('avoids a capture whose miss leaves its king exposed under the active odds', async () => {
+    const position = fromFen('7k/8/8/2p5/3Q4/8/8/K7 b - - 0 1');
+    const before = structuredClone(position);
+    const standard = {
+      ...DEFAULT_CONFIG,
+      selfDefense: true,
+      xraySupport: true,
+    };
+    const risky = await bot.chooseMove(position, standard);
+    expect(risky?.from).toBe(sq('h8'));
+    const certain = await bot.chooseMove(position, {
+      ...standard,
+      selfDefense: false,
+    });
+    expect(certain).toEqual({ from: sq('c5'), to: sq('d4') });
+    expect(position).toEqual(before);
+  });
+
+  it('prefers a safer attacker when the likely reply makes the suggested trade costly', async () => {
+    const position = fromFen(
+      'rnb1kb1N/1p1P2p1/1pp1q2p/8/2Q1p3/6P1/PPPP1P1P/R1B1KB1R b KQ - 0 15',
+    );
+    const config = { ...DEFAULT_CONFIG, selfDefense: true, xraySupport: true };
+    const fresh = createBot();
+    try {
+      const move = await fresh.chooseMove(position, config);
+      expect(move).toEqual({ from: sq('e6'), to: sq('d7') });
+    } finally {
+      fresh.dispose();
+    }
+  });
+
   it('maps engine promotion choices to local moves', async () => {
     const position = fromFen('7k/P7/8/8/8/8/8/K7 w - -');
     const move = await bot.chooseMove(position);

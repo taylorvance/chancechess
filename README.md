@@ -159,15 +159,19 @@ for the original attack multiplier. `--replay` also accepts browser exports unde
 attempts, failures, casualties, material removed, and mean game length.
 
 The browser and CLI use the same pinned Fairy-Stockfish classical engine, configured
-for king capture without check restrictions. It assumes captures succeed; the local
-rules engine alone resolves capture odds, failures, and wins. It replans from the
-actual board each turn. No custom search or probability-aware evaluation is maintained.
+for king capture without check restrictions. Fairy assumes captures succeed while
+searching. The adapter checks the suggested move against the game's actual odds
+and the opponent's immediate reply. It considers alternatives when a king is at
+risk or an attempted capture looks costly, weighing both the hit and miss.
+Only played moves roll for an outcome.
 The bot is an approximate playtest opponent, not evidence of final balance.
 
 Browser loading is lazy, on a single Web Worker: about 1.18 MB uncompressed
 (395 KB gzip), no neural network or special hosting headers. The build starts with
-64 MiB of WASM memory and uses an 8 MiB search hash. Each search stops at 5,000
-nodes or about 150 ms. Switching to local play releases the worker; changing
+64 MiB of WASM memory and uses an 8 MiB search hash. The initial search is limited
+to 5,000 nodes or about 150 ms. If several alternatives score similarly, the bot
+can make one more search limited to 1,800 nodes or about 55 ms.
+Switching to local play releases the worker; changing
 games or navigating cancels a pending request;
 load/search failures let you play the stalled turn yourself or retry with Play for me. The CLI uses
 the same assets in a Node worker. See [source, license, hashes, and due diligence](public/engine/SOURCE.md).
@@ -180,8 +184,6 @@ compiler. `npm run engine:update -- <full-commit-sha>` fetches a specific packag
 revision and updates the files, integrity pin, and source links. Omitting the SHA
 restores the current pin with hash verification. Updates still require source review
 and `npm run verify` / `npm run smoke`; see the engine's SOURCE.md for the checklist.
-The existing bot is enjoyable in playtesting despite assuming captures succeed;
-probability-aware search is not needed for this draft.
 
 Bot moves are not promised to repeat across runs/devices; capture outcomes and
 replay remain deterministic for a given seed and recorded move sequence. Shared

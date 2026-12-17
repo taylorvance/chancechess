@@ -1,5 +1,6 @@
-import { Color, legalMoves, squareName } from './engine';
-import type { Move, Position } from './engine';
+import { botCandidates } from './bot-odds';
+import { Color, DEFAULT_CONFIG, legalMoves, squareName } from './engine';
+import type { Config, Move, Position } from './engine';
 
 export const BOT_VARIANT = `[chance:chess]
 king = -
@@ -11,6 +12,7 @@ nMoveRule = 0
 nFoldRule = 0
 `;
 export const BOT_SEARCH = 'go nodes 5000 movetime 150';
+const BOT_FOLLOW_UP = 'go nodes 1800 movetime 55';
 const LETTERS = {
   pawn: 'p',
   knight: 'n',
@@ -114,14 +116,29 @@ export class FairyBot {
     });
   }
 
-  async chooseMove(position: Position): Promise<Move | null> {
+  async chooseMove(
+    position: Position,
+    config: Config = DEFAULT_CONFIG,
+  ): Promise<Move | null> {
     const moves = legalMoves(position);
     if (!moves.length) return null;
+    const suggested = await this.search(position, moves, BOT_SEARCH);
+    const candidates = botCandidates(position, moves, suggested, config);
+    return candidates.length === 1
+      ? candidates[0]
+      : this.search(position, candidates, BOT_FOLLOW_UP);
+  }
+
+  private async search(
+    position: Position,
+    moves: Move[],
+    budget: string,
+  ): Promise<Move> {
     await this.ready;
     this.port.send('position fen ' + botFen(position));
     // Restrict the root to local legal moves, including promotion choices.
     const result = await this.command(
-      `${BOT_SEARCH} searchmoves ${moves.map(botMove).join(' ')}`,
+      `${budget} searchmoves ${moves.map(botMove).join(' ')}`,
       'bestmove ',
     );
     const text = result.split(/\s+/)[1];

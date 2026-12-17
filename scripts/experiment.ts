@@ -42,7 +42,7 @@ const { values: args } = parseArgs({
 });
 if (args.help) {
   console.log(
-    'Chance Chess experiment harness\n\nExplore weighted contributors with a configurable self bonus.\n\nnpm run experiment -- [--games 20] [--max-plies 120] [--seed experiment-1]\n  [--scenario all|opening|commitment|formation|exchange|self-defense|battery]\n  [--alpha 0.5] [--multiplier 2] [--king-value 1] [--self-bonus 1.5] [--self-defense] [--xray-support] [--json]\n  [--inspect]                       Inspect authored captures without bot play\n  [--record /tmp/chance-record.json]   Save the first run for browser replay\n  [--replay /tmp/chance-record.json]   Inspect a PGN or JSON record\n\nFairy-Stockfish self-play (assumes captures succeed); fivefold repetition draws automatically. Capped and immobile runs are unresolved.',
+    'Chance Chess experiment harness\n\nExplore weighted contributors with a configurable self bonus.\n\nnpm run experiment -- [--games 20] [--max-plies 120] [--seed experiment-1]\n  [--scenario all|opening|commitment|formation|exchange|self-defense|battery]\n  [--alpha 0.5] [--multiplier 2] [--king-value 1] [--self-bonus 1.5] [--self-defense] [--xray-support] [--json]\n  [--inspect]                       Inspect authored captures without bot play\n  [--record /tmp/chance-record.json]   Save the first run for browser replay\n  [--replay /tmp/chance-record.json]   Inspect a PGN or JSON record\n\nFairy-Stockfish self-play with checks for risky captures; fivefold repetition draws automatically. Capped and immobile runs are unresolved.',
   );
 } else if (args.replay) {
   const text = readFileSync(args.replay, 'utf8').trim();
@@ -115,7 +115,7 @@ if (args.help) {
         );
         let position = replay(session).position;
         for (let ply = 0; ply < maxPlies && !position.winner && !position.draw; ply++) {
-          const move = await bot!.chooseMove(position);
+          const move = await bot!.chooseMove(position, config);
           if (!move) break;
           session.moves.push(move);
           const transition = applyMove(position, move, config);
@@ -167,7 +167,7 @@ if (args.help) {
     selfBonus: Number(args['self-bonus']),
     selfDefense: args['self-defense'],
     xraySupport: args['xray-support'],
-    policy: args.inspect ? 'authored-captures' : 'fairy-stockfish-classical',
+    policy: args.inspect ? 'authored-captures' : 'fairy-stockfish-selective-odds',
     note: args.inspect
       ? 'Authored positions and captures; no RNG or bot moves. Odds alone do not establish trade quality or balance.'
       : 'Unresolved includes capped and immobile runs. Material uses ordinary values (king = 1).',

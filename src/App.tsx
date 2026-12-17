@@ -566,7 +566,7 @@ export default function App() {
     const controller = new AbortController();
     const timer = window.setTimeout(async () => {
       try {
-        const move = await chooseMove(position, controller.signal);
+        const move = await chooseMove(position, session.config, controller.signal);
         if (controller.signal.aborted) return;
         if (move) {
           const next = { ...session, moves: [...session.moves, move] };

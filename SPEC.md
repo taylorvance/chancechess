@@ -204,10 +204,11 @@ TypeScript engine, with a static React board and CLI evaluation harness. It
 defaults to White versus an approximate Fairy-Stockfish opponent. The selector
 below the board offers either color against the bot or local two-player play.
 Play for me delegates one turn. Player preferences persist. Online play is outside
-this draft. Fairy-Stockfish uses king-capture rules and
-assumes successful captures; our shared rules engine resolves actual odds and rolls.
-Keep AI bounded to an external engine adapter, not custom search/evaluation work.
-Playtesting finds the current bot enjoyable despite its capture assumptions.
+this draft. Fairy-Stockfish uses king-capture rules and assumes successful captures
+during search. The adapter uses the active rules to weigh hit and miss outcomes
+when the suggested move risks a king or an unfavorable exchange. It checks the
+opponent's immediate reply and may use one restricted engine search to choose
+among similarly scored alternatives. The shared rules engine resolves actual rolls.
 Keep the committed single-threaded build with explicit, scripted updates; ordinary
 builds do not fetch or compile an engine, and no hosting service worker is required.
 Browser play lazily loads a small single-threaded build, with no special hosting

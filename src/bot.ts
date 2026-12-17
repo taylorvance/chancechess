@@ -1,5 +1,5 @@
 import { FairyBot } from './game/bot';
-import type { Position } from './game/engine';
+import type { Config, Position } from './game/engine';
 
 let bot: FairyBot | null = null;
 
@@ -9,7 +9,11 @@ export function stopBot() {
 }
 
 // Load the vendored engine only when asked to play, off the UI thread.
-export async function chooseMove(position: Position, signal: AbortSignal) {
+export async function chooseMove(
+  position: Position,
+  config: Config,
+  signal: AbortSignal,
+) {
   signal.throwIfAborted();
   if (!bot) {
     const worker = new Worker(
@@ -37,7 +41,7 @@ export async function chooseMove(position: Position, signal: AbortSignal) {
   };
   signal.addEventListener('abort', abort, { once: true });
   try {
-    return await current.chooseMove(position);
+    return await current.chooseMove(position, config);
   } catch (error) {
     abort();
     throw error;
