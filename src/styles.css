@@ -1088,13 +1088,24 @@ select {
 }
 footer {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
-  gap: 20px;
+  gap: 0 20px;
   align-items: center;
   padding: 25px 0;
   border-top: 1px solid var(--line);
   font-size: 10px;
   color: var(--muted);
+}
+.footer-links {
+  display: flex;
+  gap: 20px;
+}
+.engine-credit {
+  font-size: 11px;
+}
+.engine-credit a {
+  color: var(--footer-link);
 }
 .brand-badge,
 .source-badge {
@@ -1239,7 +1250,11 @@ footer {
     font-size: 9px;
     line-height: 1.6;
     padding: 20px 0;
-    align-items: flex-start;
+  }
+  .engine-credit a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
   }
   .brand-badge,
   .source-badge {

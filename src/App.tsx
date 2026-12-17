@@ -1377,9 +1377,6 @@ export default function App() {
             </p>
             <p>Missed captures don’t count toward a draw by repetition.</p>
             <MathWorkbench config={session.config} />
-            <a href={`${import.meta.env.BASE_URL}engine/SOURCE.md`}>
-              Fairy-Stockfish source &amp; license
-            </a>
           </div>
         </dialog>
         <dialog
@@ -1513,12 +1510,20 @@ export default function App() {
         </div>
       </dialog>
       <footer>
-        <SourceBadge
-          unstyled
-          className="source-badge"
-          href="https://github.com/taylorvance/chancechess"
-        />
-        <BrandBadge unstyled className="brand-badge" />
+        <span className="engine-credit">
+          Bot powered by{' '}
+          <a href={`${import.meta.env.BASE_URL}engine/SOURCE.md`}>
+            Fairy-Stockfish
+          </a>
+        </span>
+        <div className="footer-links">
+          <SourceBadge
+            unstyled
+            className="source-badge"
+            href="https://github.com/taylorvance/chancechess"
+          />
+          <BrandBadge unstyled className="brand-badge" />
+        </div>
       </footer>
     </div>
   );
