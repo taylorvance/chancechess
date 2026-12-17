@@ -870,7 +870,7 @@ h3 {
   color: var(--text);
   border: 1px solid var(--line);
   border-radius: 6px;
-  padding: 24px;
+  padding: 14px 24px 24px;
 }
 .record-dialog::backdrop {
   background: #101d3180;
@@ -960,7 +960,7 @@ h3 {
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: 12px;
-  padding: 24px;
+  padding: 14px 24px 24px;
   color: inherit;
   background: var(--page);
 }
@@ -1002,6 +1002,9 @@ h3 {
 .settings-fields {
   display: grid;
   gap: 16px;
+}
+.settings-fields > .primary-button {
+  justify-self: start;
 }
 .theme-setting {
   display: flex;
